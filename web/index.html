@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>FREE MINI GAMES</title>
 <meta name="claude:search" content="A free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks) and STAR RANGER (space shooter), plus a colour-blindness setting for all games.">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<link href="fonts/nunito.css" rel="stylesheet">
 <style>
 /*
 VOICE: warm kids' showcase, big and simple, no reading needed
@@ -193,6 +193,22 @@ $('cbSim').addEventListener('change',()=>{cbSim=$('cbSim').checked;st.set('fmg.c
 $('cbList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cbMode=cbLast=b.dataset.c;st.set('fmg.cb',cbMode);applyCb();drawSett()});
 applyCb();
 
+/* In the desktop/Android app (Tauri) the games speak through the system voice,
+   because app web views may have no speech engine of their own. In a browser this does nothing. */
+const TI=window.__TAURI_INTERNALS__;
+function voiceShim(w){
+ if(!TI||!w)return;
+ const call=(c,a)=>{try{Promise.resolve(TI.invoke('plugin:tts|'+c,a)).catch(()=>{})}catch(e){}};
+ let flush=false,stopT=0;
+ function U(t){this.text=String(t==null?'':t);this.lang='en-US';this.rate=1;this.pitch=1;this.volume=1;this.voice=null}
+ const sy={speaking:false,pending:false,paused:false,onvoiceschanged:null,
+  speak(u){if(!u||!u.text)return;clearTimeout(stopT);call('speak',{payload:{text:u.text,language:u.lang||'en-US',rate:+u.rate||1,pitch:+u.pitch||1,volume:u.volume==null?1:+u.volume,queueMode:flush?'flush':'add'}});flush=false},
+  cancel(){flush=true;clearTimeout(stopT);stopT=setTimeout(()=>{if(flush){call('stop');flush=false}},0)},
+  pause(){},resume(){},getVoices(){return[]},addEventListener(){},removeEventListener(){}};
+ for(const [k,v] of [['speechSynthesis',sy],['SpeechSynthesisUtterance',U]]){try{Object.defineProperty(w,k,{value:v,configurable:true,writable:true})}catch(e){try{w[k]=v}catch(e2){}}}
+}
+voiceShim(window);
+
 let cur=null;
 function open(id){
   const g=GAMES.find(x=>x.id===id);if(!g)return show();
@@ -200,7 +216,7 @@ function open(id){
   $('gname').textContent=g.name;
   menu.style.display='none';stage.classList.add('on');ask.classList.remove('on');
   document.title=g.name;
-  frame.onload=()=>{try{frame.contentWindow.focus()}catch(e){}};
+  frame.onload=()=>{try{voiceShim(frame.contentWindow)}catch(e){}try{frame.contentWindow.focus()}catch(e){}};
   try{frame.contentWindow.focus()}catch(e){}
 }
 function show(){

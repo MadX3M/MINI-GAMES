@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FREE MINI GAMES",
+  "version": "1.0.0",
+  "identifier": "io.github.madx3m.freeminigames",
+  "build": {
+    "frontendDist": "../web"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "FREE MINI GAMES",
+        "width": 1100,
+        "height": 760,
+        "minWidth": 360,
+        "minHeight": 560,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Game",
+    "shortDescription": "Free mini-games for kids",
+    "longDescription": "A free, offline collection of mini-games for kids: SNAKE, BATTLE GROUND and STAR RANGER. No ads, no in-app purchases.",
+    "copyright": "Free and open source",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": { "depends": ["speech-dispatcher"] }
+    }
+  }
+}
