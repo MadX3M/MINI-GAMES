@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>FREE MINI GAMES</title>
+<meta name="claude:search" content="A free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks) and STAR RANGER (space shooter), plus a colour-blindness setting for all games.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: warm kids' showcase, big and simple, no reading needed
+IDEA: a shelf of toy game boxes, one box per game
+PICTURE: large painted game covers (snake, tank, rocket) fill most of each card
+COLOUR and TYPE: deep violet-blue evening ground, covers in each game's own colours, Nunito 900
+LAYOUT: house title on top, 1-3 column card grid, game full screen under a thin Home bar
+*/
+:root{color-scheme:dark;--bg:#24164a;--bg2:#3a2378;--ink:#fff;--bar:#140c2c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg) 60%,#170d33);color:var(--ink);font:900 17px/1.3 Nunito,system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+#menu{min-height:100%;padding:calc(env(safe-area-inset-top,0px) + 22px) max(5vw,16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 30px) max(5vw,16px,env(safe-area-inset-left,0px));max-width:1240px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+header svg{width:58px;height:58px;flex:none}
+h1{margin:0;text-wrap:balance;font-size:clamp(32px,7vw,48px);line-height:1.05;letter-spacing:.5px}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:-1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:20px}
+.card{appearance:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:28px;overflow:hidden;background:var(--c2);box-shadow:0 8px 0 var(--c3),0 14px 28px rgba(0,0,0,.35);transition:transform .15s}
+.card:active{transform:translateY(5px);box-shadow:0 3px 0 var(--c3),0 6px 14px rgba(0,0,0,.35)}
+.card:focus-visible{outline:4px solid #ffe066;outline-offset:4px}
+.cover{display:block;aspect-ratio:4/3;background:var(--c1)}
+.cover svg{width:100%;height:100%;display:block}
+.name{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 16px;font-size:24px}
+.play{flex:none;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.play svg{width:24px;height:24px;margin-left:4px}
+.soon{border:4px dashed rgba(255,255,255,.25);border-radius:28px;display:grid;place-items:center;min-height:200px;color:rgba(255,255,255,.45);font-size:56px}
+#stage{position:fixed;inset:0;display:none;flex-direction:column;background:#000}
+#stage.on{display:flex}
+.bar{flex:none;display:flex;align-items:center;gap:10px;height:calc(env(safe-area-inset-top,0px) + 44px);padding:env(safe-area-inset-top,0px) max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));background:var(--bar)}
+.home{appearance:none;border:0;height:36px;padding:0 14px 0 8px;border-radius:18px;background:#ffcf33;color:#3a2378;font:900 16px Nunito,system-ui,sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 3px 0 #b88a00}
+.home svg{width:24px;height:24px}
+.home:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bar b{font-size:16px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#frame{flex:1;width:100%;border:0;display:block;background:#000}
+.ask{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,5,25,.7);z-index:5}
+.ask.on{display:grid}
+.box{background:var(--bg2);border-radius:30px;padding:26px 24px;text-align:center;box-shadow:0 10px 0 #1a0f3a;max-width:90vw}
+.box p{margin:0 0 18px;font-size:24px}
+.box .row{display:flex;gap:18px;justify-content:center}
+.box .row button{appearance:none;border:0;width:96px;height:96px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.box .row button svg{width:52px;height:52px}
+.yes{background:#5ccf6a;box-shadow:0 6px 0 #2c7a35}.no{background:#ff6b6b;box-shadow:0 6px 0 #a33232}
+header h1{flex:1}
+.gear{appearance:none;border:0;flex:none;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;cursor:pointer}
+.gear svg{width:34px;height:34px}.gear:focus-visible{outline:4px solid #ffe066;outline-offset:3px}
+.sett{width:min(440px,92vw);text-align:left;display:grid;gap:14px;max-height:90vh;overflow-y:auto}
+.sett p{margin:0;text-align:center}
+.chk{display:flex;align-items:center;gap:12px;font-size:18px;cursor:pointer}
+.chk input{width:30px;height:30px;accent-color:#ffcf33;margin:0;flex:none}
+.cbl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cbl button{appearance:none;border:0;border-radius:16px;padding:8px 6px;min-height:56px;background:rgba(255,255,255,.12);color:#fff;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;display:grid;gap:4px;justify-items:center}
+.cbl button.on{background:#ffcf33;color:#3a2378}
+.cbl i{display:flex;gap:3px}.cbl i u{width:16px;height:16px;border-radius:50%;display:block}
+.note{opacity:.7;font-size:14px;text-align:center}
+.box .done{width:auto;height:52px;border-radius:26px;background:#ffcf33;color:#3a2378;font:900 20px Nunito,system-ui,sans-serif;box-shadow:0 5px 0 #b88a00}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<svg class="stars" id="stars" aria-hidden="true"></svg>
+
+<main id="menu">
+  <header>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30 32 9l24 21" fill="none" stroke="#ffcf33" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 28v26h34V28" fill="#ff8fb1"/><rect x="27" y="38" width="10" height="16" rx="3" fill="#3a2378"/><circle cx="22" cy="36" r="3" fill="#fff"/><circle cx="42" cy="36" r="3" fill="#fff"/></svg>
+    <h1>FREE MINI GAMES</h1>
+    <button class="gear" id="gear" aria-label="Settings"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 4l3 4 5-1 1 5 4 3-3 4 1 5-5 1-1 5-5-1-3 4-3-4-5 1-1-5-5-1 1-5-3-4 4-3 1-5 5 1z" fill="#ffcf33"/><circle cx="18" cy="18" r="5" fill="#3a2378"/></svg></button>
+  </header>
+  <div class="grid" id="grid"></div>
+</main>
+
+<section id="stage" aria-label="Game">
+  <div class="bar">
+    <button class="home" id="home" aria-label="Back to menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="#3a2378"/></svg>Home
+    </button>
+    <b id="gname"></b>
+  </div>
+  <iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad"></iframe>
+</section>
+
+<div class="ask" id="ask" role="dialog" aria-label="Back to menu?">
+  <div class="box">
+    <p>Back to menu?</p>
+    <div class="row">
+      <button class="yes" id="yes" aria-label="Yes"><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="no" id="no" aria-label="No"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div class="ask" id="sett" role="dialog" aria-label="Settings">
+  <div class="box sett">
+    <p>Settings</p>
+    <label class="chk"><input type="checkbox" id="cbOn"><span>Color blindness mode</span></label>
+    <label class="chk" id="cbSimRow" hidden><input type="checkbox" id="cbSim"><span>Check mode: see it their way</span></label>
+    <div class="cbl" id="cbList" hidden></div>
+    <small class="note">Works in every game.</small>
+    <button class="done" id="settDone">Done</button>
+  </div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cbf" color-interpolation-filters="linearRGB"><feColorMatrix id="cbm" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
+
+<script>
+{
+/* To add a game: put its file in games/ and add a line here. */
+const GAMES=[
+  {id:'snake',name:'SNAKE',file:'games/snake.html',c:['#9be06a','#4f9a2f','#2f6619'],art:`
+    <rect width="400" height="300" fill="#9be06a"/>
+    <g fill="#86cf57"><circle cx="40" cy="250" r="30"/><circle cx="360" cy="60" r="40"/><circle cx="330" cy="270" r="24"/></g>
+    <path d="M60 210c40-60 90 30 140-30s100 10 130-40" fill="none" stroke="#2f6619" stroke-width="44" stroke-linecap="round" transform="translate(4 8)" opacity=".25"/>
+    <path d="M60 210c40-60 90 30 140-30s100 10 130-40" fill="none" stroke="#ff9f1c" stroke-width="44" stroke-linecap="round"/>
+    <path d="M60 210c40-60 90 30 140-30s100 10 130-40" fill="none" stroke="#ffd166" stroke-width="16" stroke-linecap="round" stroke-dasharray="2 34"/>
+    <circle cx="330" cy="140" r="34" fill="#ff9f1c"/>
+    <circle cx="320" cy="128" r="9" fill="#fff"/><circle cx="342" cy="126" r="9" fill="#fff"/>
+    <circle cx="322" cy="129" r="4.5" fill="#222"/><circle cx="344" cy="127" r="4.5" fill="#222"/>
+    <path d="M318 150q14 10 28 0" fill="none" stroke="#8a4b00" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(110 70)"><circle r="24" fill="#e63946"/><path d="M0-24q4-14 14-16" stroke="#6b3d12" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="12" cy="-30" rx="10" ry="5" fill="#3a9b2f"/><circle cx="-8" cy="-8" r="6" fill="#fff" opacity=".5"/></g>`},
+  {id:'tanks',name:'BATTLE GROUND',file:'games/tanks.html',c:['#5d6b4a','#3e4a30','#252d1b'],art:`
+    <rect width="400" height="300" fill="#5d6b4a"/>
+    <g fill="#8b5a3c"><rect x="0" y="0" width="70" height="36"/><rect x="330" y="230" width="70" height="36"/><rect x="0" y="40" width="34" height="36"/></g>
+    <g stroke="#5d6b4a" stroke-width="4"><path d="M0 18h70M35 0v18M330 248h70M365 230v18"/></g>
+    <ellipse cx="200" cy="232" rx="130" ry="18" fill="#000" opacity=".25"/>
+    <rect x="80" y="170" width="240" height="56" rx="28" fill="#2b2b2b"/>
+    <g fill="#555"><circle cx="112" cy="198" r="16"/><circle cx="160" cy="198" r="16"/><circle cx="208" cy="198" r="16"/><circle cx="256" cy="198" r="16"/><circle cx="296" cy="198" r="14"/></g>
+    <rect x="100" y="128" width="200" height="56" rx="16" fill="#e0b440"/>
+    <rect x="100" y="128" width="200" height="14" rx="7" fill="#f3d27a"/>
+    <rect x="200" y="96" width="150" height="22" rx="8" fill="#c99a2a"/>
+    <rect x="340" y="90" width="22" height="34" rx="6" fill="#a87d18"/>
+    <path d="M150 140a50 46 0 0 1 100 0z" fill="#c99a2a"/>
+    <circle cx="200" cy="108" r="8" fill="#a87d18"/>
+    <g fill="#ffcf33"><circle cx="378" cy="60" r="10"/><circle cx="364" cy="42" r="6" opacity=".7"/></g>`},
+  {id:'cosmo',name:'STAR RANGER',file:'games/cosmo.html',c:['#1b1450','#4b2aa8','#2a1670'],art:`
+    <defs><radialGradient id="neb" cx=".3" cy=".3" r=".7"><stop offset="0" stop-color="#ff5fa2" stop-opacity=".7"/><stop offset="1" stop-color="#1b1450" stop-opacity="0"/></radialGradient>
+    <radialGradient id="neb2" cx=".8" cy=".8" r=".6"><stop offset="0" stop-color="#36c5f0" stop-opacity=".55"/><stop offset="1" stop-color="#1b1450" stop-opacity="0"/></radialGradient></defs>
+    <rect width="400" height="300" fill="#1b1450"/><rect width="400" height="300" fill="url(#neb)"/><rect width="400" height="300" fill="url(#neb2)"/>
+    <g fill="#fff"><circle cx="40" cy="40" r="2"/><circle cx="90" cy="220" r="1.5"/><circle cx="330" cy="40" r="2.5"/><circle cx="370" cy="150" r="1.5"/><circle cx="60" cy="140" r="1.5"/><circle cx="270" cy="250" r="2"/></g>
+    <circle cx="330" cy="80" r="34" fill="#ffb347"/><ellipse cx="330" cy="80" rx="58" ry="12" fill="none" stroke="#ffe08a" stroke-width="6"/>
+    <g fill="#7cf"><rect x="183" y="40" width="6" height="26" rx="3"/><rect x="211" y="40" width="6" height="26" rx="3"/></g>
+    <path d="M200 80c-26 30-30 80-26 120h52c4-40 0-90-26-120z" fill="#e8ecff"/>
+    <path d="M174 170l-34 40 38-6zM226 170l34 40-38-6z" fill="#ff5f5f"/>
+    <circle cx="200" cy="140" r="15" fill="#36c5f0" stroke="#4b6bd6" stroke-width="5"/>
+    <path d="M182 204c6 30 30 30 36 0z" fill="#ffcf33"/><path d="M190 204c4 18 16 18 20 0z" fill="#ff7a1a"/>`}
+];
+
+const $=id=>document.getElementById(id);
+const grid=$('grid'),menu=$('menu'),stage=$('stage'),frame=$('frame'),ask=$('ask');
+
+grid.innerHTML=GAMES.map(g=>`
+  <button class="card" data-id="${g.id}" style="--c1:${g.c[0]};--c2:${g.c[1]};--c3:${g.c[2]}" aria-label="Play ${g.name}">
+    <span class="cover"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g.art}</svg></span>
+    <span class="name">${g.name}<span class="play"><svg viewBox="0 0 24 24"><path d="M5 3l15 9-15 9z" fill="${g.c[1]}"/></svg></span></span>
+  </button>`).join('')+`<div class="soon" aria-label="More games coming soon">+</div>`;
+
+/* background stars */
+{const s=$('stars');let h='';for(let i=0;i<60;i++){h+=`<circle cx="${Math.random()*100}%" cy="${Math.random()*100}%" r="${(Math.random()*1.6+.4).toFixed(1)}" fill="#fff" opacity="${(Math.random()*.6+.2).toFixed(2)}"/>`}s.innerHTML=h}
+
+/* Color blindness mode for every game (moved here from Snake's settings). */
+const CBT=[['protan','Protanopia'],['deutan','Deuteranopia'],['tritan','Tritanopia'],['protanom','Protanomaly'],['deutanom','Deuteranomaly'],['tritanom','Tritanomaly'],['achro','Achromatopsia'],['achrom','Achromatomaly']];
+const SIM={protan:[.152286,1.052583,-.204868,.114503,.786281,.099216,-.003882,-.048116,1.051998],deutan:[.367322,.860646,-.227968,.280085,.672501,.047413,-.01182,.04294,.968881],tritan:[1.255528,-.076749,-.178779,-.078411,.930809,.147602,.004733,.691367,.3039]};
+const CBSW={protan:['#e8322b','#8be04e','#ffc400'],deutan:['#e8322b','#8be04e','#ffc400'],tritan:['#1c57c9','#ffc400','#8be04e'],protanom:['#e8322b','#8be04e','#ff8a1f'],deutanom:['#e8322b','#8be04e','#ff8a1f'],tritanom:['#1c57c9','#ffc400','#2fa8ff'],achro:['#222','#888','#eee'],achrom:['#e8322b','#888','#1c57c9']};
+const st={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cbMode=st.get('fmg.cb',null),cbLast=cbMode||'deutan',cbSim=!!st.get('fmg.cbsim',false);
+if(!CBT.some(c=>c[0]===cbMode))cbMode=null;
+function cbMatrix(t){
+ const base=t.replace(/om$/,''),sev=t.endsWith('om')?.6:1,Sm=SIM[base].map((v,i)=>sev*v+(1-sev)*(i%4===0?1:0));
+ const E=base==='tritan'?[1,0,.7, 0,1,.7, 0,0,0]:[0,0,0, .7,1,0, .7,0,1];const D=[0,1,2,3,4,5,6,7,8].map(i=>(i%4===0?1:0)-Sm[i]);
+ const M=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++){let v=r===c?1:0;for(let k=0;k<3;k++)v+=E[r*3+k]*D[k*3+c];M.push(v)}
+ let F=M;if(cbSim){F=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++){let v=0;for(let k=0;k<3;k++)v+=Sm[r*3+k]*M[k*3+c];F.push(v)}}
+ return [F[0],F[1],F[2],0,0,F[3],F[4],F[5],0,0,F[6],F[7],F[8],0,0,0,0,0,1,0].map(v=>+v.toFixed(4)).join(' ')}
+function applyCb(){
+ const tg=[frame,grid,document.documentElement];tg.forEach(e=>e.style.filter='');if(!cbMode)return;
+ const els=cbSim?[document.documentElement]:[frame,grid];let f;
+ if(cbMode==='achro')f='contrast(1.35) brightness(1.05)'+(cbSim?' grayscale(1)':'');
+ else if(cbMode==='achrom')f='saturate(1.9) contrast(1.15)'+(cbSim?' saturate(.3)':'');
+ else{$('cbm').setAttribute('values',cbMatrix(cbMode));f='url(#cbf)'}
+ els.forEach(e=>e.style.filter=f)}
+function drawSett(){
+ $('cbOn').checked=!!cbMode;$('cbList').hidden=$('cbSimRow').hidden=!cbMode;$('cbSim').checked=cbSim;
+ $('cbList').innerHTML=CBT.map(([k,n])=>`<button data-c="${k}" class="${k===cbMode?'on':''}"><i>${CBSW[k].map(c=>`<u style="background:${c}"></u>`).join('')}</i>${n}</button>`).join('')}
+$('gear').addEventListener('click',()=>{drawSett();$('sett').classList.add('on')});
+$('settDone').addEventListener('click',()=>$('sett').classList.remove('on'));
+$('cbOn').addEventListener('change',()=>{cbMode=$('cbOn').checked?cbLast:null;st.set('fmg.cb',cbMode);applyCb();drawSett()});
+$('cbSim').addEventListener('change',()=>{cbSim=$('cbSim').checked;st.set('fmg.cbsim',cbSim);applyCb()});
+$('cbList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cbMode=cbLast=b.dataset.c;st.set('fmg.cb',cbMode);applyCb();drawSett()});
+applyCb();
+
+let cur=null;
+function open(id){
+  const g=GAMES.find(x=>x.id===id);if(!g)return show();
+  if(cur!==id){frame.src=g.file;cur=id}
+  $('gname').textContent=g.name;
+  menu.style.display='none';stage.classList.add('on');ask.classList.remove('on');
+  document.title=g.name;
+  frame.onload=()=>{try{frame.contentWindow.focus()}catch(e){}};
+  try{frame.contentWindow.focus()}catch(e){}
+}
+function show(){
+  stage.classList.remove('on');ask.classList.remove('on');menu.style.display='';
+  frame.src='about:blank';cur=null;document.title='FREE MINI GAMES';
+}
+function route(){const id=location.hash.slice(1);id&&GAMES.some(g=>g.id===id)?open(id):show()}
+
+grid.addEventListener('click',e=>{const c=e.target.closest('.card');if(c){location.hash=c.dataset.id;route()}});
+$('home').addEventListener('click',()=>ask.classList.add('on'));
+$('no').addEventListener('click',()=>{ask.classList.remove('on');try{frame.contentWindow.focus()}catch(e){}});
+$('yes').addEventListener('click',()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}show()});
+window.addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
