@@ -138,7 +138,8 @@ jobs:
 
   release:
     name: Publish release
-    if: github.event_name == 'release'
+    # Publish whatever was built, even if one system (for example a busy macOS runner) did not finish.
+    if: always() && github.event_name == 'release'
     needs: [desktop, android]
     runs-on: ubuntu-latest
     steps:
