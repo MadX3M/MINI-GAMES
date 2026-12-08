@@ -52,8 +52,30 @@ jobs:
 
       - run: npm ci
 
+      - name: Use the release version
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: node -e "const f='src-tauri/tauri.conf.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f));c.version=process.env.TAG.replace(/^v/,'');fs.writeFileSync(f,JSON.stringify(c,null,2));console.log('version',c.version)"
+
+      - name: Turn on update files when the signing key is set
+        shell: bash
+        env:
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" = "true" ]; then echo "UPDATER_ARGS=--config src-tauri/tauri.updater.conf.json" >> "$GITHUB_ENV"; else echo "No TAURI_SIGNING_PRIVATE_KEY secret: building without auto-update files"; fi
+
+      # Builds the installers; for a published release it also uploads them and latest.json (used by auto-update).
       - name: Build
-        run: npx tauri build ${{ matrix.args }}
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          releaseId: ${{ github.event.release.id }}
+          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -99,6 +121,13 @@ jobs:
 
       - run: npm ci
 
+      - name: Use the release version
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: node -e "const f='src-tauri/tauri.conf.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f));c.version=process.env.TAG.replace(/^v/,'');fs.writeFileSync(f,JSON.stringify(c,null,2));console.log('version',c.version)"
+
       - name: Create Android project
         run: |
           npx tauri android init --ci
@@ -137,16 +166,16 @@ jobs:
           path: FREE-MINI-GAMES.apk
 
   release:
-    name: Publish release
-    # Publish whatever was built, even if one system (for example a busy macOS runner) did not finish.
-    if: always() && github.event_name == 'release'
-    needs: [desktop, android]
+    name: Add APK to release
+    if: github.event_name == 'release'
+    needs: [android]
     runs-on: ubuntu-latest
     steps:
+      # Desktop installers are uploaded by the Build step; here only the Android APK is added.
       - uses: actions/download-artifact@v4
         with:
+          name: FREE-MINI-GAMES-Android
           path: dist
-          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name }}
