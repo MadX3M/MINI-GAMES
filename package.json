@@ -1,0 +1,14 @@
+{
+  "name": "free-mini-games",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FREE MINI GAMES: a free, offline launcher for kids' mini-games, packaged with Tauri.",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

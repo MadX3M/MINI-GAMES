@@ -3,7 +3,23 @@
 A free, open-source collection of mini-games for kids, made for phones and tablets.
 No ads, no in-app purchases, no real money. Everything is in English.
 
-Open `index.html` and tap a game card to play. The **Home** button returns to the menu.
+Download the app for your device, open it and tap a game card to play. The **Home** button returns to the menu.
+Everything works offline: the games, the font and the voice are all inside the app.
+
+## Download
+
+Ready-made installers are built automatically on GitHub:
+
+- Open the **Actions** tab, pick the latest green **Build apps** run and download the file for your device at the bottom of the page
+  (`FREE-MINI-GAMES-Windows`, `-macOS`, `-Linux` or `-Android`).
+- Tagged versions (`v1.0.0` and so on) also appear on the **Releases** page.
+
+| Device | File | Notes |
+| --- | --- | --- |
+| Windows | `.msi` or `-setup.exe` | Windows may warn about an unknown publisher: choose *More info → Run anyway*. |
+| macOS | `.dmg` | The app is not signed by Apple: right-click the app and choose *Open* the first time. |
+| Linux | `.deb`, `.rpm` or `.AppImage` | Voice uses `speech-dispatcher`. |
+| Android | `.apk` | Allow installing from this source when Android asks. |
 
 ## Games
 
@@ -19,21 +35,36 @@ The gear button in the menu opens the platform settings. **Color blindness mode*
 
 ## Files
 
-- `index.html` – the launcher (menu, Home bar, settings)
-- `games/snake.html`, `games/tanks.html`, `games/cosmo.html` – the games, each a single self-contained HTML file
+- `web/index.html` – the launcher (menu, Home bar, settings)
+- `web/games/snake.html`, `web/games/tanks.html`, `web/games/cosmo.html` – the games, each a single self-contained HTML file
+- `web/fonts/` – the bundled Nunito font (SIL Open Font License)
+- `src-tauri/` – the [Tauri](https://tauri.app) app shell that packages `web/` for Windows, macOS, Linux and Android
+- `.github/workflows/build.yml` – automatic builds of all installers
 
 Progress (coins, profiles, records) is saved in the browser's local storage.
 
 ## Adding a game
 
-Put the game's HTML file in `games/` and add one line to the `GAMES` list in `index.html`.
+Put the game's HTML file in `web/games/` and add one line to the `GAMES` list in `web/index.html`.
 
-## Run locally
+## Build it yourself
 
-Any static web server works, for example:
+You need [Node.js](https://nodejs.org) and [Rust](https://rustup.rs), plus the
+[Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system.
 
 ```
-python3 -m http.server
+npm ci
+npx tauri dev      # run the app
+npx tauri build    # make installers for this computer
 ```
 
-Then open http://localhost:8000.
+For Android, install Android Studio (SDK + NDK), then run `npx tauri android init` and `npx tauri android build --apk`.
+
+To try the games in a browser without building, serve the `web/` folder with any static server
+(for example `python3 -m http.server -d web`) and open http://localhost:8000.
+
+### Android signing
+
+The workflow signs the APK with the key stored in the repository secrets `ANDROID_KEYSTORE_B64`,
+`ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. Without them it uses a temporary key, so each new
+APK has to be installed after removing the old one (progress on the device is lost).
