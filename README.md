@@ -27,13 +27,3 @@ Progress (coins, profiles, records) is saved in the browser's local storage.
 ## Adding a game
 
 Put the game's HTML file in `games/` and add one line to the `GAMES` list in `index.html`.
-
-## Run locally
-
-Any static web server works, for example:
-
-```
-python3 -m http.server
-```
-
-Then open http://localhost:8000.
