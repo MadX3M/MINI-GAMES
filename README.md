@@ -12,7 +12,7 @@ Ready-made installers are built automatically on GitHub:
 
 - Open the **Actions** tab, pick the latest green **Build apps** run and download the file for your device at the bottom of the page
   (`FREE-MINI-GAMES-Windows`, `-macOS`, `-Linux` or `-Android`).
-- Tagged versions (`v1.0.0` and so on) also appear on the **Releases** page.
+- Every published version is also on the **Releases** page with all installers attached.
 
 | Device | File | Notes |
 | --- | --- | --- |
@@ -65,3 +65,11 @@ For Android, install Android Studio (SDK + NDK), then run `npx tauri android ini
 The workflow signs the APK with the key stored in the repository secrets `ANDROID_KEYSTORE_B64`,
 `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. Without them it uses a temporary key, so each new
 APK has to be installed after removing the old one (progress on the device is lost).
+
+## Making a release
+
+1. Open the **Releases** page and click **Draft a new release**.
+2. In **Choose a tag** type a new version, for example `v1.0.1`, and choose *Create new tag on publish*.
+3. Add a title and a few words about what changed, then click **Publish release**.
+
+GitHub then builds the Windows, macOS, Linux and Android installers (about 20 minutes) and attaches them to the release automatically.
