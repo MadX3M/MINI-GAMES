@@ -60,9 +60,6 @@ npx tauri build    # make installers for this computer
 
 For Android, install Android Studio (SDK + NDK), then run `npx tauri android init` and `npx tauri android build --apk`.
 
-To try the games in a browser without building, serve the `web/` folder with any static server
-(for example `python3 -m http.server -d web`) and open http://localhost:8000.
-
 ### Android signing
 
 The workflow signs the APK with the key stored in the repository secrets `ANDROID_KEYSTORE_B64`,
