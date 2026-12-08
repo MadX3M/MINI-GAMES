@@ -60,6 +60,26 @@ npx tauri build    # make installers for this computer
 
 For Android, install Android Studio (SDK + NDK), then run `npx tauri android init` and `npx tauri android build --apk`.
 
+## Auto-update
+
+The app checks for a new version when it starts and every time a game is closed back to the menu.
+
+- **Windows, macOS, Linux:** the new version downloads, installs and the app restarts by itself.
+- **Android:** the app shows a *New version* window; tap the green button to download the new APK and install it.
+
+Updates come from the latest GitHub release. Auto-update needs these repository secrets
+(Settings → Secrets and variables → Actions):
+
+| Secret | What it is |
+| --- | --- |
+| `TAURI_SIGNING_PRIVATE_KEY` | Private key that signs desktop updates |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Its password |
+| `ANDROID_KEYSTORE_B64` | Android signing key (base64) |
+| `ANDROID_KEYSTORE_PASSWORD` | Its password |
+| `ANDROID_KEY_ALIAS` | Its alias |
+
+Keep a safe copy of the keys: without them new versions cannot update the installed app.
+
 ### Android signing
 
 The workflow signs the APK with the key stored in the repository secrets `ANDROID_KEYSTORE_B64`,
