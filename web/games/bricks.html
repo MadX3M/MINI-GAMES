@@ -540,9 +540,9 @@ class Game {
   applyPower(type) {
     this.snd.power();
     this.fx.burst(this.paddle.x, PADDLE_Y, POWER[type].color, 26, 240, 0.6);
+    if (type === 'M') { this.splitBall(); return; } // extra ball flies until it falls (ALEX)
     this.effects[type] = EFFECT_TIME;
     if (type === 'E') this.paddle.targetW = BASE_PW * 1.5;
-    if (type === 'M') this.splitBall();
   }
   splitBall() {
     let src = this.balls.find(b => !b.stuck) || this.balls[0];
@@ -553,11 +553,6 @@ class Game {
   expire(k) {
     delete this.effects[k];
     if (k === 'E') this.paddle.targetW = BASE_PW;
-    if (k === 'M' && this.balls.length > 1) { // extra balls disappear when Multi-ball ends
-      const keep = this.balls[0];
-      this.balls.slice(1).forEach(b => this.fx.burst(b.x, b.y, '#ff2ef0', 14, 160, 0.5));
-      this.balls = [keep];
-    }
   }
 
   /* ---------- lives, levels, end ---------- */
