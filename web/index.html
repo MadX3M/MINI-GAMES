@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>FREE MINI GAMES</title>
-<meta name="claude:search" content="A free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks) and STAR RANGER (space shooter), plus a colour-blindness setting for all games.">
+<meta name="claude:search" content="A free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks), STAR RANGER (space shooter) and NEON BRICKS (brick breaker), plus a colour-blindness setting for all games.">
 <link href="fonts/nunito.css" rel="stylesheet">
 <style>
 /*
@@ -164,7 +164,18 @@ const GAMES=[
     <path d="M200 80c-26 30-30 80-26 120h52c4-40 0-90-26-120z" fill="#e8ecff"/>
     <path d="M174 170l-34 40 38-6zM226 170l34 40-38-6z" fill="#ff5f5f"/>
     <circle cx="200" cy="140" r="15" fill="#36c5f0" stroke="#4b6bd6" stroke-width="5"/>
-    <path d="M182 204c6 30 30 30 36 0z" fill="#ffcf33"/><path d="M190 204c4 18 16 18 20 0z" fill="#ff7a1a"/>`}
+    <path d="M182 204c6 30 30 30 36 0z" fill="#ffcf33"/><path d="M190 204c4 18 16 18 20 0z" fill="#ff7a1a"/>`},
+  {id:'bricks',name:'NEON BRICKS',file:'games/bricks.html',c:['#120530','#7a2fd0','#4a1590'],art:`
+    <rect width="400" height="300" fill="#120530"/>
+    <g stroke="#ff2ef0" stroke-opacity=".35" stroke-width="2"><path d="M0 230h400M0 262h400M0 290h400M200 200 40 300M200 200 360 300M200 200 120 300M200 200 280 300"/></g>
+    <g filter="url(#nglow)"><rect x="18" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="71" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="124" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="177" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="230" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="283" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="336" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="18" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="71" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="124" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="177" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="230" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="283" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="336" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="18" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="71" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="124" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="177" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="230" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="283" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="336" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="18" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="71" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="124" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="177" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="230" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="283" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="336" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="18" y="134" width="49" height="21" rx="5" fill="#00e5ff"/><rect x="71" y="134" width="49" height="21" rx="5" fill="#00e5ff"/><rect x="230" y="134" width="49" height="21" rx="5" fill="#00e5ff"/><rect x="283" y="134" width="49" height="21" rx="5" fill="#00e5ff"/><rect x="336" y="134" width="49" height="21" rx="5" fill="#00e5ff"/></g>
+    <defs><filter id="nglow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g fill="#fff" opacity=".5"><rect x="18" y="34" width="49" height="4" rx="2"/></g>
+    <path d="M196 248 250 182 300 160" fill="none" stroke="#00f0ff" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>
+    <circle cx="300" cy="160" r="12" fill="#fff" filter="url(#nglow)"/>
+    <rect x="140" y="250" width="120" height="20" rx="10" fill="#00e1ff" filter="url(#nglow)"/>
+    <rect x="143" y="254" width="16" height="12" rx="4" fill="#ff2ef0"/><rect x="241" y="254" width="16" height="12" rx="4" fill="#ff2ef0"/>
+    <g transform="translate(70 200)"><rect width="46" height="22" rx="11" fill="#ff3355" filter="url(#nglow)"/><text x="23" y="16.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" font-family="monospace">L</text></g>`}
 ];
 
 const $=id=>document.getElementById(id);
