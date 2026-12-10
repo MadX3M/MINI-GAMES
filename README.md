@@ -29,6 +29,7 @@ Ready-made installers are built automatically on GitHub:
 | **BATTLE GROUND** | Top-down tank battles in an endless maze with bosses, bonuses, upgrades and a free-play mode. |
 | **STAR RANGER** | A vertical space shooter with weapons, bosses, levels and a free-flight mode. |
 | **NEON BRICKS** | A retro neon brick breaker: three levels, strong and metal bricks, power-ups (Expand, Multi-ball, Laser, Slow). |
+| **NEON STACK** | A neon falling-block puzzle: 7-bag pieces, rotation with wall kicks, ghost piece, Hold, levels, 8-bit sounds and a Korobeiniki-style melody. |
 
 ## Settings
 
@@ -37,7 +38,7 @@ The gear button in the menu opens the platform settings. **Color blindness mode*
 ## Files
 
 - `web/index.html` – the launcher (menu, Home bar, settings)
-- `web/games/snake.html`, `web/games/tanks.html`, `web/games/cosmo.html`, `web/games/bricks.html` – the games, each a single self-contained HTML file
+- `web/games/snake.html`, `web/games/tanks.html`, `web/games/cosmo.html`, `web/games/bricks.html`, `web/games/stack.html` – the games, each a single self-contained HTML file
 - `web/fonts/` – the bundled Nunito font (SIL Open Font License)
 - `src-tauri/` – the [Tauri](https://tauri.app) app shell that packages `web/` for Windows, macOS, Linux and Android
 - `.github/workflows/build.yml` – automatic builds of all installers
