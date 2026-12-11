@@ -36,7 +36,7 @@ The gear button in the menu opens the platform settings. **Color blindness mode*
 ## Files
 
 - `web/index.html` – the launcher (menu, Home bar, settings)
-- `web/games/snake.html`, `web/games/tanks.html`, `web/games/cosmo.html` – the games, each a single self-contained HTML file
+- `web/games/*.html` – the 16 games (SNAKE, BATTLE GROUND, STAR RANGER and the NEON games), each a single self-contained HTML file
 - `web/fonts/` – the bundled Nunito font (SIL Open Font License)
 - `src-tauri/` – the [Tauri](https://tauri.app) app shell that packages `web/` for Windows, macOS, Linux and Android
 - `.github/workflows/build.yml` – automatic builds of all installers
