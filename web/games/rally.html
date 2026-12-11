@@ -97,12 +97,13 @@ h2{margin:0;font-size:calc(var(--u)*48px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
 /* =========================================================
    CONSTANTS  (logical field: X across 0..FW, Y along 0..FL)
    Player 1 sits at Y = FL (bottom in portrait, left in landscape)
    Player 2 / CPU sits at Y = 0 (top in portrait, right in landscape)
    ========================================================= */
-const FW = 1200, FL = 2000;   // field doubled in width and length (x4 area); paddles, ball and puck keep their size
+const FW = 600 * FS, FL = 1000 * FS;   // big size (FS 2): field doubled in width and length (x4 area); paddles, ball and puck keep their size
 const PAD_T = 18, PAD_OFF = 46, BALL_R = 12, MAX_ANGLE = Math.PI / 3;
 const C1 = '#00f0ff', C2 = '#ff2ef0';
 const OPT_DEF = { game: 'tennis', mode: '1', cpu: 'easy', ball: 'slow', paddle: 'big', points: '5', power: 'on' };
@@ -377,7 +378,7 @@ function pointTo(side) {
   burst(clamp(ball.x, 0, FW), lostY, side === 1 ? C1 : C2, 30, 420);
   shake = 0.35;
   const hk = cfg.game === 'hockey';
-  pop(cfg.mode === '1' ? (side === 1 ? (hk ? 'GOAL!' : 'POINT!') : (hk ? 'CPU GOAL' : 'CPU POINT')) : (side === 1 ? (hk ? 'P1 GOAL!' : 'P1 POINT!') : (hk ? 'P2 GOAL!' : 'P2 POINT!')), side === 1 ? C1 : C2, FW / 2, FL / 2 + (side === 1 ? 280 : -280));
+  pop(cfg.mode === '1' ? (side === 1 ? (hk ? 'GOAL!' : 'POINT!') : (hk ? 'CPU GOAL' : 'CPU POINT')) : (side === 1 ? (hk ? 'P1 GOAL!' : 'P1 POINT!') : (hk ? 'P2 GOAL!' : 'P2 POINT!')), side === 1 ? C1 : C2, FW / 2, FL / 2 + (side === 1 ? 140 * FS : -140 * FS));
   if (score[side - 1] >= cfg.to) { endGame(side); return; }
   serveTo = side === 1 ? 2 : 1;
   resetBall(); ballFx = null; state = 'serve'; serveT = 1.1;
@@ -435,7 +436,7 @@ function stepBall(dt) {
    AIR HOCKEY MODE  (round paddles move anywhere on their half,
    the puck glides with little friction, goals in the end walls)
    ========================================================= */
-const GOAL_W = 460, GOAL_D = 20, PUCK_R = 22, CORNER_R = 140;   // goal mouth and corners are part of the field, so they doubled too
+const GOAL_W = 230 * FS, GOAL_D = 20, PUCK_R = 22, CORNER_R = 70 * FS;   // goal mouth and corners are part of the field, so they doubled too
 const malR = p => p.cur * 0.3;
 function hkClamp(p) {
   const r = malR(p);
@@ -668,7 +669,7 @@ function draw(now) {
   // centre net
   ctx.save(); ctx.shadowColor = '#7a5cff'; ctx.shadowBlur = 14; ctx.strokeStyle = '#a58cff'; ctx.lineWidth = 5;
   ctx.setLineDash([22, 16]); ctx.beginPath(); ctx.moveTo(10, FL / 2); ctx.lineTo(FW - 10, FL / 2); ctx.stroke(); ctx.setLineDash([]);
-  ctx.lineWidth = 3; ctx.globalAlpha = .6; ctx.beginPath(); ctx.arc(FW / 2, FL / 2, 140, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  ctx.lineWidth = 3; ctx.globalAlpha = .6; ctx.beginPath(); ctx.arc(FW / 2, FL / 2, 70 * FS, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   // border
   ctx.save(); ctx.shadowColor = '#7a5cff'; ctx.shadowBlur = 20; ctx.strokeStyle = '#7a5cff'; ctx.lineWidth = 6;
   rr(0, 0, FW, FL, CR); ctx.stroke(); ctx.restore();
@@ -694,13 +695,13 @@ function draw(now) {
     // big faint scores (screen space, under the action)
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const fs = Math.max(28, 260 * S);
+    const fs = Math.max(28, 130 * FS * S);
     ctx.font = `900 ${fs}px ui-monospace,Menlo,Consolas,monospace`;
     for (const side of [1, 2]) {
-      const [sx, sy] = toScreen(FW / 2, FL / 2 + (side === 1 ? 1 : -1) * (land ? 460 : 320));
+      const [sx, sy] = toScreen(FW / 2, FL / 2 + (side === 1 ? 1 : -1) * (land ? 230 * FS : 160 * FS));
       ctx.globalAlpha = 0.28; ctx.fillStyle = side === 1 ? C1 : C2;
       ctx.fillText(score[side - 1], sx, sy);
-      ctx.globalAlpha = 0.5; ctx.font = `900 ${Math.max(12, 60 * S)}px ui-monospace,Menlo,Consolas,monospace`;
+      ctx.globalAlpha = 0.5; ctx.font = `900 ${Math.max(12, 30 * FS * S)}px ui-monospace,Menlo,Consolas,monospace`;
       const lab = cfg.mode === '1' ? (side === 1 ? 'YOU' : 'CPU') : (side === 1 ? 'P1' : 'P2');
       ctx.fillText(lab, sx, sy + (fs * 0.62));
       ctx.font = `900 ${fs}px ui-monospace,Menlo,Consolas,monospace`;
@@ -756,22 +757,22 @@ function draw(now) {
     // rally counter
     if (state === 'play' && rally >= 3) {
       const [sx, sy] = toScreen(FW / 2, FL / 2);
-      ctx.font = `900 ${Math.max(12, 52 * S)}px ui-monospace,Menlo,Consolas,monospace`;
+      ctx.font = `900 ${Math.max(12, 26 * FS * S)}px ui-monospace,Menlo,Consolas,monospace`;
       ctx.fillStyle = '#ffe600'; ctx.shadowColor = '#ffb400'; ctx.shadowBlur = 10;
       ctx.fillText('RALLY ' + rally, sx, sy); ctx.shadowBlur = 0;
     }
     // ball effect timer
     if (ballFx) {
       const [sx, sy] = toScreen(FW / 2, FL / 2);
-      ctx.font = `900 ${Math.max(11, 44 * S)}px ui-monospace,Menlo,Consolas,monospace`;
+      ctx.font = `900 ${Math.max(11, 22 * FS * S)}px ui-monospace,Menlo,Consolas,monospace`;
       ctx.fillStyle = POWERS[ballFx.type].color;
-      ctx.fillText((ballFx.type === 'fast' ? 'FAST ' : 'SLOW ') + Math.ceil(ballFx.t), sx, sy + Math.max(16, 68 * S));
+      ctx.fillText((ballFx.type === 'fast' ? 'FAST ' : 'SLOW ') + Math.ceil(ballFx.t), sx, sy + Math.max(16, 34 * FS * S));
     }
     // countdown
     if (state === 'count') {
       const [sx, sy] = toScreen(FW / 2, FL / 2);
       const n = Math.ceil(countdown), f = countdown - Math.floor(countdown);
-      ctx.font = `900 ${Math.max(40, 360 * S) * (0.8 + f * 0.4)}px ui-monospace,Menlo,Consolas,monospace`;
+      ctx.font = `900 ${Math.max(40, 180 * FS * S) * (0.8 + f * 0.4)}px ui-monospace,Menlo,Consolas,monospace`;
       ctx.fillStyle = '#fff'; ctx.shadowColor = '#ff2ef0'; ctx.shadowBlur = 30;
       ctx.fillText(n, sx, sy); ctx.shadowBlur = 0;
     }
@@ -779,7 +780,7 @@ function draw(now) {
     for (const q of pops) {
       const [sx, sy] = toScreen(q.x, q.y);
       ctx.globalAlpha = Math.max(0, 1 - q.t / 1.3);
-      ctx.font = `900 ${Math.max(16, 88 * S)}px ui-monospace,Menlo,Consolas,monospace`;
+      ctx.font = `900 ${Math.max(16, 44 * FS * S)}px ui-monospace,Menlo,Consolas,monospace`;
       ctx.fillStyle = '#fff'; ctx.shadowColor = q.color; ctx.shadowBlur = 18;
       ctx.fillText(q.text, sx, sy - q.t * 40 * U); ctx.shadowBlur = 0;
     }

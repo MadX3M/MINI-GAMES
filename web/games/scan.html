@@ -94,6 +94,7 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d');
 let DPR=1,VW=0,VH=0,U=1;
@@ -104,13 +105,14 @@ let soundOn=LS.get('nscan.snd','1')==='1';
 
 /* ---------- difficulties (long side, short side, bugs) ---------- */
 const DIFFS=[
-  // boards doubled in width and length (x4 area); number of bugs unchanged
-  {id:'tiny',name:'TINY',a:12,b:10,n:3,c:'#39ff14'},
-  {id:'easy',name:'EASY',a:18,b:18,n:10,c:'#00e5ff'},
-  {id:'medium',name:'MEDIUM',a:26,b:20,n:20,c:'#ffe600'},
-  {id:'hard',name:'HARD',a:40,b:24,n:45,c:'#ff3ec8'}
+  // FS = 2: boards doubled in width and length (x4 area); number of bugs unchanged
+  {id:'tiny',name:'TINY',a:6*FS,b:5*FS,n:3,c:'#39ff14'},
+  {id:'easy',name:'EASY',a:9*FS,b:9*FS,n:10,c:'#00e5ff'},
+  {id:'medium',name:'MEDIUM',a:13*FS,b:10*FS,n:20,c:'#ffe600'},
+  {id:'hard',name:'HARD',a:20*FS,b:12*FS,n:45,c:'#ff3ec8'}
 ];
-const bestOf=d=>+LS.get('nscan.best.'+d.id,0)||0;
+const BEST_SFX=FS===2?'.x2':'';   // big boards keep their own best times
+const bestOf=d=>+LS.get('nscan.best.'+d.id+BEST_SFX,0)||0;
 
 /* ---------- audio ---------- */
 let AC=null,master=null;
@@ -160,7 +162,7 @@ function drawSndIco(){
 
 /* ---------- state ---------- */
 // state: 'menu' | 'play' | 'boom' | 'over' | 'win'
-let state='menu',paused=false,diff=DIFFS[0],COLS=12,ROWS=10,NB=3;
+let state='menu',paused=false,diff=DIFFS[0],COLS=6*FS,ROWS=5*FS,NB=3;
 let bug,num,open,flag,openT,popped,placed=false,opened=0,flags=0,elapsed=0,lastT=0,flagMode=false;
 let cur={x:0,y:0},showCur=false,boomCell=-1,boomT=0,shake=0,parts=[],winT=0;
 let CS=40,BX=0,BY=0,HUD=56,FOOT=80;
@@ -244,7 +246,7 @@ function checkWin(){
   state='win';winT=now();
   for(let j=0;j<COLS*ROWS;j++)if(bug[j]&&!flag[j]){flag[j]=1;flags++}
   const t=Math.round(elapsed*10)/10,b=bestOf(diff),isNew=!b||t<b;
-  if(isNew)LS.set('nscan.best.'+diff.id,t);
+  if(isNew)LS.set('nscan.best.'+diff.id+BEST_SFX,t);
   for(let k=0;k<6;k++)setTimeout(()=>{if(state==='win')burst(Math.floor(Math.random()*COLS*ROWS),['#39ff14','#00e5ff','#ffe600','#ff3ec8'][k%4],22)},k*160);
   SFX.win();updateMode();
   setTimeout(()=>{

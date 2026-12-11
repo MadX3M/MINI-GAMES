@@ -85,10 +85,11 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
-const COLS=30,ROWS=26,W=42,OFF=10,TIME=30,HOP=0.13;   // field doubled in width and length (x4 area)
-const SLOTS=[1,4,7,10,13,16,19,22,25,28];
-const START={x:15,y:25};
-const RIV_END=12,ROAD0=13;   // river rows 1-11, safe row 12, road rows 13-24, start row 25
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const COLS=15*FS,ROWS=13*FS,W=21*FS,OFF=5*FS,TIME=30,HOP=0.13;   // FS = 2: field doubled in width and length (x4 area)
+const SLOTS=FS===2?[1,4,7,10,13,16,19,22,25,28]:[1,4,7,10,13];
+const START={x:FS===2?15:7,y:ROWS-1};
+const RIV_END=FS===2?12:6,ROAD0=RIV_END+1;   // FS 2: river rows 1-11, safe row 12, road rows 13-24, start row 25
 /* original 13-row lane set (river 1-5, safe 6, road 7-11); the doubled field repeats it, see below */
 const LANES0=[
   null,
@@ -108,11 +109,14 @@ const LANES0=[
 /* doubled field: each lane pattern repeats twice across the 42-wide loop; lanes cycle down the field with alternating direction */
 const dbl=a=>a&&a.concat(a.map(x=>x+21));
 const lane2=(L,k)=>({...L,dir:k%2?-L.dir:L.dir,xs:dbl(L.xs),more:dbl(L.more),dive:L.dive&&L.dive.concat(L.dive.map(i=>i+L.xs.length))});
-const LANES=[null];
-for(let i=0;i<11;i++)LANES.push(lane2(LANES0[1+i%5],Math.floor(i/5)));
-LANES.push(null);
-for(let i=0;i<12;i++)LANES.push(lane2(LANES0[7+i%5],Math.floor(i/5)));
-LANES.push(null);
+let LANES=LANES0;
+if(FS===2){
+  LANES=[null];
+  for(let i=0;i<11;i++)LANES.push(lane2(LANES0[1+i%5],Math.floor(i/5)));
+  LANES.push(null);
+  for(let i=0;i<12;i++)LANES.push(lane2(LANES0[7+i%5],Math.floor(i/5)));
+  LANES.push(null);
+}
 const BG='#04020c';
 
 const $=id=>document.getElementById(id);
@@ -247,7 +251,7 @@ function landed(){
     homes[s]=true;const tb=10*Math.floor(timeLeft);let pts=50+tb;
     if(carrot&&carrot.s===s){pts+=200;SFX.bonus();popup(SLOTS[s],1.2,'+200','#ff8a00');carrot=null;carrotCD=8+Math.random()*6}
     addScore(pts);SFX.home();popup(SLOTS[s],0.6,'+'+pts,'#39ff14');burst(SLOTS[s],0,'#39ff14',16,4);
-    if(homes.every(Boolean)){addScore(1000);popup(15,8,'+1000','#ffe600');state='clear';clearT=0;SFX.clear();return}
+    if(homes.every(Boolean)){addScore(1000);popup(FS===2?15:7,4*FS,'+1000','#ffe600');state='clear';clearT=0;SFX.clear();return}
     newHero();return;
   }
   const L=lanes[h.y];
@@ -449,7 +453,7 @@ function render(){
   if(!lanes.length)return;
   if(!bgCache)bgCache=buildBg();
   // HUD
-  const U=T*2,hs=U*.72;   // HUD keeps its old size (U = 2 cells)
+  const U=T*FS,hs=U*.72;   // HUD keeps its old size (U = FS cells)
   c.font=`900 ${hs}px ui-monospace,Menlo,Consolas,monospace`;c.textBaseline='middle';
   c.fillStyle='#9fc8a8';c.textAlign='left';c.fillText('SCORE',BX+U*.3,BY-U*1.55);
   c.fillStyle='#fff';c.shadowColor='#39ff14';c.shadowBlur=U*.4;c.fillText(String(score),BX+U*.3,BY-U*.65);
@@ -459,7 +463,7 @@ function render(){
   c.save();c.beginPath();c.rect(BX,BY,COLS*T,ROWS*T);c.clip();
   // water shimmer
   c.strokeStyle='rgba(120,200,255,.18)';c.lineWidth=T*.05;c.beginPath();
-  for(let r=1;r<RIV_END;r++)for(let k=0;k<10;k++){const x=mod(k*3.3+r*1.7+clock*(r%2?0.5:-0.4),COLS+2)-1;c.moveTo(BX+x*T,BY+(r+.5+(k%2?.2:-.2))*T);c.lineTo(BX+(x+.8)*T,BY+(r+.5+(k%2?.2:-.2))*T)}
+  for(let r=1;r<RIV_END;r++)for(let k=0;k<5*FS;k++){const x=mod(k*3.3+r*1.7+clock*(r%2?0.5:-0.4),COLS+2)-1;c.moveTo(BX+x*T,BY+(r+.5+(k%2?.2:-.2))*T);c.lineTo(BX+(x+.8)*T,BY+(r+.5+(k%2?.2:-.2))*T)}
   c.stroke();
   // river items
   for(let r=1;r<RIV_END;r++){const L=lanes[r];
@@ -522,28 +526,28 @@ function render(){
 function layout(){
   VW=window.innerWidth;VH=window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,2.5);
   cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
-  const topPad=4.6,botPad=4.0,rowsT=ROWS+topPad+botPad;
+  const topPad=2.3*FS,botPad=2.0*FS,rowsT=ROWS+topPad+botPad;
   const dp=$('dpad');
   if(touchUI){
     const portrait=VH>=VW*1.15;
     if(portrait){
-      T=Math.min((VW-8)/COLS,(VH-8)/(rowsT+13));
-      const ds=Math.min(T*14,VW*.62,VH-(rowsT*T)-12);
+      T=Math.min((VW-8)/COLS,(VH-8)/(rowsT+6.5*FS));
+      const ds=Math.min(T*7*FS,VW*.62,VH-(rowsT*T)-12);
       const total=rowsT*T+ds+6;
       BX=(VW-COLS*T)/2;BY=(VH-total)/2+topPad*T;
       dp.style.cssText=`display:block;width:${ds}px;height:${ds}px;left:${(VW-ds)/2}px;top:${BY+(ROWS+botPad)*T+6}px`;
     }else{
-      T=Math.min((VH-8)/rowsT,(VW-8)/(COLS+28));
-      const ds=Math.min(T*14,(VW-COLS*T)/2-16);
+      T=Math.min((VH-8)/rowsT,(VW-8)/(COLS+14*FS));
+      const ds=Math.min(T*7*FS,(VW-COLS*T)/2-16);
       BX=(VW-COLS*T)/2;BY=(VH-rowsT*T)/2+topPad*T;
-      dp.style.cssText=`display:block;width:${ds}px;height:${ds}px;left:${BX+COLS*T+(VW-BX-COLS*T-ds)/2}px;top:${VH-ds-T*4}px`;
+      dp.style.cssText=`display:block;width:${ds}px;height:${ds}px;left:${BX+COLS*T+(VW-BX-COLS*T-ds)/2}px;top:${VH-ds-T*2*FS}px`;
     }
   }else{
     dp.style.display='none';
     T=Math.min((VW-8)/COLS,(VH-8)/rowsT);
     BX=(VW-COLS*T)/2;BY=(VH-rowsT*T)/2+topPad*T;
   }
-  T=Math.max(T,3);
+  T=Math.max(T,6/FS);
   document.body.style.setProperty('--u',Math.max(.55,Math.min(1.25,Math.min(VW/620,VH/760))).toFixed(3));
   bgCache=null;
 }

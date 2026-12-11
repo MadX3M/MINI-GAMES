@@ -81,10 +81,11 @@ h2{margin:0;font-size:50px;color:#fff;text-shadow:0 0 10px var(--c,#00f0ff),0 0 
 
 <script>
 'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
 /* =========================================================
    CONSTANTS
    ========================================================= */
-const COLS = 20, ROWS = 42, HID = 2;            // field doubled (x4 area): 20 wide, 40 visible rows + 2 hidden spawn rows
+const COLS = 10 * FS, ROWS = 20 * FS + 2, HID = 2;   // FS = 2: field doubled (x4 area): 20 wide, 40 visible rows + 2 hidden spawn rows
 const DAS = 0.17, ARR = 0.05, LOCK_DELAY = 0.5, MAX_RESETS = 15, CLEAR_TIME = 0.3;
 const TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
 const COLORS = { I: '#ff2ef0', O: '#00f0ff', T: '#ffe600', S: '#ff8a00', Z: '#39ff14', J: '#7a5cff', L: '#ff3355' };
@@ -387,7 +388,7 @@ if (isTouch) uiEl.classList.add('touch');
 /* Two layouts: wide (side panels left/right) and tall (phones: narrow panels + big buttons below the field). */
 const LAYOUTS = {
   wide: {
-    W: 720, H: 676, C: 15, fx: 210, fy: 56,
+    W: 720, H: 676, C: 30 / FS, fx: 210, fy: 56,
     hold: [30, 56, 150, 110], next: [540, 56, 150, 240], nextCell: 22, holdCell: 24,
     stats: [540, 316, 150], statGap: 42, statFont: 22,
     keys: [30, 190, 150], keyFont: 13, keyGap: 26,
@@ -397,7 +398,7 @@ const LAYOUTS = {
             ccw: [540, 496, 70, 70], cw: [620, 496, 70, 70], hard: [540, 576, 150, 70] }
   },
   tall: {
-    W: 480, H: 900, C: 15, fx: 90, fy: 50,
+    W: 480, H: 900, C: 30 / FS, fx: 90, fy: 50,
     hold: [6, 50, 78, 72], next: [396, 50, 78, 176], nextCell: 13, holdCell: 13,
     stats: [396, 244, 78], statGap: 46, statFont: 17,
     keys: [6, 142, 78], keyFont: 9.5, keyGap: 30,

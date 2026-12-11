@@ -91,8 +91,9 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
 /* logical field: 448 x 512 units (doubled in width and length, x4 area), feet coordinates (y grows down); HUD text is drawn at 2x */
-const W=448,H=512,G=380,JV=104,WALK=42,CLIMB=30;
+const W=224*FS,H=256*FS,G=380,JV=104,WALK=42,CLIMB=30;
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d');
 let DPR=1,VW=0,VH=0,S=1,OX=0,OY=0,touchUI=false,bgCache=null;
@@ -158,7 +159,21 @@ function drawSndIco(){
 
 /* ---------- levels ---------- */
 const F=(x1,y1,x2,y2)=>({x1,y1,x2,y2});
-const LAYOUTS={
+const LAYOUTS1={
+  ramps:{name:'GEAR RAMPS',goal:6,floors:[F(0,248,224,240),F(0,206,208,214),F(16,178,224,170),F(0,142,208,150),F(16,114,224,106),F(0,80,208,88),F(84,48,140,48)],
+    ladders:[{x:184,lo:0,hi:1},{x:84,lo:0,hi:1,broken:1},{x:40,lo:1,hi:2},{x:110,lo:1,hi:2},{x:150,lo:2,hi:3},{x:196,lo:2,hi:3,broken:1},
+      {x:28,lo:3,hi:4},{x:92,lo:3,hi:4},{x:176,lo:4,hi:5},{x:120,lo:4,hi:5,broken:1},{x:132,lo:5,hi:6}],
+    start:{f:0,x:30},boss:{f:5,x:22},lumi:{x:104},zaps:[{f:1,x:150},{f:4,x:66}],gems:[{f:2,x:62},{f:3,x:176}],drum:true},
+  lifts:{name:'SKY LIFTS',goal:6,floors:[F(0,248,224,248),F(72,196,120,196),F(72,140,120,140),F(168,150,208,150),F(168,110,208,110),F(0,72,208,72),F(64,40,132,40)],
+    ladders:[{x:100,lo:0,hi:1},{x:180,lo:3,hi:4},{x:196,lo:4,hi:5},{x:124,lo:5,hi:6}],
+    cols:[{x1:34,x2:60,dir:-1},{x1:132,x2:158,dir:1}],
+    start:{f:0,x:14},boss:{f:5,x:22},lumi:{x:92},zaps:[],gems:[{f:2,x:84},{f:4,x:190},{f:1,x:110}]},
+  cells:{name:'POWER CELLS',goal:-1,floors:[F(0,248,224,248),F(8,206,216,206),F(8,164,216,164),F(8,122,216,122),F(8,80,216,80),F(80,58,144,58)],
+    ladders:[{x:24,lo:0,hi:1},{x:112,lo:0,hi:1},{x:200,lo:0,hi:1},{x:64,lo:1,hi:2},{x:160,lo:1,hi:2},{x:24,lo:2,hi:3},{x:112,lo:2,hi:3},{x:200,lo:2,hi:3},{x:64,lo:3,hi:4},{x:160,lo:3,hi:4}],
+    start:{f:0,x:40},boss:{f:5,x:100},lumi:{x:128},zaps:[{f:2,x:96},{f:4,x:112}],gems:[{f:1,x:112}],
+    cells:[{f:1,x:44},{f:1,x:180},{f:2,x:44},{f:2,x:180},{f:3,x:44},{f:3,x:180},{f:4,x:40},{f:4,x:184}]}
+};
+const LAYOUTS2={
   /* the levels were drawn for the old 224 x 256 field and are stretched x2 over the doubled field;
      on SKY LIFTS the jump gaps between lifts and girders stay short (12 units), so every jump is still possible */
   ramps:{name:'GEAR RAMPS',goal:6,floors:[F(0,496,448,480),F(0,412,416,428),F(32,356,448,340),F(0,284,416,300),F(32,228,448,212),F(0,160,416,176),F(168,96,280,96)],
@@ -174,6 +189,7 @@ const LAYOUTS={
     start:{f:0,x:80},boss:{f:5,x:200},lumi:{x:256},zaps:[{f:2,x:192},{f:4,x:224}],gems:[{f:1,x:224}],
     cells:[{f:1,x:88},{f:1,x:360},{f:2,x:88},{f:2,x:360},{f:3,x:88},{f:3,x:360},{f:4,x:80},{f:4,x:368}]}
 };
+const LAYOUTS=FS===2?LAYOUTS2:LAYOUTS1;
 const ORDER=['ramps','lifts','cells'];
 function fy(f,x){if(f.lift)return f.y;if(f.x2===f.x1)return f.y1;return f.y1+(f.y2-f.y1)*(x-f.x1)/(f.x2-f.x1)}
 function diff(n){return{
@@ -189,14 +205,14 @@ let held=[],jumpQ=false,stepT=0;
 
 function popup(x,y,text,col){popups.push({x,y,text,col:col||'#fff',t:0})}
 function burst(x,y,col,n){for(let i=0;i<(n||10);i++){const a=Math.random()*6.283,s=20+Math.random()*50;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-20,t:0,life:.4+Math.random()*.4,col})}}
-function addScore(p){score+=p;while(score>=nextLife){if(lives<6){lives++;SFX.life();popup(hero?hero.x:224,hero?hero.y-24:240,'1UP!','#39ff14')}nextLife+=nextLife===10000?20000:20000}}
+function addScore(p){score+=p;while(score>=nextLife){if(lives<6){lives++;SFX.life();popup(hero?hero.x:112*FS,hero?hero.y-24:120*FS,'1UP!','#39ff14')}nextLife+=nextLife===10000?20000:20000}}
 
 function setupLevel(keepCells){
   const key=ORDER[(level-1)%ORDER.length];L=LAYOUTS[key];L.key=key;D=diff(level);
   floors=L.floors.map(f=>({...f}));ladders=L.ladders;
   lifts=[];
   if(L.cols){
-    const top=192,bot=496;
+    const top=96*FS,bot=248*FS;
     L.cols.forEach((c,ci)=>{for(let i=0;i<3;i++){const ph=i/3;const y=c.dir<0?bot-(bot-top)*ph:top+(bot-top)*ph;
       lifts.push({lift:true,col:c,x1:c.x1,x2:c.x2,y,prevY:y,top,bot})}});
   }
@@ -211,7 +227,7 @@ function setupLevel(keepCells){
   }
   if(key==='lifts'){
     const ns=Math.min(2,Math.floor((level-1)/3));
-    for(let i=0;i<ns;i++)spawnSpark(floors[i===0?0:3],i===0?400:330);
+    for(let i=0;i<ns;i++)spawnSpark(floors[i===0?0:3],i===0?200*FS:(FS===2?330:190));
   }
   bonus=Math.min(8000,4000+level*500);bonusT=0;throwT=key==='ramps'?2.2:1.8;sparkT=key==='cells'?1.5:0;bossAnim=0;
   hero={x:L.start.x,y:fy(floors[L.start.f],L.start.x),f:floors[L.start.f],mode:'walk',vx:0,vy:0,face:1,anim:0,power:0,ladder:null,dead:0};
@@ -228,7 +244,7 @@ function spawnGear(){
   SFX.throwG();
 }
 function spawnSpark(f,x){sparks.push({f,x,y:fy(f,x),dir:Math.random()<.5?-1:1,mode:'walk',L:null,lastL:null,tf:null,born:0,flip:0})}
-function spawnSpring(){springs.push({x:L.boss.x+24,base:144,y:144,t:0,mode:'hop',vy:0,vx:0,scored:-1});}
+function spawnSpring(){springs.push({x:L.boss.x+24,base:72*FS,y:72*FS,t:0,mode:'hop',vy:0,vx:0,scored:-1});}
 function landOn(x,yPrev,yNew,withLifts){
   let best=null,by=1e9;
   for(const f of floors){if(x<f.x1-3||x>f.x2+3)continue;const s=fy(f,Math.max(f.x1,Math.min(f.x2,x)));if(yPrev<=s+1&&yNew>=s&&s<by){by=s;best=f}}
@@ -245,7 +261,7 @@ function updGears(dt){
         if((px-l.x)*(g.x-l.x)<=0){g.lastL=l;let ch=D.ladderCh;if(hero.y>g.y+10)ch*=1.35;
           if(Math.random()<ch){g.mode='ladder';g.L=l;g.x=l.x;break}}
       }
-      if(L.drum&&f===floors[0]&&g.x<14){g.dead=1;burst(10,484,'#3fa9ff',12);
+      if(L.drum&&f===floors[0]&&g.x<14){g.dead=1;burst(10,H-20,'#3fa9ff',12);
         if(sparks.length<D.sparkMax&&Math.random()<.65){spawnSpark(floors[0],16);SFX.spark()}continue}
       if(g.mode==='roll'&&(g.x<f.x1||g.x>f.x2)){g.mode='fall';g.vx=d*D.gearSpd*.45;g.vy=0}
     }else if(g.mode==='ladder'){
@@ -285,11 +301,11 @@ function updSparks(dt){
 function updSprings(dt){
   for(const s of springs){
     if(s.mode==='hop'){
-      s.x+=D.springSpd*dt;const hop=.46;s.t+=dt;if(s.t>hop){s.t-=hop;if(s.x<400)SFX.boing()}
+      s.x+=D.springSpd*dt;const hop=.46;s.t+=dt;if(s.t>hop){s.t-=hop;if(s.x<200*FS)SFX.boing()}
       s.y=s.base-Math.sin(Math.PI*s.t/hop)*16;
-      if(s.x>420){s.mode='drop';s.vy=-50;s.vx=30}
+      if(s.x>210*FS){s.mode='drop';s.vy=-50;s.vx=30}
     }else{
-      s.vy+=G*dt;s.y+=s.vy*dt;s.x+=s.vx*dt;if(s.x>=430){s.x=430;s.vx=0}
+      s.vy+=G*dt;s.y+=s.vy*dt;s.x+=s.vx*dt;if(s.x>=215*FS){s.x=215*FS;s.vx=0}
       if(s.y>H+12)s.dead=1;
     }
   }
@@ -379,7 +395,7 @@ function step(dt){
   bossAnim=Math.max(0,bossAnim-dt);
   if(L.key==='ramps'){throwT-=dt;if(throwT<=0){bossAnim=.5;spawnGear();throwT=D.throwGap*(.75+Math.random()*.5)}}
   if(L.key==='lifts'){throwT-=dt;if(throwT<=0){bossAnim=.5;spawnSpring();throwT=D.springGap*(.8+Math.random()*.5)}}
-  if(L.key==='cells'){sparkT-=dt;if(sparkT<=0&&sparks.length<Math.min(5,2+Math.floor(level/3))){const r=Math.random()<.5;spawnSpark(floors[4],r?40:408);SFX.spark();sparkT=4}}
+  if(L.key==='cells'){sparkT-=dt;if(sparkT<=0&&sparks.length<Math.min(5,2+Math.floor(level/3))){const r=Math.random()<.5;spawnSpark(floors[4],r?20*FS:204*FS);SFX.spark();sparkT=4}}
   updLifts(dt);updHero(dt);updGears(dt);updSparks(dt);updSprings(dt);
   // items
   for(const it of items){
@@ -530,9 +546,9 @@ function buildBg(){
   c.fillStyle='#07031a';c.fillRect(0,0,W,H);
   // city silhouette
   c.fillStyle='#120838';
-  for(let i=0;i<23;i++){const x=i*20,h=30+((i*37)%50);c.fillRect(x,H-h,16,h)}
+  for(let i=0;i<(FS===2?23:12);i++){const x=i*20,h=30+((i*37)%50);c.fillRect(x,H-h,16,h)}
   c.fillStyle='#2a1a60';for(let i=0;i<40;i++){const x=(i*53)%W,y=H-((i*29)%70);c.fillRect(x,y,1.2,1.2)}
-  c.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<45;i++)c.fillRect((i*97)%W,24+((i*61)%340),.8,.8);
+  c.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<45;i++)c.fillRect((i*97)%W,24+((i*61)%(170*FS)),.8,.8);
   // ladders
   for(const l of ladders){
     const top=fy(floors[l.hi],l.x),bot=fy(floors[l.lo],l.x);
@@ -555,10 +571,10 @@ function buildBg(){
     c.stroke();c.restore();
   }
   // lift columns
-  if(L.cols)for(const col of L.cols){c.strokeStyle='rgba(255,230,0,.25)';c.lineWidth=.8;c.setLineDash([2,3]);c.beginPath();c.moveTo(col.x1+2,184);c.lineTo(col.x1+2,498);c.moveTo(col.x2-2,184);c.lineTo(col.x2-2,498);c.stroke();c.setLineDash([]);
-    c.fillStyle='#3a2a00';c.fillRect(col.x1-1,180,col.x2-col.x1+2,5);c.fillStyle='#ffe600';c.fillRect(col.x1-1,180,col.x2-col.x1+2,1)}
+  if(L.cols)for(const col of L.cols){c.strokeStyle='rgba(255,230,0,.25)';c.lineWidth=.8;c.setLineDash([2,3]);c.beginPath();c.moveTo(col.x1+2,92*FS);c.lineTo(col.x1+2,H-6);c.moveTo(col.x2-2,92*FS);c.lineTo(col.x2-2,H-6);c.stroke();c.setLineDash([]);
+    c.fillStyle='#3a2a00';c.fillRect(col.x1-1,88*FS,col.x2-col.x1+2,5);c.fillStyle='#ffe600';c.fillRect(col.x1-1,88*FS,col.x2-col.x1+2,1)}
   // spark pod (drum)
-  if(L.drum){c.fillStyle='#10306a';rr(c,2,477,13,14,2);c.fill();c.strokeStyle='#3fa9ff';c.lineWidth=1;c.stroke();c.fillStyle='#3fa9ff';c.fillRect(2,481,13,1.4);c.fillRect(2,486,13,1.4)}
+  if(L.drum){const D=H-19-8*FS;c.fillStyle='#10306a';rr(c,2,D,13,14,2);c.fill();c.strokeStyle='#3fa9ff';c.lineWidth=1;c.stroke();c.fillStyle='#3fa9ff';c.fillRect(2,D+4,13,1.4);c.fillRect(2,D+9,13,1.4)}
   return b;
 }
 
@@ -572,7 +588,7 @@ function render(){
   ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
   const t=clock;
   // spark pod flame
-  if(L.drum){const fl=Math.sin(t*20)*1.2;ctx.fillStyle='rgba(63,169,255,.8)';ctx.beginPath();ctx.moveTo(4,477);ctx.quadraticCurveTo(6,470+fl,8.5,466-fl);ctx.quadraticCurveTo(11,471,13,477);ctx.fill()}
+  if(L.drum){const fl=Math.sin(t*20)*1.2;ctx.fillStyle='rgba(63,169,255,.8)';ctx.beginPath();const D=H-19-8*FS;ctx.moveTo(4,D);ctx.quadraticCurveTo(6,D-7+fl,8.5,D-11-fl);ctx.quadraticCurveTo(11,D-6,13,D);ctx.fill()}
   // lifts
   for(const l of lifts){ctx.fillStyle='#ffe600';ctx.fillRect(l.x1,l.y,l.x2-l.x1,3);ctx.fillStyle='#8a6a00';ctx.fillRect(l.x1,l.y+3,l.x2-l.x1,2)}
   // items
@@ -587,7 +603,7 @@ function render(){
   drawLumi(ctx,lx,ly,t,true,won);
   if(!won&&Math.floor(t/2.2)%2===0&&state==='play'){ctx.fillStyle='#fff';rr(ctx,lx+5,ly-19,23,9,3);ctx.fill();ctx.beginPath();ctx.moveTo(lx+8,ly-10.5);ctx.lineTo(lx+5,ly-6);ctx.lineTo(lx+12,ly-10.5);ctx.fill();txt('HELP!',lx+16.5,ly-14.3,6,'#ff2e88')}
   if(won){for(let i=0;i<5;i++){const a=t*2+i*1.256,r=14;heart(lx+Math.cos(a)*r,ly+Math.sin(a)*r*.7,'#ff5fa2')}}
-  if(L.cells){txt(`CELLS ${L.cells.length-cellsLeft}/${L.cells.length}`,380,80,14,'#39ff14')}
+  if(L.cells){txt(`CELLS ${L.cells.length-cellsLeft}/${L.cells.length}`,190*FS,40*FS,7*FS,'#39ff14')}
   // hazards
   for(const g of gears)drawGear(ctx,g.x,g.y-5.6,g.rot);
   for(const s of sparks){ctx.globalAlpha=s.born<.6?(Math.floor(s.born*12)%2?.3:.9):1;drawSpark(ctx,s.x,s.y,t+s.x,s.dir);ctx.globalAlpha=1}
@@ -601,9 +617,9 @@ function render(){
     }else drawPip(ctx,hero.x,hero.y,hero.face,hero.anim,hero.mode,hero.power,t);
   }
   for(const p of parts){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.col;ctx.fillRect(p.x-1,p.y-1,2,2)}ctx.globalAlpha=1;
-  for(const p of popups){ctx.globalAlpha=Math.min(1,(1.2-p.t)*2);txt(p.text,p.x,p.y,14,p.col);ctx.globalAlpha=1}
+  for(const p of popups){ctx.globalAlpha=Math.min(1,(1.2-p.t)*2);txt(p.text,p.x,p.y,7*FS,p.col);ctx.globalAlpha=1}
   // HUD and banners (drawn at 2x, old coordinates)
-  ctx.save();ctx.scale(2,2);{const W=224;
+  ctx.save();ctx.scale(FS,FS);{const W=224;
   ctx.fillStyle='rgba(4,2,12,.7)';ctx.fillRect(0,0,W,19);
   txt('SCORE',4,5,5.5,'#ff7ad9','left');txt(String(score).padStart(6,'0'),4,13,7,'#fff','left');
   txt('HIGH',50,5,5.5,'#ff7ad9','left');txt(String(Math.max(hi,score)).padStart(6,'0'),50,13,7,'#fff','left');

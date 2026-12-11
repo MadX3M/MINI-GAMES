@@ -162,6 +162,7 @@ h2{margin:0;font-size:32px;font-weight:900;color:#e3dfc8}
 
 <script>
 'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('tanks.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tanks.'+k,JSON.stringify(v))}catch(e){}}};
 
@@ -191,7 +192,7 @@ function say(t,queue){if(muted)return;try{const sy=window.speechSynthesis;if(!sy
 const cv=$('g');let cx=cv.getContext('2d');const mainCx=cx;
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 let W=0,H=0,DPR=1,scale=1;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;scale=Math.min(.625,Math.max(.275,Math.min(W,H)/(21*TS)))}/* visible field doubled in width and length (x4 area): 21 tiles instead of 10.5 */
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;scale=Math.min(1.25/FS,Math.max(.55/FS,Math.min(W,H)/(10.5*FS*TS)))}/* big size (FS 2): visible field doubled in width and length (x4 area), 21 tiles instead of 10.5 */
 const TS=48;
 addEventListener('resize',resize);
 
@@ -318,7 +319,7 @@ const ETYPES=[
  {k:'sniper',hp:2,spd:80,r:17,cd:[3,4.5],coins:3,range:13.2,keep:[6.6,10.8],bs:538,blife:2.8},
 ];
 function spawnEnemy(forceColor){
-  const s=freeSpot(P.x,P.y,14,22);if(!s)return;
+  const s=freeSpot(P.x,P.y,7*FS,11*FS);if(!s)return;
   let T;
   if(freeMode){const ok=ETYPES.filter(t=>freeCfg.cls.includes(t.k));if(!ok.length)return;T=ok[Math.random()*ok.length|0]}
   else{const pool=level<2?[0,0,1,2]:[0,1,1,2,3,3];T=ETYPES[pool[Math.random()*pool.length|0]]}
@@ -330,7 +331,7 @@ const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
 const BOSS_T={k:'boss',hp:400,spd:28,r:66,coins:100,range:13,dmg:3,bs:300,blife:3};
 function spawnBoss(){
   if(boss)return;
-  const a=Math.random()*Math.PI*2,d=18*TS;const x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
+  const a=Math.random()*Math.PI*2,d=9*FS*TS;const x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
   const r=BOSS_T.r;for(let ty=Math.floor((y-r)/TS)-1;ty<=Math.floor((y+r)/TS)+1;ty++)for(let tx=Math.floor((x-r)/TS)-1;tx<=Math.floor((x+r)/TS)+1;tx++)if(tile(tx,ty))mods.set(tkey(tx,ty),{t:0,at:now+60000});
   const hp=BOSS_T.hp*(1+(freeMode?0:(level-1)*.25));
   boss={x,y,r,T:BOSS_T,col:{id:'boss',c:'#5a5f55'},hp,max:hp,ang:Math.atan2(P.y-y,P.x-x),tur:Math.atan2(P.y-y,P.x-x),t2:[0,0],cd:2,cd2:[1,1.6],burst2:[0,0],spawn:1.5,tread:0,hit:0,boss:true};
@@ -516,7 +517,7 @@ function updPickups(dt){
     const mag=p.k==='coin'?st.mag*(P.buff.magnet>0?2:1):40;
     if(P.broken<=0&&d<mag&&p.t>.3){const st_=Math.min(d,3*Math.max(200,900-d*4)*dt);p.x+=dx/d*st_;p.y+=dy/d*st_}
     if(P.broken<=0&&d<P.r+10&&p.t>.25){p.dead=true;if(p.k==='coin'){addCoins(1);snd(1320,.06,'square',.04);if(goal&&goal.t==='coin')goalAdd(1)}else takeBonus(p.k)}
-    if(d>48*TS)p.dead=true;
+    if(d>24*FS*TS)p.dead=true;
     if(p.k!=='coin'&&p.t>25)p.dead=true;
   }
   pickups=pickups.filter(p=>!p.dead);
@@ -551,7 +552,7 @@ function newTask(){
 function spawnCrates(n){
   const maxN=Math.min(10,3+level);
   const nums=[n,n];for(let g=0;g<50&&nums.length<5;g++){const k=1+Math.random()*maxN|0;if(k!==n||maxN<3)nums.push(k)}
-  for(const k of nums){const s=freeSpot(P.x,P.y,6,18);if(s)crates.push({x:s.x,y:s.y,n:k,wob:0,t:0})}
+  for(const k of nums){const s=freeSpot(P.x,P.y,3*FS,9*FS);if(s)crates.push({x:s.x,y:s.y,n:k,wob:0,t:0})}
 }
 function bumpCrate(c){c.wob=.5;if(task&&task.t==='digit'&&c.n!==task.n&&c.saidT!==Math.floor(now/1500)){c.saidT=Math.floor(now/1500);snd(300,.1,'triangle',.06);say(lang==='en'?'This is '+NUM_EN[c.n]+'. Find '+NUM_EN[task.n]+'!':'Это '+NUM_RU[c.n]+'. Найди '+NUM_RU[task.n]+'!')}}
 function updCrates(dt){
@@ -562,7 +563,7 @@ function updCrates(dt){
       if(task&&task.t==='digit'&&c.n===task.n){c.dead=true;burst(c.x,c.y,['#ffd34d','#ff6fb1','#3a8ef0','#7bd64a','#fff'],34,260,7);task.have=1;taskDone()}
       else if(c.wob<=0)bumpCrate(c);
     }
-    if(Math.hypot(c.x-P.x,c.y-P.y)>40*TS)c.dead=true;
+    if(Math.hypot(c.x-P.x,c.y-P.y)>20*FS*TS)c.dead=true;
   }
   crates=crates.filter(c=>!c.dead);
   if(task&&task.t==='digit'&&!crates.some(c=>c.n===task.n)){spawnCrates(task.n)}
@@ -717,17 +718,17 @@ function update(dt){
   }
   cam.x+=(P.x-cam.x)*Math.min(1,dt*6);cam.y+=(P.y-cam.y)*Math.min(1,dt*6);
   for(const e of enemies)updEnemy(e,dt);
-  enemies=enemies.filter(e=>!e.dead&&(e.boss||Math.hypot(e.x-P.x,e.y-P.y)<44*TS));
+  enemies=enemies.filter(e=>!e.dead&&(e.boss||Math.hypot(e.x-P.x,e.y-P.y)<22*FS*TS));
   updBullets(dt);updPickups(dt);updCrates(dt);
   if(state!=='play')return;
   // spawns
   spawnTimer-=dt;const want=Math.max(1,Math.min(8,2+Math.floor((freeMode?3:level)*0.8))-(boss?2:0));
   if(spawnTimer<=0){spawnTimer=rnd(1.5,3.5);if(enemies.length<want)spawnEnemy()}
-  bonusTimer-=dt;if(bonusTimer<=0){bonusTimer=rnd(18,30);const s=freeSpot(P.x,P.y,8,16);if(s)dropBonus(s.x,s.y)}
-  coinTimer-=dt;if(coinTimer<=0){coinTimer=.7;const near=pickups.filter(p=>p.k==='coin').length;if(near<14){const s=freeSpot(P.x,P.y,8,22);if(s)pickups.push({k:'coin',x:s.x,y:s.y,vx:0,vy:0,t:1})}}
+  bonusTimer-=dt;if(bonusTimer<=0){bonusTimer=rnd(18,30);const s=freeSpot(P.x,P.y,4*FS,8*FS);if(s)dropBonus(s.x,s.y)}
+  coinTimer-=dt;if(coinTimer<=0){coinTimer=.7;const near=pickups.filter(p=>p.k==='coin').length;if(near<14){const s=freeSpot(P.x,P.y,4*FS,11*FS);if(s)pickups.push({k:'coin',x:s.x,y:s.y,vx:0,vy:0,t:1})}}
   if(freeMode&&freeCfg.boss&&!boss){bossTimer-=dt;if(bossTimer<=0)spawnBoss()}
   // regrow bricks far away
-  if(Math.random()<dt){for(const [k,m] of mods){if(now-m.at>40000){const [x,y]=k.split(',').map(Number);if(Math.abs(x*TS-P.x)>28*TS||Math.abs(y*TS-P.y)>20*TS)mods.delete(k)}}}
+  if(Math.random()<dt){for(const [k,m] of mods){if(now-m.at>40000){const [x,y]=k.split(',').map(Number);if(Math.abs(x*TS-P.x)>14*FS*TS||Math.abs(y*TS-P.y)>10*FS*TS)mods.delete(k)}}}
   drawBuffs();
 }
 

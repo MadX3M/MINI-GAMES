@@ -81,12 +81,13 @@ h2{margin:0;font-size:calc(var(--u)*52px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
 /* =========================================================
    CONSTANTS
    ========================================================= */
-const W = 1200, H = 1600, HUD_H = 112;   // field doubled in width and length (x4 area)
-const COLS = 24, BW = 46, BH = 24, FX = (W - COLS * BW) / 2, TOP = 208;
-const PADDLE_Y = 1530, PADDLE_H = 16, BASE_PW = 96, PADDLE_KEY_SPEED = 620;
+const W = 600 * FS, H = 800 * FS, HUD_H = 56 * FS;   // FS = 2: field doubled in width and length (x4 area)
+const COLS = 12 * FS, BW = 46, BH = 24, FX = (W - COLS * BW) / 2, TOP = 104 * FS;
+const PADDLE_Y = H - 70, PADDLE_H = 16, BASE_PW = 96, PADDLE_KEY_SPEED = 620;
 const BALL_R = 7, MAX_ANGLE = Math.PI / 3;          // 60° at the very edge of the paddle
 const BASE_SPEED = 380, SPEED_STEP = 3.5, MAX_SPEED = 600, SLOW_FACTOR = 0.6;
 const EFFECT_TIME = 15, DROP_CHANCE = 0.2, CAPSULE_SPEED = 130;
@@ -258,7 +259,7 @@ let bgSprite = null;
 function backgroundSprite() {
   if (bgSprite) return bgSprite;
   return bgSprite = makeSprite(W, H, 0, c => {
-    c.save(); c.scale(2, 2); const W = 600, H = 800, HUD_H = 56;   // background art drawn at the original size, stretched over the doubled field
+    c.save(); c.scale(FS, FS); const W = 600, H = 800, HUD_H = 56;   // background art drawn at the original size, stretched over the doubled field
     const g = c.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#0a0420'); g.addColorStop(0.6, '#120530'); g.addColorStop(1, '#1c0636');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -396,7 +397,7 @@ class Game {
   loadLevel(i, banner) {
     this.levelIdx = i; this.broken = 0;
     this.bricks = [];
-    LEVELS[i].map.flatMap(row => [row, row]).forEach((row, r) => [...row].flatMap(ch => [ch, ch]).forEach((ch, col) => {
+    LEVELS[i].map.flatMap(row => Array(FS).fill(row)).forEach((row, r) => [...row].flatMap(ch => Array(FS).fill(ch)).forEach((ch, col) => {
       if (ch === '.') return;
       if (ch === 'S') this.bricks.push(new Brick(col, r, 's'));
       else if (ch === 'M') this.bricks.push(new Brick(col, r, 'm'));
@@ -574,7 +575,7 @@ class Game {
   end(win) {
     this.state = win ? 'win' : 'over'; this.saveHi();
     win ? this.snd.win() : this.snd.over();
-    if (win) for (let i = 0; i < 6; i++) this.fx.burst(rand(160, W - 160), rand(400, 1000), COLORS[1 + i], 40, 300, 1.2);
+    if (win) for (let i = 0; i < 6; i++) this.fx.burst(rand(80 * FS, W - 80 * FS), rand(200 * FS, 500 * FS), COLORS[1 + i], 40, 300, 1.2);
     ui.showEnd(win, this.score, this.hi, this.newHi);
   }
   togglePause() {
@@ -595,20 +596,20 @@ class Game {
     this.drawHud(c);
     this.drawEffects(c);
     if (this.state === 'play' && this.balls.some(b => b.stuck) && Math.floor(this.time * 2) % 2 === 0) {
-      c.font = '700 32px ui-monospace,Menlo,Consolas,monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle = '#bfe9ff'; c.fillText('CLICK, SPACE OR TAP TO LAUNCH', W / 2, PADDLE_Y - 140);
+      c.font = '700 ' + 16 * FS + 'px ui-monospace,Menlo,Consolas,monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#bfe9ff'; c.fillText('CLICK, SPACE OR TAP TO LAUNCH', W / 2, PADDLE_Y - 70 * FS);
     }
     if (this.banner && (this.state === 'play' || this.state === 'clear')) {
       const a = Math.min(1, this.banner.t * 2);
       c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '900 104px ui-monospace,Menlo,Consolas,monospace'; c.fillStyle = '#fff';
-      c.shadowColor = '#ff2ef0'; c.shadowBlur = 24; c.fillText(this.banner.text, W / 2, 1040);
-      if (this.banner.sub) { c.font = '700 44px ui-monospace,Menlo,Consolas,monospace'; c.shadowColor = '#00f0ff'; c.fillText(this.banner.sub, W / 2, 1140); }
+      c.font = '900 ' + 52 * FS + 'px ui-monospace,Menlo,Consolas,monospace'; c.fillStyle = '#fff';
+      c.shadowColor = '#ff2ef0'; c.shadowBlur = 24; c.fillText(this.banner.text, W / 2, 520 * FS);
+      if (this.banner.sub) { c.font = '700 ' + 22 * FS + 'px ui-monospace,Menlo,Consolas,monospace'; c.shadowColor = '#00f0ff'; c.fillText(this.banner.sub, W / 2, 570 * FS); }
       c.shadowBlur = 0; c.globalAlpha = 1;
     }
   }
   drawHud(c) {
-    c.save(); c.scale(2, 2); const W = 600, HUD_H = 56;
+    c.save(); c.scale(FS, FS); const W = 600, HUD_H = 56;
     c.fillStyle = 'rgba(8,4,24,.92)'; c.fillRect(0, 0, W, HUD_H);
     c.fillStyle = '#00f0ff'; c.shadowColor = '#00f0ff'; c.shadowBlur = 10; c.fillRect(0, HUD_H - 2, W, 2); c.shadowBlur = 0;
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
@@ -622,7 +623,7 @@ class Game {
     c.restore();
   }
   drawEffects(c) {
-    c.save(); c.scale(2, 2); const HUD_H = 56;
+    c.save(); c.scale(FS, FS); const HUD_H = 56;
     let x = 10;
     for (const k of Object.keys(this.effects)) {
       const t = this.effects[k] / EFFECT_TIME, col = POWER[k].color;
@@ -674,7 +675,7 @@ function resize() {
   scale = Math.min(vw / W, vh / H);
   const cw = W * scale, ch = H * scale, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   Object.assign(wrap.style, { width: cw + 'px', height: ch + 'px', left: (vw - cw) / 2 + 'px', top: (vh - ch) / 2 + 'px' });
-  wrap.style.setProperty('--u', scale * 2);
+  wrap.style.setProperty('--u', scale * FS);
   canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
   ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
 }

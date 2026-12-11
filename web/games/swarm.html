@@ -74,8 +74,9 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
 /* logical field: 448 x 576 units (doubled in width and length, x4 area); HUD text is drawn at 2x so it keeps its old size */
-const W=448,H=576,HUD=44,PY=516,FY=100,SX=16,SY=14,PI=Math.PI;
+const W=224*FS,H=288*FS,HUD=22*FS,PY=H-30*FS,FY=50*FS,SX=16,SY=14,PI=Math.PI;
 const TYPES={
   zip:{pts:50,dpts:100,col:'#9dff3c',hp:1,name:'ZIPPER'},
   flu:{pts:80,dpts:160,col:'#ff3ec8',hp:1,name:'FLUTTER'},
@@ -168,7 +169,7 @@ const mir=pts=>pts.map(p=>[W-p[0],p[1]]);
 const C=W/2;
 /* flight paths were drawn for the old 224 x 288 field: dbl() stretches them over the doubled field */
 const C0=112;
-const dbl=pts=>pts.map(p=>[p[0]*2,p[1]*2]);
+const dbl=pts=>pts.map(p=>[p[0]*FS,p[1]*FS]);
 const PATH_TOP=dbl([[C0+8,-14],[C0+12,40],[C0+50,110],[C0+70,170],[C0+30,215],[C0-12,185],[C0+4,140]]);
 const PATH_SIDE=dbl([[-14,232],[40,216],[90,182],[110,132],[95,92],[64,96],[54,132],[76,162],[112,150]]);
 const PATH_CORNER=dbl([[40,-14],[50,40],[80,110],[120,170],[150,202],[186,172],[176,132],[140,122]]);
@@ -221,7 +222,7 @@ function buildEntry(){
   G.forEach((g,gi)=>g.slots.forEach(([t,c,r],i)=>{
     const e=newEnemy(t,c,r),pts=g.alt&&i%2?mir(g.path):g.path;
     e.st='wait';e.delay=1.6+gi*gap+(g.alt?Math.floor(i/2):i)*0.16;e.path=mkPath(pts);e.spd=sp;e.fromEntry=true;
-    if(shoot&&Math.random()<Math.min(0.4,0.1*(nStage-2)))e.shots=[rnd(180,320)];
+    if(shoot&&Math.random()<Math.min(0.4,0.1*(nStage-2)))e.shots=[rnd(90*FS,160*FS)];
     enemies.push(e);
   }));
 }
@@ -250,10 +251,10 @@ function shotsFor(e){
   const ch=Math.min(0.85,0.22+0.12*(nStage-1));
   if(nStage===1&&e.type==='zip')return [];
   const n=Math.random()<ch?1+Math.floor(Math.random()*(1+Math.min(2,Math.floor(nStage/3)))):0,a=[];
-  for(let i=0;i<n;i++)a.push(rnd(140,370));return a.sort((p,q)=>p-q);
+  for(let i=0;i<n;i++)a.push(rnd(70*FS,185*FS));return a.sort((p,q)=>p-q);
 }
 function divePts(sx,sy,tx,d,wig){
-  return [[sx,sy],[sx+d*10,sy-14],[sx+d*24,sy-6],[sx+d*26,sy+16],[(sx+tx)/2,256],[tx+wig,384],[tx-d*30,484],[tx-d*52,624]];
+  return [[sx,sy],[sx+d*10,sy-14],[sx+d*24,sy-6],[sx+d*26,sy+16],[(sx+tx)/2,128*FS],[tx+wig,192*FS],[tx-d*30,242*FS],[tx-d*52,312*FS]];
 }
 function startDive(e,pts){
   e.st='dive';e.path=mkPath(pts);e.d=0;e.fromEntry=false;e.spd=diveBase()*(e.type==='flu'?1.06:e.type==='war'?0.94:1);
@@ -326,7 +327,7 @@ function stepEnemy(e,dt){
     }
     if(e.bt>=4.2){
       if(e.caught||e.captive){e.st='home';e.fromEntry=false}
-      else{const d=e.x<C?1:-1;startDive(e,[[e.x,e.y],[e.x+d*16,e.y+40],[e.x+d*30,e.y+100],[e.x+d*20,624]]);e.shots=[]}
+      else{const d=e.x<C?1:-1;startDive(e,[[e.x,e.y],[e.x+d*16,e.y+40],[e.x+d*30,e.y+100],[e.x+d*20,312*FS]]);e.shots=[]}
     }
   }
 }
@@ -454,7 +455,7 @@ function step(dt){
         player.twin=true;player.x=clamp(player.x+7,15,W-15);resc=null;SFX.dock();popup(player.x,PY-18,'TWIN!','#ffe600');
       }else{resc.x+=dx/dist*sp;resc.y+=dy/dist*sp}
     }else if(player.st==='alive'&&player.twin){resc=null}
-    else{resc.y+=(400-resc.y)*Math.min(1,dt*1.5)}
+    else{resc.y+=(200*FS-resc.y)*Math.min(1,dt*1.5)}
   }
 
   for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.97;p.vy*=0.97}
@@ -601,14 +602,14 @@ function render(){
   ctx.shadowBlur=0;
   for(const p of parts){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.col;ctx.fillRect(p.x-0.9,p.y-0.9,1.8,1.8)}
   ctx.globalAlpha=1;
-  for(const p of popups){ctx.globalAlpha=Math.min(1,(1.2-p.t)*2);txt(p.text,p.x,p.y,14,p.col);ctx.globalAlpha=1}
+  for(const p of popups){ctx.globalAlpha=Math.min(1,(1.2-p.t)*2);txt(p.text,p.x,p.y,7*FS,p.col);ctx.globalAlpha=1}
   ctx.restore();
 
   /* frame */
   ctx.strokeStyle='rgba(255,62,200,.35)';ctx.lineWidth=0.8;ctx.strokeRect(0,0,W,H);
   if(state==='menu')return;
   /* HUD (drawn at 2x, old coordinates) */
-  ctx.save();ctx.scale(2,2);{const W=224,H=288,C=112;
+  ctx.save();ctx.scale(FS,FS);{const W=224,H=288,C=112;
   txt('SCORE',4,7,6,'#ff7ad9',null,'left');txt(String(score),4,15,8,'#fff','#ff3ec8','left');
   txt('HIGH',C,7,6,'#ff7ad9');txt(String(Math.max(hi,score)),C,15,8,'#fff','#ff3ec8');
   for(let i=0;i<Math.min(lives-1,5);i++){ctx.save();ctx.translate(9+i*12,H-9);ctx.scale(0.62,0.62);ctx.drawImage(SPR.ship,-SP_SIZE/2,-SP_SIZE/2,SP_SIZE,SP_SIZE);ctx.restore()}

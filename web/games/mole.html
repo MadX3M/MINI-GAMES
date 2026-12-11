@@ -90,7 +90,8 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 </div>
 <script>
 'use strict';
-const COLS=26,ROWS=30,SX=13,SY=14;   // field doubled in width and length (x4 area)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const COLS=13*FS,ROWS=15*FS,SX=FS===2?13:6,SY=FS===2?14:7;   // FS = 2: field doubled in width and length (x4 area)
 const LAYER_FILL=['#3a1760','#561650','#14385e','#0f4636'];
 const LAYER_DOT=['#55278a','#7d2373','#1f5a8c','#1a6c4e'];
 const LAYER_RIM=['#8a4ad0','#c04096','#3388c8','#27a477'];
@@ -100,7 +101,7 @@ const POP_PTS=[200,300,400,500];
 const CRUSH_PTS=[0,1000,2500,4000,6000,8000,10000,12000,15000];
 const DIRV=[[0,-1],[1,0],[0,1],[-1,0]];
 const BG='#05030d';
-const layerOf=y=>y<=7?0:y<=15?1:y<=23?2:3;
+const layerOf=FS===2?(y=>y<=7?0:y<=15?1:y<=23?2:3):(y=>y<=3?0:y<=7?1:y<=11?2:3);
 const hash=(a,b,c)=>{let h=(a*374761393+b*668265263+c*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296};
 
 const $=id=>document.getElementById(id);
@@ -206,7 +207,7 @@ function genLevel(){
   }
   const nr=4;
   for(let i=0,tries=0;i<nr&&tries<500;tries++){
-    const x=Math.floor(Math.random()*COLS),y=2+Math.floor(Math.random()*22);
+    const x=Math.floor(Math.random()*COLS),y=2+Math.floor(Math.random()*(FS===2?22:10));
     if(D(x,y)||D(x,y+1)||rockAt(x,y)||rockAt(x-1,y)||rockAt(x+1,y)||rockAt(x,y-1)||rockAt(x,y+1))continue;
     if(Math.abs(x-SX)<=1&&y<=SY+1)continue;
     rocks.push({x,y,state:'still',t:0,carry:[]});i++;
@@ -678,7 +679,7 @@ function render(){
   if(!hero)return;
   if(!bgCache)bgCache=buildBg();
   // HUD
-  const U=T*2,hs=U*.72;   // HUD keeps its old size (U = 2 cells)
+  const U=T*FS,hs=U*.72;   // HUD keeps its old size (U = FS cells)
   c.font=`900 ${hs}px ui-monospace,Menlo,Consolas,monospace`;c.textBaseline='middle';
   c.fillStyle='#d8b890';c.textAlign='left';c.fillText('SCORE',BX+U*.2,BY-U*1.55);
   c.fillStyle='#fff';c.shadowColor='#ffae00';c.shadowBlur=U*.4;c.fillText(String(score),BX+U*.2,BY-U*.65);
@@ -730,7 +731,7 @@ function render(){
   if(state==='ready')banner=(level>1&&readyT>1.0&&score>0&&monsters.every(m=>!m.dead)&&!hero.walk)?`LEVEL ${level}`:'READY!';
   else if(state==='clear'&&clearT>0.3){banner='LEVEL CLEAR!';bc='#39ff14'}
   if(banner){
-    const y=BY+7.5*T;
+    const y=BY+(FS===2?7.5:3.5)*T;
     c.font=`900 ${U*.9}px ui-monospace,monospace`;c.textAlign='center';
     c.fillStyle='rgba(5,3,14,.85)';rr(c,BX+COLS*T/2-U*4.6,y-U*.75,U*9.2,U*1.5,U*.4);c.fill();
     c.fillStyle=bc;c.shadowColor=bc;c.shadowBlur=U*.6;c.fillText(banner,BX+COLS*T/2,y);c.shadowBlur=0;
@@ -745,13 +746,13 @@ function render(){
 function layout(){
   VW=window.innerWidth;VH=window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,2.5);
   cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
-  const topPad=4.6,botPad=2.8,rowsT=ROWS+topPad+botPad;
+  const topPad=2.3*FS,botPad=1.4*FS,rowsT=ROWS+topPad+botPad;
   const dp=$('dpad'),ab=$('actBtn');
   if(touchUI){
     const portrait=VH>=VW*1.1;
     if(portrait){
-      T=Math.min((VW-8)/COLS,(VH-8)/(rowsT+11));
-      const ds=Math.max(90,Math.min(T*12.4,VW*.46,VH-(rowsT*T)-14));
+      T=Math.min((VW-8)/COLS,(VH-8)/(rowsT+5.5*FS));
+      const ds=Math.max(90,Math.min(T*6.2*FS,VW*.46,VH-(rowsT*T)-14));
       const total=rowsT*T+ds+6;
       BX=(VW-COLS*T)/2;BY=(VH-total)/2+topPad*T;
       const top=BY+(ROWS+botPad)*T+6;
@@ -759,19 +760,19 @@ function layout(){
       const bs=ds*.62;
       ab.style.cssText=`display:block;width:${bs}px;height:${bs}px;left:${VW-Math.max(6,VW*.07)-bs}px;top:${top+(ds-bs)/2}px`;
     }else{
-      T=Math.min((VH-8)/rowsT,(VW-8)/(COLS+32));
-      const side=(VW-COLS*T)/2,ds=Math.min(T*14,side-16,VH*.5);
+      T=Math.min((VH-8)/rowsT,(VW-8)/(COLS+16*FS));
+      const side=(VW-COLS*T)/2,ds=Math.min(T*7*FS,side-16,VH*.5);
       BX=(VW-COLS*T)/2;BY=(VH-rowsT*T)/2+topPad*T;
-      dp.style.cssText=`display:block;width:${ds}px;height:${ds}px;left:${(side-ds)/2}px;top:${VH-ds-T*4}px`;
+      dp.style.cssText=`display:block;width:${ds}px;height:${ds}px;left:${(side-ds)/2}px;top:${VH-ds-T*2*FS}px`;
       const bs=ds*.66;
-      ab.style.cssText=`display:block;width:${bs}px;height:${bs}px;left:${BX+COLS*T+(side-bs)/2}px;top:${VH-T*4-ds/2-bs/2}px`;
+      ab.style.cssText=`display:block;width:${bs}px;height:${bs}px;left:${BX+COLS*T+(side-bs)/2}px;top:${VH-T*2*FS-ds/2-bs/2}px`;
     }
   }else{
     dp.style.display='none';ab.style.display='none';
     T=Math.min((VW-8)/COLS,(VH-8)/rowsT);
     BX=(VW-COLS*T)/2;BY=(VH-rowsT*T)/2+topPad*T;
   }
-  T=Math.max(T,3);
+  T=Math.max(T,6/FS);
   document.body.style.setProperty('--u',Math.max(.55,Math.min(1.25,Math.min(VW/620,VH/760))).toFixed(3));
   bgCache=null;
 }

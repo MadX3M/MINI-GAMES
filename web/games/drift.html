@@ -74,8 +74,9 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
 /* The field fills the whole screen. 1 unit = S px, the short side is always 250 units. */
-const SHORT=500;   // field doubled in width and length (x4 area); HUD and touch controls are drawn at 2x so they keep their old size
+const SHORT=250*FS;   // field doubled in width and length (x4 area); HUD and touch controls are drawn at 2x so they keep their old size
 const ROCK=[ // by size
   {r:22,pts:20,col:'#b07bff',spd:[16,28]},
   {r:13,pts:50,col:'#ff4fd8',spd:[28,44]},
@@ -222,9 +223,9 @@ function hitShip(){
 const keys=new Set();
 let joy=null,fireIds=new Set(),mouseFire=false;
 function fireHeld(){return keys.has('F')||fireIds.size>0||mouseFire||autoFire}
-function autoBtn(){return {x:W-60,y:H-160,r:24}}
-function fireBtn(){return {x:W-72,y:H-72,r:48}}
-function joyHome(){return {x:80,y:H-84}}
+function autoBtn(){return {x:W-30*FS,y:H-80*FS,r:12*FS}}
+function fireBtn(){return {x:W-36*FS,y:H-36*FS,r:24*FS}}
+function joyHome(){return {x:40*FS,y:H-42*FS}}
 
 /* ---------- update ---------- */
 function step(dt){
@@ -280,7 +281,7 @@ function step(dt){
   pShots=pShots.filter(s=>!s.dead);eShots=eShots.filter(s=>!s.dead);gems=gems.filter(g=>!g.dead);
   // wave clear
   if(state==='play'&&rocks.length===0&&!spark){
-    state='clear';stateT=1.8;const b=50*level;addScore(b);popup(W/2,H/2+52,'WAVE BONUS +'+b,'#ffe600');SFX.clear();eShots=[];
+    state='clear';stateT=1.8;const b=50*level;addScore(b);popup(W/2,H/2+26*FS,'WAVE BONUS +'+b,'#ffe600');SFX.clear();eShots=[];
   }
   if(state==='clear'){stateT-=dt;if(stateT<=0&&(ship||lives>0)){level++;startLevel(false)}}
 }
@@ -300,7 +301,7 @@ function moveShip(dt){
   if(kd)ship.a+=kd*TURN*dt;
   if(keys.has('T'))thr=1;
   if(joy){
-    const dx=joy.x-joy.ox,dy=joy.y-joy.oy,m=Math.min(1,Math.hypot(dx,dy)/52);
+    const dx=joy.x-joy.ox,dy=joy.y-joy.oy,m=Math.min(1,Math.hypot(dx,dy)/(26*FS));
     if(m>0.22){
       const t=Math.atan2(dy,dx),d=angDiff(ship.a,t),mx=9*dt;
       ship.a+=Math.max(-mx,Math.min(mx,d));
@@ -460,12 +461,12 @@ function render(){
   for(const p of parts){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.col;ctx.fillRect(p.x-0.8,p.y-0.8,1.6,1.6)}
   ctx.globalAlpha=1;
   // popups
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px ui-monospace,Menlo,Consolas,monospace';
-  for(const p of popups){ctx.globalAlpha=1-p.t;ctx.fillStyle=p.col;ctx.fillText(p.text,p.x,p.y-p.t*20)}
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+7*FS+'px ui-monospace,Menlo,Consolas,monospace';
+  for(const p of popups){ctx.globalAlpha=1-p.t;ctx.fillStyle=p.col;ctx.fillText(p.text,p.x,p.y-p.t*10*FS)}
   ctx.globalAlpha=1;
   if(state==='menu')return;
-  // HUD (drawn at 2x)
-  ctx.save();ctx.scale(2,2);
+  // HUD (drawn at FS x)
+  ctx.save();ctx.scale(FS,FS);
   ctx.font='bold 8px ui-monospace,Menlo,Consolas,monospace';ctx.textBaseline='middle';
   ctx.textAlign='left';ctx.fillStyle='#b4a6d6';ctx.fillText('SCORE',6,9);ctx.fillStyle='#ffffff';ctx.fillText(String(score).padStart(5,'0'),6,18);
   ctx.fillStyle='#b4a6d6';ctx.fillText('BEST',64,9);ctx.fillStyle='#ffe600';ctx.fillText(String(Math.max(hi,score)).padStart(5,'0'),64,18);
@@ -477,25 +478,25 @@ function render(){
   let banner='',bc='#b07bff';
   if(state==='ready')banner=stateT>0.9?`WAVE ${level}`:'GET READY!';
   if(state==='clear'){banner='WAVE CLEAR!';bc='#ffe600'}
-  if(banner){ctx.font='bold 32px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor=bc;ctx.shadowBlur=8*k;ctx.fillText(banner,W/2,H/2-56);ctx.shadowBlur=0}
+  if(banner){ctx.font='bold '+16*FS+'px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor=bc;ctx.shadowBlur=8*k;ctx.fillText(banner,W/2,H/2-28*FS);ctx.shadowBlur=0}
   // touch controls
   if(touchUI&&state!=='over'){
     const jh=joy?{x:joy.ox,y:joy.oy}:joyHome();
-    ctx.globalAlpha=joy?0.55:0.3;ctx.strokeStyle='#b07bff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(jh.x,jh.y,52,0,TAU);ctx.stroke();
+    ctx.globalAlpha=joy?0.55:0.3;ctx.strokeStyle='#b07bff';ctx.lineWidth=1.5*FS;ctx.beginPath();ctx.arc(jh.x,jh.y,26*FS,0,TAU);ctx.stroke();
     ctx.fillStyle='rgba(176,123,255,.12)';ctx.fill();
-    let kx=jh.x,ky=jh.y;if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy),m=Math.min(d,52);if(d>0){kx+=dx/d*m;ky+=dy/d*m}}
-    ctx.globalAlpha=joy?0.8:0.4;ctx.fillStyle='#b07bff';ctx.beginPath();ctx.arc(kx,ky,20,0,TAU);ctx.fill();
-    if(!joy){ctx.globalAlpha=0.5;ctx.fillStyle='#fff';ctx.font='bold 12px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='center';ctx.fillText('STEER',jh.x,jh.y-66)}
+    let kx=jh.x,ky=jh.y;if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy),m=Math.min(d,26*FS);if(d>0){kx+=dx/d*m;ky+=dy/d*m}}
+    ctx.globalAlpha=joy?0.8:0.4;ctx.fillStyle='#b07bff';ctx.beginPath();ctx.arc(kx,ky,10*FS,0,TAU);ctx.fill();
+    if(!joy){ctx.globalAlpha=0.5;ctx.fillStyle='#fff';ctx.font='bold '+6*FS+'px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='center';ctx.fillText('STEER',jh.x,jh.y-33*FS)}
     const fb=fireBtn(),on=fireIds.size>0;
-    ctx.globalAlpha=on?0.75:0.4;ctx.strokeStyle='#ff4fd8';ctx.lineWidth=3.6;ctx.beginPath();ctx.arc(fb.x,fb.y,fb.r,0,TAU);ctx.stroke();
+    ctx.globalAlpha=on?0.75:0.4;ctx.strokeStyle='#ff4fd8';ctx.lineWidth=1.8*FS;ctx.beginPath();ctx.arc(fb.x,fb.y,fb.r,0,TAU);ctx.stroke();
     ctx.fillStyle=on?'rgba(255,79,216,.35)':'rgba(255,79,216,.12)';ctx.fill();
-    ctx.globalAlpha=on?1:0.7;ctx.fillStyle='#fff';ctx.font='bold 16px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='center';ctx.fillText('FIRE',fb.x,fb.y+1);
+    ctx.globalAlpha=on?1:0.7;ctx.fillStyle='#fff';ctx.font='bold '+8*FS+'px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='center';ctx.fillText('FIRE',fb.x,fb.y+0.5*FS);
     const ab=autoBtn();
-    ctx.globalAlpha=autoFire?0.9:0.4;ctx.strokeStyle=autoFire?'#39ff14':'#b4a6d6';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(ab.x,ab.y,ab.r,0,TAU);ctx.stroke();
+    ctx.globalAlpha=autoFire?0.9:0.4;ctx.strokeStyle=autoFire?'#39ff14':'#b4a6d6';ctx.lineWidth=1.2*FS;ctx.beginPath();ctx.arc(ab.x,ab.y,ab.r,0,TAU);ctx.stroke();
     ctx.fillStyle=autoFire?'rgba(57,255,20,.2)':'rgba(180,166,214,.08)';ctx.fill();
-    ctx.fillStyle=autoFire?'#39ff14':'#ddd';ctx.font='bold 10px ui-monospace,Menlo,Consolas,monospace';ctx.fillText('AUTO',ab.x,ab.y+1);
+    ctx.fillStyle=autoFire?'#39ff14':'#ddd';ctx.font='bold '+5*FS+'px ui-monospace,Menlo,Consolas,monospace';ctx.fillText('AUTO',ab.x,ab.y+0.5*FS);
     ctx.globalAlpha=1;
-  }else if(autoFire&&state!=='over'){ctx.font='bold 14px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='left';ctx.fillStyle='#39ff14';ctx.fillText('AUTO-FIRE ON (F)',12,H-16)}
+  }else if(autoFire&&state!=='over'){ctx.font='bold '+7*FS+'px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='left';ctx.fillStyle='#39ff14';ctx.fillText('AUTO-FIRE ON (F)',6*FS,H-8*FS)}
 }
 function eachWrap(x,y,r,fn){
   const xs=[x],ys=[y];
@@ -547,7 +548,7 @@ cv.addEventListener('pointerdown',e=>{
   ac();if(!touchUI&&e.pointerType!=='mouse'){touchUI=true}
   if(paused||state==='menu'||state==='over')return;
   const p=toUnits(e),ab=autoBtn();
-  if(touchUI&&Math.hypot(p.x-ab.x,p.y-ab.y)<ab.r+8){toggleAuto();return}
+  if(touchUI&&Math.hypot(p.x-ab.x,p.y-ab.y)<ab.r+4*FS){toggleAuto();return}
   if(e.pointerType==='mouse'&&!touchUI){
     // mouse without touch UI: click = fire, ship turns toward the pointer
     mouseFire=true;mouseAim=p;try{cv.setPointerCapture(e.pointerId)}catch(err){}return;
@@ -564,7 +565,7 @@ cv.addEventListener('pointermove',e=>{
     joy.x=p.x;joy.y=p.y;
     // let the base follow when the finger goes far, so steering never "runs out"
     const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);
-    if(d>80){joy.ox=joy.x-dx/d*80;joy.oy=joy.y-dy/d*80}
+    if(d>40*FS){joy.ox=joy.x-dx/d*40*FS;joy.oy=joy.y-dy/d*40*FS}
   }
 });
 function ptrUp(e){

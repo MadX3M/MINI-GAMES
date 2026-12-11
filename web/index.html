@@ -60,6 +60,8 @@ header h1{flex:1}
 .cbl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cbl button{appearance:none;border:0;border-radius:16px;padding:8px 6px;min-height:56px;background:rgba(255,255,255,.12);color:#fff;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;display:grid;gap:4px;justify-items:center}
 .cbl button.on{background:#ffcf33;color:#3a2378}
+.fsl{display:grid;gap:8px}.fsl b{font-size:18px}
+.cbl b.fsz{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;width:34px;height:34px}.cbl b.fsz u{border-radius:3px;background:currentColor;opacity:.55}
 .cbl i{display:flex;gap:3px}.cbl i u{width:16px;height:16px;border-radius:50%;display:block}
 .note{opacity:.7;font-size:14px;text-align:center}
 .box .done{width:auto;height:52px;border-radius:26px;background:#ffcf33;color:#3a2378;font:900 20px Nunito,system-ui,sans-serif;box-shadow:0 5px 0 #b88a00}
@@ -105,6 +107,7 @@ header h1{flex:1}
 <div class="ask" id="sett" role="dialog" aria-label="Settings">
   <div class="box sett">
     <p>Settings</p>
+    <div class="fsl"><b>Field size</b><div class="cbl" id="fsList"></div></div>
     <label class="chk"><input type="checkbox" id="cbOn"><span>Color blindness mode</span></label>
     <label class="chk" id="cbSimRow" hidden><input type="checkbox" id="cbSim"><span>Check mode: see it their way</span></label>
     <div class="cbl" id="cbList" hidden></div>
@@ -390,7 +393,14 @@ function applyCb(){
 function drawSett(){
  $('cbOn').checked=!!cbMode;$('cbList').hidden=$('cbSimRow').hidden=!cbMode;$('cbSim').checked=cbSim;
  $('cbList').innerHTML=CBT.map(([k,n])=>`<button data-c="${k}" class="${k===cbMode?'on':''}"><i>${CBSW[k].map(c=>`<u style="background:${c}"></u>`).join('')}</i>${n}</button>`).join('')}
-$('gear').addEventListener('click',()=>{drawSett();$('sett').classList.add('on')});
+/* Field size for every game: 1 = classic, 2 = big (2x wider and 2x longer, x4 area).
+   Games read localStorage 'fmg.scale' when they start; the game iframe is unloaded while the menu is open,
+   so the next game launch uses the new size. Default: big. */
+let fieldSize=st.get('fmg.scale',2)===1?1:2;
+function drawFs(){
+ $('fsList').innerHTML=[[1,'Classic','1×'],[2,'Big','2× wider and longer']].map(([v,n,d])=>`<button data-s="${v}" class="${v===fieldSize?'on':''}"><b class="fsz" style="--n:${v*2}">${'<u></u>'.repeat(v*v*4)}</b>${n}<small>${d}</small></button>`).join('')}
+$('fsList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fieldSize=+b.dataset.s;st.set('fmg.scale',fieldSize);drawFs()});
+$('gear').addEventListener('click',()=>{drawSett();drawFs();$('sett').classList.add('on')});
 $('settDone').addEventListener('click',()=>$('sett').classList.remove('on'));
 $('cbOn').addEventListener('change',()=>{cbMode=$('cbOn').checked?cbLast:null;st.set('fmg.cb',cbMode);applyCb();drawSett()});
 $('cbSim').addEventListener('change',()=>{cbSim=$('cbSim').checked;st.set('fmg.cbsim',cbSim);applyCb()});
