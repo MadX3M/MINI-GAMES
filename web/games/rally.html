@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEON RALLY</title>
+<meta name="claude:search" content="A retro neon paddle-tennis game: play against the computer (easy, normal or hard) or with a friend on one screen, drag your paddle, bounce the glowing ball past your opponent, or switch to air hockey and shoot a puck into the goal, and use power-ups that grow or shrink paddles and speed up or slow down the ball.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#05030f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;color:#e8f7ff}
+body{--u:1}
+#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+.corner{position:absolute;top:calc(var(--u)*8px);width:calc(var(--u)*42px);height:calc(var(--u)*42px);border-radius:calc(var(--u)*10px);
+  border:calc(var(--u)*2px) solid #00f0ff;background:rgba(0,240,255,.08);color:#00f0ff;padding:0;cursor:pointer;display:grid;place-items:center;
+  box-shadow:0 0 calc(var(--u)*10px) rgba(0,240,255,.45);z-index:4}
+.corner[hidden]{display:none}
+.corner svg{width:62%;height:62%}
+.corner:focus-visible{outline:2px solid #fff}
+#sndBtn{right:calc(var(--u)*8px)}
+#pauseBtn{right:calc(var(--u)*58px)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:calc(var(--u)*14px);
+  background:rgba(5,3,15,.86);text-align:center;padding:calc(var(--u)*20px);overflow:auto;z-index:3}
+.screen.on{display:flex}
+h1{margin:0;font-size:calc(var(--u)*60px);line-height:1;letter-spacing:calc(var(--u)*4px);color:#fff;
+  text-shadow:0 0 calc(var(--u)*8px) #ff2ef0,0 0 calc(var(--u)*22px) #ff2ef0,0 0 calc(var(--u)*44px) #7a5cff}
+h1 span{display:block;color:#fff;text-shadow:0 0 calc(var(--u)*8px) #00f0ff,0 0 calc(var(--u)*22px) #00f0ff,0 0 calc(var(--u)*44px) #00a0ff}
+h2{margin:0;font-size:calc(var(--u)*48px);color:#fff;text-shadow:0 0 calc(var(--u)*10px) var(--c,#00f0ff),0 0 calc(var(--u)*30px) var(--c,#00f0ff)}
+.opts{display:grid;grid-template-columns:auto auto;gap:calc(var(--u)*8px) calc(var(--u)*12px);align-items:center}
+.opts .lb{font-size:calc(var(--u)*15px);color:#8fd8ff;text-align:right;letter-spacing:calc(var(--u)*1px)}
+.seg{display:flex;gap:calc(var(--u)*6px);flex-wrap:wrap}
+.chip{appearance:none;font-family:inherit;font-weight:900;font-size:calc(var(--u)*15px);color:#bfe9ff;background:rgba(122,92,255,.08);
+  border:calc(var(--u)*2px) solid #3b2f7a;border-radius:calc(var(--u)*10px);padding:calc(var(--u)*7px) calc(var(--u)*11px);cursor:pointer;letter-spacing:calc(var(--u)*1px)}
+.chip.sel{color:#fff;border-color:var(--c,#ff2ef0);background:color-mix(in srgb,var(--c,#ff2ef0) 22%,transparent);
+  box-shadow:0 0 calc(var(--u)*10px) var(--c,#ff2ef0);text-shadow:0 0 calc(var(--u)*6px) var(--c,#ff2ef0)}
+.chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.row.off{opacity:.3;pointer-events:none}
+.help{font-size:calc(var(--u)*14px);line-height:1.55;color:#9fc9e0;max-width:calc(var(--u)*560px)}
+.help b{color:#fff}
+.btns{display:flex;gap:calc(var(--u)*14px);flex-wrap:wrap;justify-content:center}
+.big{appearance:none;border:calc(var(--u)*3px) solid var(--c,#00f0ff);background:color-mix(in srgb,var(--c,#00f0ff) 12%,transparent);color:#fff;
+  font-family:inherit;font-weight:900;font-size:calc(var(--u)*28px);letter-spacing:calc(var(--u)*3px);padding:calc(var(--u)*12px) calc(var(--u)*38px);
+  border-radius:calc(var(--u)*16px);cursor:pointer;box-shadow:0 0 calc(var(--u)*14px) var(--c,#00f0ff),inset 0 0 calc(var(--u)*14px) color-mix(in srgb,var(--c,#00f0ff) 40%,transparent);
+  text-shadow:0 0 calc(var(--u)*8px) var(--c,#00f0ff)}
+.big.alt{--c:#ff2ef0;font-size:calc(var(--u)*22px);padding:calc(var(--u)*10px) calc(var(--u)*28px)}
+.big:active{transform:scale(.96)}
+.big:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.stat{font-size:calc(var(--u)*24px);line-height:1.5}
+.stat b{color:#ffe600;text-shadow:0 0 calc(var(--u)*10px) #ffb400}
+.score{font-size:calc(var(--u)*64px);font-weight:900;letter-spacing:calc(var(--u)*6px)}
+.score .a{color:#00f0ff;text-shadow:0 0 calc(var(--u)*14px) #00f0ff}
+.score .b{color:#ff2ef0;text-shadow:0 0 calc(var(--u)*14px) #ff2ef0}
+.newhi{color:#39ff14;font-size:calc(var(--u)*22px);text-shadow:0 0 calc(var(--u)*10px) #39ff14}
+.small{font-size:calc(var(--u)*15px);color:#8fb8d0}
+.rec{font-size:calc(var(--u)*14px);color:#8fb8d0}
+.rec b{color:#ffe600}
+@media (orientation:landscape) and (max-height:560px){
+  h1 span{display:inline;margin-left:.35em}
+  h1{font-size:calc(var(--u)*46px)}
+  .opts{grid-template-columns:auto auto auto auto}
+  .screen{gap:calc(var(--u)*10px)}
+}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Neon Rally game field"></canvas>
+<button class="corner" id="pauseBtn" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/></svg></button>
+<button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
+
+<div class="screen on" id="scrStart">
+  <h1>NEON<span>RALLY</span></h1>
+  <div class="opts" id="opts"></div>
+  <button class="big" id="startBtn">START</button>
+  <div class="help">
+    <b>Drag</b> your paddle with a finger or the mouse. <b>2 players:</b> each drags on their own side.<br>
+    <b>Air hockey:</b> move your round paddle anywhere on your half and shoot the puck into the goal.<br>
+    <b>Keys:</b> Player 1 W A S D &nbsp; Player 2 arrows &nbsp; <b>P</b> pause &nbsp; <b>M</b> sound
+  </div>
+  <div class="rec" id="recLine"></div>
+</div>
+
+<div class="screen" id="scrPause">
+  <h2>PAUSED</h2>
+  <div class="small">Press P or Esc to continue</div>
+  <div class="btns"><button class="big" id="resumeBtn">RESUME</button><button class="big alt" id="pMenuBtn">MENU</button></div>
+</div>
+
+<div class="screen" id="scrEnd">
+  <h2 id="endTitle">YOU WIN!</h2>
+  <div class="score"><span class="a" id="endA">0</span> : <span class="b" id="endB">0</span></div>
+  <div class="stat">LONGEST RALLY <b id="endRally">0</b><br>BEST EVER <b id="endBest">0</b></div>
+  <div class="newhi" id="endNew" hidden>NEW RALLY RECORD!</div>
+  <div class="small" id="endWins"></div>
+  <div class="btns"><button class="big" id="againBtn">PLAY AGAIN</button><button class="big alt" id="eMenuBtn">MENU</button></div>
+</div>
+
+<script>
+'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+/* =========================================================
+   CONSTANTS  (logical field: X across 0..FW, Y along 0..FL)
+   Player 1 sits at Y = FL (bottom in portrait, left in landscape)
+   Player 2 / CPU sits at Y = 0 (top in portrait, right in landscape)
+   ========================================================= */
+const FW = 600 * FS, FL = 1000 * FS;   // big size (FS 2): field doubled in width and length (x4 area); paddles, ball and puck keep their size
+const PAD_T = 18, PAD_OFF = 46, BALL_R = 12, MAX_ANGLE = Math.PI / 3;
+const C1 = '#00f0ff', C2 = '#ff2ef0';
+const OPT_DEF = { game: 'tennis', mode: '1', cpu: 'easy', ball: 'slow', paddle: 'big', points: '5', power: 'on' };
+const BALL_BASE = { slow: 360, normal: 500, fast: 650 };
+const PAD_LEN = { big: 170, normal: 125, small: 90 };
+const CPU = {
+  easy:   { speed: 230, react: 0.40, err: 75, miss: 0.30, aim: 0, predict: false, hspeed: 300, atk: 260 },
+  normal: { speed: 420, react: 0.18, err: 34, miss: 0.10, aim: 0.35, predict: true, hspeed: 540, atk: 650 },
+  hard:   { speed: 640, react: 0.07, err: 12, miss: 0.03, aim: 0.8, predict: true, hspeed: 820, atk: 99999 }
+};
+const POWERS = {
+  grow:   { color: '#39ff14', text: 'BIG PADDLE!' },
+  shrink: { color: '#ff3355', text: 'SMALL PADDLE!' },
+  fast:   { color: '#ffa000', text: 'FAST BALL!' },
+  slow:   { color: '#00a8ff', text: 'SLOW BALL!' }
+};
+const K_OPTS = 'nrally.opts', K_BEST = 'nrally.bestRally', K_SND = 'nrally.snd', K_WINS = 'nrally.wins.';
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rand = (a, b) => a + Math.random() * (b - a);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   SOUND (Web Audio, synthesized)
+   ========================================================= */
+const snd = {
+  ctx: null, on: store.get(K_SND, '1') !== '0',
+  unlock() {
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) try { this.ctx = new AC(); } catch (e) {} }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  toggle() { this.on = !this.on; store.set(K_SND, this.on ? '1' : '0'); if (this.on) this.unlock(); drawSndIco(); },
+  tone(freq, dur, type = 'square', vol = 0.08, slideTo = 0, delay = 0) {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+  },
+  hit(r) { this.tone(420 + Math.min(r, 20) * 22, 0.08, 'square', 0.09); },
+  wall() { this.tone(250, 0.05, 'triangle', 0.1); },
+  point(good) { if (good) { this.tone(520, 0.12, 'sine', 0.12); this.tone(780, 0.18, 'sine', 0.12, 0, 0.1); } else this.tone(500, 0.35, 'sawtooth', 0.06, 160); },
+  power() { this.tone(500, 0.2, 'sine', 0.12, 1100); this.tone(800, 0.15, 'triangle', 0.06, 1600, 0.08); },
+  beep(hi) { this.tone(hi ? 880 : 440, hi ? 0.25 : 0.12, 'square', 0.07); },
+  win() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.22, 'square', 0.08, 0, i * 0.13)); },
+  lose() { [440, 370, 311, 262].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.1, 0, i * 0.15)); }
+};
+function drawSndIco() {
+  $('sndIco').innerHTML = snd.on
+    ? '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>'
+    : '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+}
+
+/* =========================================================
+   OPTIONS (start screen)
+   ========================================================= */
+let opts = Object.assign({}, OPT_DEF);
+try { Object.assign(opts, JSON.parse(store.get(K_OPTS, '{}')) || {}); } catch (e) {}
+const OPT_ROWS = [
+  { k: 'game', label: 'GAME', items: [['tennis', 'TENNIS'], ['hockey', 'AIR HOCKEY']], c: '#39ff14' },
+  { k: 'mode', label: 'PLAYERS', items: [['1', '1 PLAYER'], ['2', '2 PLAYERS']], c: '#00f0ff' },
+  { k: 'cpu', label: 'CPU', items: [['easy', 'EASY'], ['normal', 'NORMAL'], ['hard', 'HARD']], c: '#b07bff' },
+  { k: 'ball', label: 'SPEED', items: [['slow', 'SLOW'], ['normal', 'NORMAL'], ['fast', 'FAST']], c: '#ffa000' },
+  { k: 'paddle', label: 'PADDLE', items: [['big', 'BIG'], ['normal', 'NORMAL'], ['small', 'SMALL']], c: '#ff2ef0' },
+  { k: 'points', label: 'PLAY TO', items: [['3', '3'], ['5', '5'], ['7', '7'], ['11', '11']], c: '#ffe600' },
+  { k: 'power', label: 'POWER-UPS', items: [['on', 'ON'], ['off', 'OFF']], c: '#00a8ff' }
+];
+function buildOpts() {
+  const box = $('opts'); box.innerHTML = '';
+  for (const r of OPT_ROWS) {
+    if (!r.items.some(i => i[0] === opts[r.k])) opts[r.k] = OPT_DEF[r.k];
+    const lb = document.createElement('div'); lb.className = 'lb row'; lb.textContent = r.label; lb.dataset.k = r.k;
+    const seg = document.createElement('div'); seg.className = 'seg row'; seg.dataset.k = r.k;
+    for (const [v, t] of r.items) {
+      const b = document.createElement('button'); b.className = 'chip' + (opts[r.k] === v ? ' sel' : ''); b.textContent = t;
+      b.style.setProperty('--c', r.c);
+      b.addEventListener('click', () => { opts[r.k] = v; store.set(K_OPTS, JSON.stringify(opts)); snd.unlock(); snd.tone(660, 0.05, 'square', 0.05); buildOpts(); });
+      seg.appendChild(b);
+    }
+    box.appendChild(lb); box.appendChild(seg);
+  }
+  box.querySelectorAll('[data-k="cpu"]').forEach(e => e.classList.toggle('off', opts.mode === '2'));
+  updateRec();
+}
+const HK = 'nrally.hk.';   // air hockey keeps its own records
+function kBest(g) { return g === 'hockey' ? HK + 'bestRally' : K_BEST; }
+function kWins(g, l) { return (g === 'hockey' ? HK + 'wins.' : K_WINS) + l; }
+function getWins(l, g = cfg ? cfg.game : opts.game) { return +store.get(kWins(g, l), '0') || 0; }
+function updateRec() {
+  const g = opts.game, best = +store.get(kBest(g), '0') || 0;
+  const W_ = l => getWins(l, g);
+  $('recLine').innerHTML = (g === 'hockey' ? 'AIR HOCKEY &nbsp; ' : '') + `BEST RALLY <b>${best}</b> &nbsp; WINS vs CPU: EASY <b>${W_('easy')}</b> · NORMAL <b>${W_('normal')}</b> · HARD <b>${W_('hard')}</b>`;
+}
+
+/* =========================================================
+   LAYOUT  (logical field -> screen, rotates with orientation)
+   ========================================================= */
+const cv = $('game'), ctx = cv.getContext('2d');
+let DPR = 1, VW = 0, VH = 0, U = 1, land = false, S = 1, OX = 0, OY = 0;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5); VW = innerWidth; VH = innerHeight;
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+  U = clamp(Math.min(VW / 520, VH / 600), 0.58, 1.6);
+  document.body.style.setProperty('--u', U);
+  land = VW > VH;
+  const top = 56 * U, pad = 10 * U;
+  const aw = VW - pad * 2, ah = VH - top - pad;
+  const sw = land ? FL : FW, sh = land ? FW : FL;   // field size on screen axes
+  const m = 50;                                      // room for the air hockey goals behind the end walls
+  S = Math.min(aw / (sw + (land ? m : 0)), ah / (sh + (land ? 0 : m)));
+  OX = (VW - sw * S) / 2; OY = top + (ah - sh * S) / 2;
+}
+addEventListener('resize', resize);
+function toScreen(x, y) { return land ? [OX + (FL - y) * S, OY + x * S] : [OX + x * S, OY + y * S]; }
+function fromScreen(sx, sy) { return land ? [(sy - OY) / S, FL - (sx - OX) / S] : [(sx - OX) / S, (sy - OY) / S]; }
+function fieldTransform(shx = 0, shy = 0) {
+  if (land) ctx.setTransform(0, S * DPR, -S * DPR, 0, (OX + FL * S + shx) * DPR, (OY + shy) * DPR);
+  else ctx.setTransform(S * DPR, 0, 0, S * DPR, (OX + shx) * DPR, (OY + shy) * DPR);
+}
+
+/* =========================================================
+   GAME STATE
+   ========================================================= */
+let state = 'menu', paused = false, cfg = null;
+let p1, p2, ball, score, rally, maxRally, serveT, serveTo, countdown, lastHitter;
+let orb = null, orbT = 0, ballFx = null, parts = [], pops = [], trail = [], shake = 0, cpuMem = null;
+
+function mkPaddle(side) {
+  const hy = side === 1 ? FL * 0.86 : FL * 0.14;
+  return { side, x: FW / 2, target: FW / 2, vel: 0, len: cfg.len, cur: cfg.len, fx: null, fxT: 0,
+    y: cfg.game === 'hockey' ? hy : (side === 1 ? FL - PAD_OFF : PAD_OFF), tx: FW / 2, ty: hy, vx: 0, vy: 0, kb: false, hitT: 0 };
+}
+function startGame() {
+  snd.unlock();
+  cfg = { game: opts.game, mode: opts.mode, cpu: CPU[opts.cpu], cpuName: opts.cpu, base: BALL_BASE[opts.ball], len: PAD_LEN[opts.paddle], to: +opts.points, power: opts.power === 'on' };
+  p1 = mkPaddle(1); p2 = mkPaddle(2);
+  score = [0, 0]; rally = 0; maxRally = 0; parts = []; pops = []; trail = []; shake = 0;
+  orb = null; orbT = rand(5, 8); ballFx = null;
+  cpuMem = { t: 0, tx: FW / 2, err: 0, aim: 0, stuck: 0 };
+  ball = { x: FW / 2, y: FL / 2, vx: 0, vy: 0, sp: 0 };
+  countdown = 3; state = 'count'; paused = false; serveTo = 1;
+  showScreen(null); $('pauseBtn').hidden = false;
+  snd.beep(false);
+}
+function resetBall() {
+  ball.x = FW / 2; ball.y = FL / 2; ball.vx = 0; ball.vy = 0; trail = []; rally = 0;
+  if (cfg.game === 'hockey') ball.y = serveTo === 1 ? FL * 0.66 : FL * 0.34;   // puck goes to the player who let the goal in
+}
+function serve() {
+  if (cfg.game === 'hockey') { state = 'play'; lastHitter = 0; cpuMem.t = 0; return; }
+  const a = rand(-0.42, 0.42), sp = cfg.base * 0.85;
+  ball.sp = sp; ball.vx = Math.sin(a) * sp; ball.vy = Math.cos(a) * sp * (serveTo === 1 ? 1 : -1);
+  lastHitter = serveTo === 1 ? 2 : 1; state = 'play'; cpuMem.t = 0;
+}
+function showScreen(id) {
+  for (const s of ['scrStart', 'scrPause', 'scrEnd']) $(s).classList.toggle('on', s === id);
+}
+function setPaused(v) {
+  if (state === 'menu' || state === 'over') return;
+  paused = v; showScreen(v ? 'scrPause' : null);
+  if (!v) last = performance.now();
+}
+function toMenu() { state = 'menu'; paused = false; $('pauseBtn').hidden = true; buildOpts(); showScreen('scrStart'); }
+
+/* ---------- effects ---------- */
+function burst(x, y, color, n = 14, sp = 260) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = rand(sp * 0.3, sp);
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.3, 0.7), max: 0.7, color });
+  }
+}
+function pop(text, color, x, y) { pops.push({ text, color, x, y, t: 0 }); }
+
+function applyPower(type) {
+  const me = lastHitter === 1 ? p1 : p2, other = lastHitter === 1 ? p2 : p1;
+  if (type === 'grow') { me.fx = 'grow'; me.fxT = 10; }
+  else if (type === 'shrink') { other.fx = 'shrink'; other.fxT = 10; }
+  else { ballFx = { type, t: 6 }; }
+  snd.power();
+  const tgt = type === 'shrink' ? other : type === 'grow' ? me : null;
+  pop(POWERS[type].text, POWERS[type].color, tgt ? FW / 2 : orb.x, tgt ? (tgt.side === 1 ? FL * 0.72 : FL * 0.28) : orb.y);
+}
+
+/* =========================================================
+   UPDATE
+   ========================================================= */
+const keys = {};
+function paddleTargetLen(p) { return p.fx === 'grow' ? cfg.len * 1.5 : p.fx === 'shrink' ? cfg.len * 0.62 : cfg.len; }
+
+function movePaddle(p, dt, maxSp) {
+  p.cur += (paddleTargetLen(p) - p.cur) * Math.min(1, dt * 8);
+  const half = p.cur / 2;
+  p.target = clamp(p.target, half, FW - half);
+  const d = p.target - p.x, step = maxSp * dt;
+  const nx = Math.abs(d) <= step ? p.target : p.x + Math.sign(d) * step;
+  p.vel = (nx - p.x) / Math.max(dt, 1e-4);
+  p.x = clamp(nx, half, FW - half);
+  if (p.fx) { p.fxT -= dt; if (p.fxT <= 0) p.fx = null; }
+}
+
+function keyDir(side) {
+  let d = 0;
+  const p1keys = cfg.mode === '1';
+  if (side === 1) {
+    if (keys.KeyW || keys.KeyA) d -= 1;
+    if (keys.KeyS || keys.KeyD) d += 1;
+    if (p1keys) { if (keys.ArrowUp || keys.ArrowLeft) d -= 1; if (keys.ArrowDown || keys.ArrowRight) d += 1; }
+  } else {
+    if (keys.ArrowUp || keys.ArrowLeft) d -= 1;
+    if (keys.ArrowDown || keys.ArrowRight) d += 1;
+  }
+  return clamp(d, -1, 1);
+}
+
+function predictX() {
+  // where will the ball cross the CPU paddle line (with wall bounces)?
+  if (ball.vy >= 0) return FW / 2;
+  const t = (ball.y - (p2.y + PAD_T / 2 + BALL_R)) / -ball.vy;
+  let x = ball.x + ball.vx * t;
+  const lo = BALL_R, span = FW - 2 * BALL_R;
+  x -= lo; x = ((x % (2 * span)) + 2 * span) % (2 * span); if (x > span) x = 2 * span - x;
+  return x + lo;
+}
+function updateCPU(dt) {
+  const c = cfg.cpu;
+  cpuMem.t -= dt;
+  if (cpuMem.t <= 0) {
+    cpuMem.t = c.react;
+    if (state === 'play' && ball.vy < 0) cpuMem.tx = (c.predict ? predictX() : ball.x) + cpuMem.err;
+    else cpuMem.tx = FW / 2 + (ball.x - FW / 2) * 0.3;
+  }
+  p2.target = cpuMem.tx;
+  movePaddle(p2, dt, c.speed);
+}
+
+function hitPaddle(p) {
+  const off = clamp((ball.x - p.x) / (p.cur / 2 + BALL_R), -1, 1);
+  const a = off * MAX_ANGLE;
+  ball.sp = Math.min(ball.sp * 1.045 + 6, cfg.base * 1.9);
+  let vx = Math.sin(a) * ball.sp + p.vel * 0.12;
+  const dir = p.side === 1 ? -1 : 1;
+  let vy = Math.cos(a) * ball.sp * dir;
+  const m = Math.hypot(vx, vy); vx = vx / m * ball.sp; vy = vy / m * ball.sp;
+  if (Math.abs(vy) < ball.sp * 0.5) { vy = ball.sp * 0.5 * dir; vx = Math.sign(vx || 1) * Math.sqrt(ball.sp * ball.sp - vy * vy); }
+  ball.vx = vx; ball.vy = vy;
+  ball.y = p.side === 1 ? p.y - PAD_T / 2 - BALL_R : p.y + PAD_T / 2 + BALL_R;
+  lastHitter = p.side; rally++; if (rally > maxRally) maxRally = rally;
+  snd.hit(rally);
+  burst(ball.x, ball.y, p.side === 1 ? C1 : C2, 10, 220);
+  if (p.side === 1 && cfg.mode === '1') {
+    // the CPU aims with some error; now and then it misjudges the ball completely
+    const c = cfg.cpu;
+    cpuMem.err = Math.random() < c.miss
+      ? (Math.random() < 0.5 ? -1 : 1) * (p2.cur / 2 + BALL_R + rand(20, 60))
+      : Math.random() < c.aim
+        ? -(p1.x < FW / 2 ? 1 : -1) * p2.cur / 2 * rand(0.5, 0.8)   // angled shot away from the player
+        : rand(-c.err, c.err) * (ball.sp / cfg.base);
+    cpuMem.t = Math.min(cpuMem.t, 0.02);
+  }
+}
+
+function pointTo(side) {
+  score[side - 1]++;
+  const good = cfg.mode === '2' || side === 1;
+  snd.point(good);
+  const lostY = side === 1 ? 0 : FL;
+  burst(clamp(ball.x, 0, FW), lostY, side === 1 ? C1 : C2, 30, 420);
+  shake = 0.35;
+  const hk = cfg.game === 'hockey';
+  pop(cfg.mode === '1' ? (side === 1 ? (hk ? 'GOAL!' : 'POINT!') : (hk ? 'CPU GOAL' : 'CPU POINT')) : (side === 1 ? (hk ? 'P1 GOAL!' : 'P1 POINT!') : (hk ? 'P2 GOAL!' : 'P2 POINT!')), side === 1 ? C1 : C2, FW / 2, FL / 2 + (side === 1 ? 140 * FS : -140 * FS));
+  if (score[side - 1] >= cfg.to) { endGame(side); return; }
+  serveTo = side === 1 ? 2 : 1;
+  resetBall(); ballFx = null; state = 'serve'; serveT = 1.1;
+}
+
+function endGame(winner) {
+  state = 'over'; $('pauseBtn').hidden = true; ballFx = null; orb = null; trail = [];
+  const best = +store.get(kBest(cfg.game), '0') || 0, isNew = maxRally > best;
+  if (isNew) store.set(kBest(cfg.game), String(maxRally));
+  let title, col;
+  if (cfg.mode === '1') {
+    if (winner === 1) { title = 'YOU WIN!'; col = '#39ff14'; store.set(kWins(cfg.game, cfg.cpuName), String(getWins(cfg.cpuName) + 1)); snd.win(); }
+    else { title = 'CPU WINS'; col = C2; snd.lose(); }
+    $('endWins').textContent = `WINS vs ${cfg.cpuName.toUpperCase()} CPU: ${getWins(cfg.cpuName)}`;
+  } else {
+    title = winner === 1 ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!'; col = winner === 1 ? C1 : C2; snd.win();
+    $('endWins').textContent = '';
+  }
+  $('endTitle').textContent = title; $('endTitle').style.setProperty('--c', col);
+  $('endA').textContent = score[0]; $('endB').textContent = score[1];
+  $('endRally').textContent = maxRally; $('endBest').textContent = Math.max(best, maxRally);
+  $('endNew').hidden = !(isNew && maxRally >= 3);
+  setTimeout(() => { if (state === 'over') showScreen('scrEnd'); }, 900);
+}
+
+function stepBall(dt) {
+  const mult = ballFx ? (ballFx.type === 'fast' ? 1.35 : 0.65) : 1;
+  const dist = Math.hypot(ball.vx, ball.vy) * mult * dt;
+  const n = Math.max(1, Math.ceil(dist / 6)), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    const py = ball.y;
+    ball.x += ball.vx * mult * h; ball.y += ball.vy * mult * h;
+    if (ball.x < BALL_R) { ball.x = BALL_R; ball.vx = Math.abs(ball.vx); snd.wall(); burst(ball.x, ball.y, '#7a5cff', 5, 120); }
+    else if (ball.x > FW - BALL_R) { ball.x = FW - BALL_R; ball.vx = -Math.abs(ball.vx); snd.wall(); burst(ball.x, ball.y, '#7a5cff', 5, 120); }
+    // paddles
+    for (const p of [p1, p2]) {
+      const face = p.side === 1 ? p.y - PAD_T / 2 - BALL_R : p.y + PAD_T / 2 + BALL_R;
+      const toward = p.side === 1 ? ball.vy > 0 : ball.vy < 0;
+      const crossed = p.side === 1 ? (py <= face + 2 && ball.y >= face) : (py >= face - 2 && ball.y <= face);
+      const behindLimit = p.side === 1 ? ball.y <= p.y + PAD_T : ball.y >= p.y - PAD_T;
+      if (toward && crossed && behindLimit && Math.abs(ball.x - p.x) <= p.cur / 2 + BALL_R * 0.9) { hitPaddle(p); break; }
+    }
+    // power orb
+    if (orb && Math.hypot(ball.x - orb.x, ball.y - orb.y) < BALL_R + orb.r) {
+      burst(orb.x, orb.y, POWERS[orb.type].color, 22, 300);
+      applyPower(orb.type); orb = null; orbT = rand(6, 10);
+    }
+    if (ball.y > FL + BALL_R * 2) { pointTo(2); return; }
+    if (ball.y < -BALL_R * 2) { pointTo(1); return; }
+  }
+}
+
+
+/* =========================================================
+   AIR HOCKEY MODE  (round paddles move anywhere on their half,
+   the puck glides with little friction, goals in the end walls)
+   ========================================================= */
+const GOAL_W = 230 * FS, GOAL_D = 20, PUCK_R = 22, CORNER_R = 70 * FS;   // goal mouth and corners are part of the field, so they doubled too
+const malR = p => p.cur * 0.3;
+function hkClamp(p) {
+  const r = malR(p);
+  p.tx = clamp(p.tx, r, FW - r);
+  p.ty = p.side === 1 ? clamp(p.ty, FL / 2 + r, FL - r) : clamp(p.ty, r, FL / 2 - r);
+}
+function keyVec(side) {
+  // keys give a screen direction; turn it into field coordinates
+  let dx = 0, dy = 0;
+  if (side === 1) { if (keys.KeyA) dx--; if (keys.KeyD) dx++; if (keys.KeyW) dy--; if (keys.KeyS) dy++; }
+  if (side === 2 || cfg.mode === '1') { if (keys.ArrowLeft) dx--; if (keys.ArrowRight) dx++; if (keys.ArrowUp) dy--; if (keys.ArrowDown) dy++; }
+  dx = clamp(dx, -1, 1); dy = clamp(dy, -1, 1);
+  return land ? [dy, -dx] : [dx, dy];
+}
+function cpuHockey(dt) {
+  const c = cfg.cpu, r = malR(p2), sp = Math.hypot(ball.vx, ball.vy);
+  if (state === 'play' && ball.y < FL / 2 && sp < 40) cpuMem.stuck += dt; else cpuMem.stuck = 0;
+  cpuMem.t -= dt;
+  if (cpuMem.t > 0) return;
+  cpuMem.t = c.react * 0.6;
+  const homeY = r + 36;
+  let tx = FW / 2 + (ball.x - FW / 2) * 0.45, ty = homeY;
+  if (state === 'play') {
+    if (cpuMem.stuck > 2.2) {                       // puck parked in a corner: shove it to the middle
+      tx = ball.x + (ball.x < FW / 2 ? -1 : 1) * r * 0.6; ty = ball.y;
+    } else if (ball.y < FL / 2 + 10 && sp < c.atk) { // attack: hit the puck towards the player's goal
+      const gx = FW / 2 + cpuMem.aim, dx = gx - ball.x, dy = FL - ball.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+      if (p2.y < ball.y - r * 0.4) { tx = ball.x + ux * 40; ty = ball.y + uy * 40; }
+      else {
+        tx = ball.x - ux * (r + PUCK_R + 26); ty = ball.y - uy * (r + PUCK_R + 26);
+        if (Math.abs(ball.x - p2.x) < r + PUCK_R) tx += (p2.x < ball.x ? -1 : 1) * (r + PUCK_R);
+      }
+    } else if (ball.vy < 0) {                         // defend: block the line to our goal
+      const t = (ball.y - homeY) / -ball.vy;
+      let x = ball.x + ball.vx * t;
+      const span = FW; x = ((x % (2 * span)) + 2 * span) % (2 * span); if (x > span) x = 2 * span - x;
+      tx = (c.predict ? x : ball.x) * 0.7 + FW / 2 * 0.3 + cpuMem.err;
+    }
+  }
+  p2.tx = tx; p2.ty = ty;
+}
+let wallT = 0;
+function puckWall() {   // effects only for real bounces, not for a puck pressed against the wall
+  if (wallT > 0 || Math.hypot(ball.vx, ball.vy) < 80) return;
+  wallT = 0.06; snd.wall(); burst(ball.x, ball.y, '#7a5cff', 5, 120);
+}
+function updateHockey(dt) {
+  const humans = cfg.mode === '1' ? [p1] : [p1, p2];
+  for (const p of humans) {
+    const [kx, ky] = keyVec(p.side);
+    p.kb = !!(kx || ky);
+    if (p.kb) { p.tx = p.x + kx * 80; p.ty = p.y + ky * 80; }
+  }
+  if (cfg.mode === '1') cpuHockey(dt);
+  for (const p of [p1, p2]) {
+    p.cur += (paddleTargetLen(p) - p.cur) * Math.min(1, dt * 8);
+    if (p.fx) { p.fxT -= dt; if (p.fxT <= 0) p.fx = null; }
+    p.hitT -= dt; hkClamp(p);
+  }
+  const playing = state === 'play';
+  wallT -= dt;
+  const mult = ballFx ? (ballFx.type === 'fast' ? 1.35 : 0.65) : 1, maxPuck = cfg.base * 2.2;
+  const pd = Math.hypot(ball.vx, ball.vy) * mult * dt;
+  const md = Math.max(Math.hypot(p1.tx - p1.x, p1.ty - p1.y), Math.hypot(p2.tx - p2.x, p2.ty - p2.y));
+  const n = clamp(Math.ceil(Math.max(pd, Math.min(md, 3000 * dt)) / 5), 1, 60), h = dt / n;
+  const posts = [[FW / 2 - GOAL_W / 2, 0], [FW / 2 + GOAL_W / 2, 0], [FW / 2 - GOAL_W / 2, FL], [FW / 2 + GOAL_W / 2, FL]];
+  for (let i = 0; i < n; i++) {
+    for (const p of [p1, p2]) {
+      const msp = (p.side === 2 && cfg.mode === '1') ? cfg.cpu.hspeed : (p.kb ? 650 : 2800);
+      const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = msp * h;
+      const nx = d <= st ? p.tx : p.x + dx / d * st, ny = d <= st ? p.ty : p.y + dy / d * st;
+      p.vx = (nx - p.x) / h; p.vy = (ny - p.y) / h; p.x = nx; p.y = ny;
+    }
+    if (!playing) continue;
+    ball.x += ball.vx * mult * h; ball.y += ball.vy * mult * h;
+    // paddles hit the puck
+    for (const p of [p1, p2]) {
+      const r = malR(p), dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy), min = r + PUCK_R;
+      if (d >= min) continue;
+      const ux = d > 0.001 ? dx / d : 0, uy = d > 0.001 ? dy / d : (p.side === 1 ? -1 : 1);
+      ball.x = p.x + ux * min; ball.y = p.y + uy * min;
+      const vn = (ball.vx - p.vx) * ux + (ball.vy - p.vy) * uy;
+      if (vn < 0) {
+        ball.vx -= 1.9 * vn * ux; ball.vy -= 1.9 * vn * uy;
+        const s2 = Math.hypot(ball.vx, ball.vy); if (s2 > maxPuck) { ball.vx *= maxPuck / s2; ball.vy *= maxPuck / s2; }
+        if (-vn > 60 && p.hitT <= 0) {
+          p.hitT = 0.15; rally++; if (rally > maxRally) maxRally = rally;
+          snd.hit(rally); burst(ball.x, ball.y, p.side === 1 ? C1 : C2, 10, 220);
+          if (p.side === 1 && cfg.mode === '1') {
+            const c = cfg.cpu;
+            cpuMem.err = Math.random() < c.miss ? (Math.random() < 0.5 ? -1 : 1) * (malR(p2) + PUCK_R + rand(20, 50)) : rand(-c.err, c.err) * 0.6;
+            cpuMem.aim = rand(-GOAL_W * 0.35, GOAL_W * 0.35); cpuMem.t = Math.min(cpuMem.t, 0.02);
+          }
+        }
+        lastHitter = p.side;
+      }
+    }
+    // side walls
+    if (ball.x < PUCK_R) { ball.x = PUCK_R; ball.vx = Math.abs(ball.vx) * 0.92; puckWall(); }
+    else if (ball.x > FW - PUCK_R) { ball.x = FW - PUCK_R; ball.vx = -Math.abs(ball.vx) * 0.92; puckWall(); }
+    // end walls with goal mouths
+    const inMouth = Math.abs(ball.x - FW / 2) < GOAL_W / 2;
+    if (!inMouth && ball.y < PUCK_R) { ball.y = PUCK_R; ball.vy = Math.abs(ball.vy) * 0.92; puckWall(); }
+    else if (!inMouth && ball.y > FL - PUCK_R) { ball.y = FL - PUCK_R; ball.vy = -Math.abs(ball.vy) * 0.92; puckWall(); }
+    // rounded rink corners, so the puck never gets trapped in a square corner
+    for (const [cx, cy] of [[CORNER_R, CORNER_R], [FW - CORNER_R, CORNER_R], [CORNER_R, FL - CORNER_R], [FW - CORNER_R, FL - CORNER_R]]) {
+      const dx = ball.x - cx, dy = ball.y - cy;
+      if (dx * (cx < FW / 2 ? -1 : 1) <= 0 || dy * (cy < FL / 2 ? -1 : 1) <= 0) continue;
+      const d = Math.hypot(dx, dy), lim = CORNER_R - PUCK_R;
+      if (d > lim) {
+        const ux = dx / d, uy = dy / d, vn = ball.vx * ux + ball.vy * uy;
+        ball.x = cx + ux * lim; ball.y = cy + uy * lim;
+        if (vn > 0) { ball.vx -= 1.9 * vn * ux; ball.vy -= 1.9 * vn * uy; puckWall(); }
+      }
+    }
+    for (const [qx, qy] of posts) {
+      const dx = ball.x - qx, dy = ball.y - qy, d = Math.hypot(dx, dy);
+      if (d < PUCK_R && d > 0.001) {
+        const ux = dx / d, uy = dy / d, vn = ball.vx * ux + ball.vy * uy;
+        ball.x = qx + ux * PUCK_R; ball.y = qy + uy * PUCK_R;
+        if (vn < 0) { ball.vx -= 1.85 * vn * ux; ball.vy -= 1.85 * vn * uy; puckWall(); }
+      }
+    }
+    // power orb
+    if (orb && lastHitter && Math.hypot(ball.x - orb.x, ball.y - orb.y) < PUCK_R + orb.r) {
+      burst(orb.x, orb.y, POWERS[orb.type].color, 22, 300);
+      applyPower(orb.type); orb = null; orbT = rand(6, 10);
+    }
+    if (ball.y < -PUCK_R) { pointTo(1); return; }
+    if (ball.y > FL + PUCK_R) { pointTo(2); return; }
+  }
+  if (playing) { const f = Math.exp(-0.22 * dt); ball.vx *= f; ball.vy *= f; }
+}
+
+let last = performance.now();
+function update(dt) {
+  // particles & pops always animate
+  for (const q of parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.96; q.vy *= 0.96; q.life -= dt; }
+  parts = parts.filter(q => q.life > 0);
+  for (const q of pops) q.t += dt;
+  pops = pops.filter(q => q.t < 1.3);
+  if (shake > 0) shake -= dt;
+  if (state === 'menu' || state === 'over') return;
+
+  if (cfg.game === 'hockey') updateHockey(dt);
+  else {
+    // humans
+    for (const p of (cfg.mode === '1' ? [p1] : [p1, p2])) {
+      const d = keyDir(p.side);
+      if (d) p.target = p.x + d * 900 * dt * 4;
+      movePaddle(p, dt, d ? 720 : 3200);
+    }
+    if (cfg.mode === '1') updateCPU(dt);
+  }
+
+  if (state === 'count') {
+    const before = Math.ceil(countdown);
+    countdown -= dt;
+    if (countdown <= 0) { snd.beep(true); serve(); }
+    else if (Math.ceil(countdown) !== before) snd.beep(false);
+    return;
+  }
+  if (state === 'serve') { serveT -= dt; if (serveT <= 0) serve(); return; }
+
+  // play
+  if (ballFx) { ballFx.t -= dt; if (ballFx.t <= 0) ballFx = null; }
+  if (cfg.power) {
+    if (!orb) { orbT -= dt; if (orbT <= 0) { const types = Object.keys(POWERS); orb = { type: types[(Math.random() * types.length) | 0], x: rand(80, FW - 80), y: rand(FL * 0.32, FL * 0.68), r: 28, t: 0, life: 9 }; } }
+    else { orb.t += dt; if (orb.t > orb.life) { orb = null; orbT = rand(4, 8); } }
+  }
+  if (cfg.game !== 'hockey') stepBall(dt);
+  if (state === 'play') { trail.push([ball.x, ball.y]); if (trail.length > 12) trail.shift(); }
+}
+
+/* =========================================================
+   DRAW
+   ========================================================= */
+function rr(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawOrbIcon(type, r) {
+  ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff';
+  const k = r * 0.5;
+  ctx.beginPath();
+  if (type === 'grow') { ctx.moveTo(-k, 0); ctx.lineTo(k, 0); ctx.moveTo(0, -k); ctx.lineTo(0, k); }
+  else if (type === 'shrink') { ctx.moveTo(-k, 0); ctx.lineTo(k, 0); }
+  else if (type === 'fast') { ctx.moveTo(-k, -k * 0.7); ctx.lineTo(-k * 0.1, 0); ctx.lineTo(-k, k * 0.7); ctx.moveTo(k * 0.05, -k * 0.7); ctx.lineTo(k * 0.95, 0); ctx.lineTo(k * 0.05, k * 0.7); }
+  else { ctx.arc(0, 0, k * 0.85, 0, Math.PI * 2); ctx.moveTo(0, 0); ctx.lineTo(0, -k * 0.6); ctx.moveTo(0, 0); ctx.lineTo(k * 0.45, k * 0.2); }
+  ctx.stroke();
+}
+function drawPaddle(p, col) {
+  if (cfg.game === 'hockey') return drawMallet(p, col);
+  const w = p.cur, x = p.x - w / 2, y = p.y - PAD_T / 2;
+  const fcol = p.fx === 'grow' ? POWERS.grow.color : p.fx === 'shrink' ? POWERS.shrink.color : col;
+  const blink = p.fx && p.fxT < 2 && Math.floor(p.fxT * 6) % 2 === 0;
+  ctx.shadowColor = blink ? col : fcol; ctx.shadowBlur = 26;
+  ctx.fillStyle = blink ? col : fcol; rr(x, y, w, PAD_T, PAD_T / 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.75)'; rr(x + 8, y + 4, w - 16, 4, 2); ctx.fill();
+}
+function drawMallet(p, col) {
+  const r = malR(p);
+  const fcol = p.fx === 'grow' ? POWERS.grow.color : p.fx === 'shrink' ? POWERS.shrink.color : col;
+  const blink = p.fx && p.fxT < 2 && Math.floor(p.fxT * 6) % 2 === 0, c = blink ? col : fcol;
+  ctx.shadowColor = c; ctx.shadowBlur = 26; ctx.fillStyle = '#0c0820'; ctx.strokeStyle = c; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 12; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.42, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(p.x - r * 0.12, p.y - r * 0.12, r * 0.14, 0, Math.PI * 2); ctx.fill();
+}
+function draw(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#05030f'; ctx.fillRect(0, 0, VW, VH);
+  const shx = shake > 0 ? rand(-6, 6) * shake * 2 : 0, shy = shake > 0 ? rand(-6, 6) * shake * 2 : 0;
+  fieldTransform(shx, shy);
+
+  // floor grid
+  const hockey = (state === 'menu' ? opts.game : cfg && cfg.game) === 'hockey', CR = hockey ? CORNER_R : 22;
+  ctx.fillStyle = '#080520'; rr(0, 0, FW, FL, CR); ctx.fill();
+  ctx.save(); rr(0, 0, FW, FL, CR); ctx.clip();
+  ctx.strokeStyle = 'rgba(122,92,255,.10)'; ctx.lineWidth = 2; ctx.beginPath();
+  for (let x = 50; x < FW; x += 50) { ctx.moveTo(x, 0); ctx.lineTo(x, FL); }
+  for (let y = 50; y < FL; y += 50) { ctx.moveTo(0, y); ctx.lineTo(FW, y); }
+  ctx.stroke();
+  // halves tint
+  if (state !== 'menu') {
+    ctx.fillStyle = 'rgba(0,240,255,.035)'; ctx.fillRect(0, FL / 2, FW, FL / 2);
+    ctx.fillStyle = 'rgba(255,46,240,.035)'; ctx.fillRect(0, 0, FW, FL / 2);
+  }
+  ctx.restore();
+  // centre net
+  ctx.save(); ctx.shadowColor = '#7a5cff'; ctx.shadowBlur = 14; ctx.strokeStyle = '#a58cff'; ctx.lineWidth = 5;
+  ctx.setLineDash([22, 16]); ctx.beginPath(); ctx.moveTo(10, FL / 2); ctx.lineTo(FW - 10, FL / 2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineWidth = 3; ctx.globalAlpha = .6; ctx.beginPath(); ctx.arc(FW / 2, FL / 2, 70 * FS, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  // border
+  ctx.save(); ctx.shadowColor = '#7a5cff'; ctx.shadowBlur = 20; ctx.strokeStyle = '#7a5cff'; ctx.lineWidth = 6;
+  rr(0, 0, FW, FL, CR); ctx.stroke(); ctx.restore();
+  if (hockey) {
+    // goal mouths cut into the end walls, creases in front of them
+    for (const [gy, col, dir] of [[0, C2, -1], [FL, C1, 1]]) {
+      ctx.fillStyle = '#05030f'; ctx.fillRect(FW / 2 - GOAL_W / 2, gy - (dir < 0 ? GOAL_D + 4 : -4) - (dir < 0 ? 0 : 8), GOAL_W, GOAL_D + 8);
+      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 18; ctx.strokeStyle = col; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(FW / 2 - GOAL_W / 2, gy); ctx.lineTo(FW / 2 - GOAL_W / 2, gy + dir * GOAL_D);
+      ctx.lineTo(FW / 2 + GOAL_W / 2, gy + dir * GOAL_D); ctx.lineTo(FW / 2 + GOAL_W / 2, gy); ctx.stroke();
+      ctx.globalAlpha = .45; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(FW / 2, gy, GOAL_W / 2 + 20, dir < 0 ? 0 : Math.PI, dir < 0 ? Math.PI : Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+  } else {
+    // goal lines
+    ctx.save(); ctx.lineWidth = 4; ctx.globalAlpha = .5;
+    ctx.strokeStyle = C1; ctx.beginPath(); ctx.moveTo(24, FL - 3); ctx.lineTo(FW - 24, FL - 3); ctx.stroke();
+    ctx.strokeStyle = C2; ctx.beginPath(); ctx.moveTo(24, 3); ctx.lineTo(FW - 24, 3); ctx.stroke(); ctx.restore();
+  }
+
+  if (state !== 'menu' && p1) {
+    // big faint scores (screen space, under the action)
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const fs = Math.max(28, 130 * FS * S);
+    ctx.font = `900 ${fs}px ui-monospace,Menlo,Consolas,monospace`;
+    for (const side of [1, 2]) {
+      const [sx, sy] = toScreen(FW / 2, FL / 2 + (side === 1 ? 1 : -1) * (land ? 230 * FS : 160 * FS));
+      ctx.globalAlpha = 0.28; ctx.fillStyle = side === 1 ? C1 : C2;
+      ctx.fillText(score[side - 1], sx, sy);
+      ctx.globalAlpha = 0.5; ctx.font = `900 ${Math.max(12, 30 * FS * S)}px ui-monospace,Menlo,Consolas,monospace`;
+      const lab = cfg.mode === '1' ? (side === 1 ? 'YOU' : 'CPU') : (side === 1 ? 'P1' : 'P2');
+      ctx.fillText(lab, sx, sy + (fs * 0.62));
+      ctx.font = `900 ${fs}px ui-monospace,Menlo,Consolas,monospace`;
+    }
+    ctx.globalAlpha = 1;
+    fieldTransform(shx, shy);
+    // orb
+    if (orb) {
+      const c = POWERS[orb.type].color, pulse = 1 + Math.sin(orb.t * 6) * 0.08;
+      const fade = orb.life - orb.t < 2 ? (Math.floor(orb.t * 8) % 2 ? 0.4 : 1) : 1;
+      ctx.save(); ctx.translate(orb.x, orb.y); ctx.globalAlpha = Math.min(1, orb.t * 3) * fade;
+      ctx.rotate(land ? -Math.PI / 2 : 0);
+      ctx.scale(pulse, pulse);
+      ctx.shadowColor = c; ctx.shadowBlur = 30; ctx.fillStyle = c + '55'; ctx.strokeStyle = c; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, 0, orb.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0; drawOrbIcon(orb.type, orb.r); ctx.restore();
+    }
+    drawPaddle(p1, C1); drawPaddle(p2, C2);
+    // ball trail + ball
+    const bc = ballFx ? POWERS[ballFx.type].color : (lastHitter === 2 ? C2 : C1);
+    for (let i = 0; i < trail.length; i++) {
+      const a = (i + 1) / trail.length;
+      ctx.globalAlpha = a * 0.35; ctx.fillStyle = bc;
+      ctx.beginPath(); ctx.arc(trail[i][0], trail[i][1], (hockey ? PUCK_R : BALL_R) * a, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (state !== 'over') {
+      const blink = state === 'serve' && Math.floor(serveT * 6) % 2;
+      if (!blink) {
+        if (hockey) {
+          ctx.shadowColor = bc; ctx.shadowBlur = 24; ctx.fillStyle = '#14102a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(ball.x, ball.y, PUCK_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+          ctx.strokeStyle = bc; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ball.x, ball.y, PUCK_R * 0.5, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.shadowColor = bc; ctx.shadowBlur = 24; ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        }
+      }
+    }
+  }
+  // particles
+  for (const q of parts) {
+    ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.color;
+    ctx.fillRect(q.x - 3, q.y - 3, 6, 6);
+  }
+  ctx.globalAlpha = 1;
+
+  // ---- screen-space text ----
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (state !== 'menu' && p1) {
+    ctx.globalAlpha = 1;
+    // rally counter
+    if (state === 'play' && rally >= 3) {
+      const [sx, sy] = toScreen(FW / 2, FL / 2);
+      ctx.font = `900 ${Math.max(12, 26 * FS * S)}px ui-monospace,Menlo,Consolas,monospace`;
+      ctx.fillStyle = '#ffe600'; ctx.shadowColor = '#ffb400'; ctx.shadowBlur = 10;
+      ctx.fillText('RALLY ' + rally, sx, sy); ctx.shadowBlur = 0;
+    }
+    // ball effect timer
+    if (ballFx) {
+      const [sx, sy] = toScreen(FW / 2, FL / 2);
+      ctx.font = `900 ${Math.max(11, 22 * FS * S)}px ui-monospace,Menlo,Consolas,monospace`;
+      ctx.fillStyle = POWERS[ballFx.type].color;
+      ctx.fillText((ballFx.type === 'fast' ? 'FAST ' : 'SLOW ') + Math.ceil(ballFx.t), sx, sy + Math.max(16, 34 * FS * S));
+    }
+    // countdown
+    if (state === 'count') {
+      const [sx, sy] = toScreen(FW / 2, FL / 2);
+      const n = Math.ceil(countdown), f = countdown - Math.floor(countdown);
+      ctx.font = `900 ${Math.max(40, 180 * FS * S) * (0.8 + f * 0.4)}px ui-monospace,Menlo,Consolas,monospace`;
+      ctx.fillStyle = '#fff'; ctx.shadowColor = '#ff2ef0'; ctx.shadowBlur = 30;
+      ctx.fillText(n, sx, sy); ctx.shadowBlur = 0;
+    }
+    // pops
+    for (const q of pops) {
+      const [sx, sy] = toScreen(q.x, q.y);
+      ctx.globalAlpha = Math.max(0, 1 - q.t / 1.3);
+      ctx.font = `900 ${Math.max(16, 44 * FS * S)}px ui-monospace,Menlo,Consolas,monospace`;
+      ctx.fillStyle = '#fff'; ctx.shadowColor = q.color; ctx.shadowBlur = 18;
+      ctx.fillText(q.text, sx, sy - q.t * 40 * U); ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function loop(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.05) dt = 0.05;
+  if (!paused) update(dt);
+  draw(now);
+  requestAnimationFrame(loop);
+}
+
+/* =========================================================
+   INPUT
+   ========================================================= */
+const ptrs = new Map();
+function sideFor(y) { return cfg.mode === '1' ? 1 : (y > FL / 2 ? 1 : 2); }
+function ptrMove(e, down) {
+  if (state === 'menu' || state === 'over' || paused || !cfg) return;
+  const [x, y] = fromScreen(e.clientX, e.clientY);
+  let side = ptrs.get(e.pointerId);
+  if (down || side === undefined) {
+    if (!down && e.pointerType !== 'mouse') return;
+    side = sideFor(y);
+    if (down) ptrs.set(e.pointerId, side);
+  }
+  if (cfg.mode === '1' && side !== 1) return;
+  const pp = side === 1 ? p1 : p2;
+  pp.target = x; pp.tx = x; pp.ty = y;
+}
+cv.addEventListener('pointerdown', e => { snd.unlock(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} ptrMove(e, true); e.preventDefault(); });
+cv.addEventListener('pointermove', e => ptrMove(e, false));
+const endPtr = e => ptrs.delete(e.pointerId);
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+
+addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  keys[e.code] = true;
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (state !== 'menu' && state !== 'over') setPaused(!paused); }
+  else if (e.code === 'KeyM') snd.toggle();
+  else if ((e.code === 'Enter' || e.code === 'Space') && (state === 'menu' || (state === 'over' && $('scrEnd').classList.contains('on')))) {
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON' && e.code !== 'Space') return;
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+    startGame();
+  }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && (state === 'play' || state === 'serve' || state === 'count')) setPaused(true); });
+
+$('startBtn').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', startGame);
+$('resumeBtn').addEventListener('click', () => setPaused(false));
+$('pMenuBtn').addEventListener('click', toMenu);
+$('eMenuBtn').addEventListener('click', toMenu);
+$('pauseBtn').addEventListener('click', () => setPaused(!paused));
+$('sndBtn').addEventListener('click', () => snd.toggle());
+
+resize(); drawSndIco(); buildOpts();
+requestAnimationFrame(t => { last = t; loop(t); });
+</script>
+</body>
+</html>
