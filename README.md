@@ -31,7 +31,7 @@ Ready-made installers are built automatically on GitHub:
 
 ## Settings
 
-The gear button in the menu opens the platform settings. **Color blindness mode** (8 types plus a check mode) applies to every game.
+The gear button in the menu opens the platform settings. **Field size** (Classic 1× or Big 2×: twice as wide and twice as long) and **Color blindness mode** (8 types plus a check mode) apply to every game.
 
 ## Files
 
