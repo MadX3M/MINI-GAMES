@@ -357,6 +357,25 @@ const GAMES=[
       <rect x="-16" y="-5" width="32" height="30" rx="6" fill="#ffb000" filter="url(#cgglow)"/><rect x="-15" y="17" width="30" height="8" rx="3" fill="#b86a00"/>
       <rect x="-11" y="-2" width="22" height="17" rx="3" fill="#ffd27a" stroke="#2a1600" stroke-width="1.5"/><circle cy="7" r="4.5" fill="#00e5ff"/><circle cy="21" r="3" fill="#ff3ec8"/>
       <g transform="translate(0 -20)"><rect x="-13" y="-13" width="26" height="26" rx="4" fill="#2a0b3a" stroke="#ff3ec8" stroke-width="2.5"/><path d="M-8-8L8 8M8-8L-8 8" stroke="#ff3ec8" stroke-opacity=".75" stroke-width="2"/></g></g>`},
+  {id:'squad',name:'NEON SQUAD',file:'games/squad.html',c:['#0b0426','#00e5ff','#ff2e6a'],art:`
+    <defs><filter id="sqglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <rect width="400" height="300" fill="#0b0426"/>
+    <path d="M10 300L128 40h44L150 300z" fill="#00e5ff" opacity=".12"/><path d="M150 300l22-260h56l22 260z" fill="#ff2e6a" opacity=".12"/><path d="M250 300L228 40h44l118 260z" fill="#ffd000" opacity=".12"/>
+    <g stroke="#bff4ff" stroke-width="2.5" filter="url(#sqglow)"><path d="M10 300L128 40M150 300l22-260M250 300l-22-260M390 300L272 40"/></g>
+    <g stroke-width="1" opacity=".35"><path d="M60 190h60M176 190h48M280 190h60M35 245h105M164 245h72M265 245h100" stroke="#fff"/></g>
+    <path d="M158 222h84" stroke="#ff3ec8" stroke-width="7" opacity=".8" filter="url(#sqglow)"/>
+    <g filter="url(#sqglow)" stroke="#ff2e6a" stroke-width="2.5" fill="#24070f">
+      <path d="M180 100l4-14 8-5 8 5 4 14-6 6h-12z"/><path d="M204 92l4-14 8-5 8 5 4 14-6 6h-12z"/><path d="M190 125l4-14 8-5 8 5 4 14-6 6h-12z"/><path d="M214 120l4-14 8-5 8 5 4 14-6 6h-12z"/><path d="M178 150l4-14 8-5 8 5 4 14-6 6h-12z"/><path d="M206 152l4-14 8-5 8 5 4 14-6 6h-12z"/></g>
+    <g stroke="#ffe066" stroke-width="2" fill="none"><path d="M186 93l6 4 6-4M210 85l6 4 6-4M196 118l6 4 6-4M220 113l6 4 6-4M184 143l6 4 6-4M212 145l6 4 6-4"/></g>
+    <g filter="url(#sqglow)"><rect x="86" y="110" width="40" height="50" rx="6" fill="rgba(0,229,255,.1)" stroke="#00e5ff" stroke-width="3"/><path d="M96 112v46M106 112v46M116 112v46" stroke="#00e5ff" stroke-width="2"/></g>
+    <text x="106" y="100" font-family="ui-monospace,monospace" font-weight="900" font-size="26" fill="#fff" text-anchor="middle" stroke="#000" stroke-width="1">7</text>
+    <g filter="url(#sqglow)"><rect x="270" y="118" width="42" height="42" rx="6" fill="#1a1500" stroke="#ffe600" stroke-width="3"/><path d="M282 150v-18M291 150v-18M300 150v-18M278 134l4-7 4 7M287 134l4-7 4 7M296 134l4-7 4 7" stroke="#ffe600" stroke-width="3" fill="none"/></g>
+    <text x="291" y="108" font-family="ui-monospace,monospace" font-weight="900" font-size="26" fill="#fff" text-anchor="middle" stroke="#000" stroke-width="1">12</text>
+    <g stroke="#e8ffff" stroke-width="3" opacity=".9"><path d="M184 200v-14M200 192v-14M216 200v-14M192 170v-12M208 166v-12"/></g>
+    <g filter="url(#sqglow)" fill="#0a1226" stroke="#00e5ff" stroke-width="3">
+      <g transform="translate(176 260)"><rect x="-9" y="-26" width="18" height="22" rx="4"/><circle cy="-32" r="7"/><path d="M8-20v-18" stroke-width="4"/></g>
+      <g transform="translate(200 266)"><rect x="-9" y="-26" width="18" height="22" rx="4"/><circle cy="-32" r="7"/><path d="M8-20v-18" stroke-width="4"/></g>
+      <g transform="translate(224 260)"><rect x="-9" y="-26" width="18" height="22" rx="4"/><circle cy="-32" r="7"/><path d="M8-20v-18" stroke-width="4"/></g></g>`},
 ];
 const $=id=>document.getElementById(id);
 const grid=$('grid'),menu=$('menu'),stage=$('stage'),frame=$('frame'),ask=$('ask');
