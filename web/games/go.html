@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEON GO</title>
+<meta name="claude:search" content="A retro neon board game of Go: place stones on the crossings, surround empty space and capture stones with no free points. Play against the computer on three levels or with two players on one device.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#05030f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;color:#e8f7ff}
+body{--u:1}
+#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+.corner{position:absolute;top:calc(var(--u)*8px);width:calc(var(--u)*42px);height:calc(var(--u)*42px);border-radius:calc(var(--u)*10px);
+  border:calc(var(--u)*2px) solid var(--c,#ff3ec8);background:color-mix(in srgb,var(--c,#ff3ec8) 9%,transparent);color:var(--c,#ff3ec8);padding:0;cursor:pointer;display:none;place-items:center;
+  box-shadow:0 0 calc(var(--u)*10px) color-mix(in srgb,var(--c,#ff3ec8) 45%,transparent);z-index:3}
+.corner.on{display:grid}
+.corner svg{width:62%;height:62%}
+.corner:focus-visible{outline:2px solid #fff}
+.corner:active{transform:scale(.92)}
+.corner:disabled{opacity:.3;cursor:default}
+#sndBtn{right:calc(var(--u)*8px);display:grid}
+#pauseBtn{right:calc(var(--u)*58px)}
+#hintBtn{right:calc(var(--u)*108px);--c:#ffe600}
+#undoBtn{right:calc(var(--u)*158px);--c:#00e5ff}
+#passBtn{position:absolute;display:none;z-index:3;appearance:none;border:calc(var(--u)*3px) solid #b07bff;background:rgba(176,123,255,.08);color:#fff;
+  font-family:inherit;font-weight:900;font-size:calc(var(--u)*22px);letter-spacing:calc(var(--u)*3px);padding:calc(var(--u)*8px) calc(var(--u)*26px);border-radius:calc(var(--u)*14px);cursor:pointer;
+  box-shadow:0 0 calc(var(--u)*12px) #b07bff,inset 0 0 calc(var(--u)*10px) rgba(176,123,255,.4);text-shadow:0 0 calc(var(--u)*8px) #b07bff}
+#passBtn.on{display:block}
+#passBtn:disabled{opacity:.35;cursor:default}
+#passBtn:active{transform:scale(.96)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*14px);
+  background:rgba(5,3,15,.92);text-align:center;padding:calc(var(--u)*20px);z-index:4;overflow:auto}
+.screen.on{display:flex}
+.sheet{position:absolute;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;gap:calc(var(--u)*10px);z-index:4;
+  background:linear-gradient(rgba(5,3,15,.82),rgba(5,3,15,.97));border-top:calc(var(--u)*2px) solid var(--c,#b07bff);box-shadow:0 0 calc(var(--u)*18px) var(--c,#b07bff);
+  padding:calc(var(--u)*12px) calc(var(--u)*12px) calc(var(--u)*14px);text-align:center}
+.sheet.on{display:flex}
+h1{margin:0;font-size:calc(var(--u)*62px);line-height:1;letter-spacing:calc(var(--u)*4px);color:#fff;
+  text-shadow:0 0 calc(var(--u)*8px) #ff3ec8,0 0 calc(var(--u)*22px) #ff3ec8,0 0 calc(var(--u)*44px) #a020ff}
+h1 span{display:block;color:#fff;text-shadow:0 0 calc(var(--u)*8px) #00e5ff,0 0 calc(var(--u)*22px) #00b8ff,0 0 calc(var(--u)*44px) #2a6cff}
+h2{margin:0;font-size:calc(var(--u)*46px);color:#fff;text-shadow:0 0 calc(var(--u)*10px) var(--c,#ff3ec8),0 0 calc(var(--u)*30px) var(--c,#ff3ec8)}
+h3{margin:0;font-size:calc(var(--u)*30px);color:#fff;text-shadow:0 0 calc(var(--u)*10px) var(--c,#ff3ec8),0 0 calc(var(--u)*24px) var(--c,#ff3ec8)}
+.help{font-size:calc(var(--u)*15px);line-height:1.6;color:#d6f4ff;max-width:calc(var(--u)*620px)}
+.help b{color:#fff}
+.demo{display:flex;gap:calc(var(--u)*16px);align-items:flex-start;justify-content:center;flex-wrap:wrap;font-size:calc(var(--u)*13px);color:#c9d8e8}
+.demo div{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*4px);width:calc(var(--u)*96px)}
+.demo canvas{width:calc(var(--u)*78px);height:calc(var(--u)*78px)}
+.demo b{color:var(--c)}
+.big{appearance:none;border:calc(var(--u)*3px) solid var(--c,#ff3ec8);background:rgba(255,255,255,.04);color:#fff;
+  font-family:inherit;font-weight:900;font-size:calc(var(--u)*26px);letter-spacing:calc(var(--u)*3px);padding:calc(var(--u)*10px) calc(var(--u)*28px);border-radius:calc(var(--u)*16px);cursor:pointer;
+  box-shadow:0 0 calc(var(--u)*14px) var(--c,#ff3ec8),inset 0 0 calc(var(--u)*14px) color-mix(in srgb,var(--c,#ff3ec8) 40%,transparent);text-shadow:0 0 calc(var(--u)*8px) var(--c,#ff3ec8)}
+.big.sm{font-size:calc(var(--u)*19px);padding:calc(var(--u)*8px) calc(var(--u)*18px);border-radius:calc(var(--u)*13px)}
+.big:active{transform:scale(.96)}
+.big:focus-visible,.opt:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.row{display:flex;gap:calc(var(--u)*14px);flex-wrap:wrap;justify-content:center}
+.setup{display:flex;flex-direction:column;gap:calc(var(--u)*12px);align-items:center}
+.lbl{font-size:calc(var(--u)*14px);color:#a8bcd0;letter-spacing:calc(var(--u)*2px)}
+.opts{display:flex;gap:calc(var(--u)*10px);flex-wrap:wrap;justify-content:center}
+.opt{appearance:none;min-width:calc(var(--u)*76px);border:calc(var(--u)*2px) solid #3a3070;background:rgba(255,255,255,.03);color:#cfe;font-family:inherit;font-weight:900;
+  font-size:calc(var(--u)*17px);padding:calc(var(--u)*8px) calc(var(--u)*12px);border-radius:calc(var(--u)*12px);cursor:pointer;line-height:1.15}
+.opt small{display:block;font-size:calc(var(--u)*10px);font-weight:700;color:#9ab;margin-top:calc(var(--u)*2px)}
+.opt.sel{border-color:var(--c,#00e5ff);color:#fff;background:color-mix(in srgb,var(--c,#00e5ff) 16%,transparent);box-shadow:0 0 calc(var(--u)*10px) var(--c,#00e5ff);text-shadow:0 0 calc(var(--u)*6px) var(--c,#00e5ff)}
+.opt.sel small{color:#dff}
+.stat{font-size:calc(var(--u)*19px);line-height:1.45}
+.stat b{color:#ffe600;text-shadow:0 0 calc(var(--u)*10px) #ffb400}
+.small{font-size:calc(var(--u)*14px);color:#a8bcd0}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Neon Go board"></canvas>
+<button class="corner" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7L4 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+<button class="corner" id="hintBtn" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.5 19h5M10.5 21.5h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button class="corner" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/></svg></button>
+<button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
+<button id="passBtn">PASS</button>
+
+<div class="screen on" id="scrStart">
+  <h1>NEON<span>GO</span></h1>
+  <div class="help">Take turns placing <b>stones</b> on the crossings.<br>
+  A stone with <b>no free points</b> next to it is <b>captured</b>.<br>
+  Fence in empty space to make it yours. When both players <b>PASS</b>, the bigger area wins!</div>
+  <div class="demo" id="demo"></div>
+  <div class="row"><button class="big" id="playBtn" style="--c:#00e5ff">PLAY</button><button class="big" id="contBtn" style="--c:#39ff14;display:none">CONTINUE</button></div>
+  <div class="small">Tap or click a crossing &nbsp; Hint: H &nbsp; Undo: Z &nbsp; Pause: P</div>
+</div>
+<div class="screen" id="scrSetup">
+  <h2 style="--c:#00e5ff">NEW GAME</h2>
+  <div class="setup">
+    <div class="lbl">PLAYERS</div>
+    <div class="opts" id="optMode"></div>
+    <div class="lbl">BOARD</div>
+    <div class="opts" id="optSize"></div>
+    <div class="lbl" id="lblLvl">COMPUTER</div>
+    <div class="opts" id="optLvl"></div>
+    <div class="lbl" id="lblCol">YOU PLAY</div>
+    <div class="opts" id="optCol"></div>
+  </div>
+  <div class="row"><button class="big" id="setBack" style="--c:#ff3ec8">BACK</button><button class="big" id="startBtn" style="--c:#39ff14">START</button></div>
+</div>
+<div class="screen" id="scrPause">
+  <h2 style="--c:#00e5ff">PAUSED</h2>
+  <button class="big" id="resumeBtn" style="--c:#00e5ff">RESUME</button>
+  <div class="row"><button class="big" id="pRestartBtn" style="--c:#ffe600">RESTART</button><button class="big" id="pMenuBtn">MENU</button></div>
+  <div class="small">Your game is saved. Press P or Esc to continue</div>
+</div>
+<div class="sheet" id="shMark" style="--c:#b07bff">
+  <h3 style="--c:#b07bff" id="mkTitle">GAME OVER</h3>
+  <div class="small" id="mkText">Faded stones are counted as captured. Tap a group to change it.</div>
+  <div class="row"><button class="big sm" id="playOnBtn" style="--c:#00e5ff">PLAY ON</button><button class="big sm" id="countBtn" style="--c:#39ff14">COUNT</button></div>
+</div>
+<div class="sheet" id="shEnd" style="--c:#39ff14">
+  <h3 style="--c:#39ff14" id="enTitle">BLACK WINS!</h3>
+  <div class="stat" id="enStat"></div>
+  <div class="row"><button class="big sm" id="againBtn" style="--c:#39ff14">PLAY AGAIN</button><button class="big sm" id="eMenuBtn">MENU</button></div>
+</div>
+<script>
+'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const $=id=>document.getElementById(id);
+const cv=$('game'),ctx=cv.getContext('2d');
+let DPR=1,VW=0,VH=0;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let soundOn=LS.get('ngo.snd','1')==='1';
+
+/* ---------- boards ----------
+ Big field size doubles the board: 4 squares -> 8 squares (5x5 -> 9x9), 6 -> 12 (7x7 -> 13x13), 8 -> 16 (9x9 -> 17x17).
+ Big also offers the full 19x19 board. */
+const SIZES=FS===1?[5,7,9]:[9,13,17,19];
+const SIZE_NAME={5:'TINY',7:'SMALL',9:FS===1?'MEDIUM':'SMALL',13:'MEDIUM',17:'LARGE',19:'FULL'};
+const KOMI=n=>n>=13?6.5:n>=9?5.5:2.5;
+const LVLS=['EASY','NORMAL','HARD'];
+
+/* ---------- audio ---------- */
+let AC=null,master=null;
+function ac(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?1:0;master.connect(AC.destination)}catch(e){return null}}
+  if(AC.state==='suspended')AC.resume();
+  return AC;
+}
+function tone(f,dur,type,vol,slide,delay){
+  const a=ac();if(!a||!soundOn)return;
+  const t0=a.currentTime+(delay||0);
+  const o=a.createOscillator(),g=a.createGain();
+  o.type=type||'square';o.frequency.setValueAtTime(f,t0);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol||0.08,t0+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+0.02);
+}
+function noise(dur,vol,fq,delay){
+  const a=ac();if(!a||!soundOn)return;
+  const t0=a.currentTime+(delay||0),n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  s.buffer=b;f.type='lowpass';f.frequency.value=fq||1200;g.gain.value=vol||0.2;
+  s.connect(f);f.connect(g);g.connect(master);s.start(t0);
+}
+const SFX={
+  stone(c){noise(0.05,0.18,c===1?1600:2600);tone(c===1?520:700,0.06,'triangle',0.06)},
+  capture(n){[880,1100,1320,1560].slice(0,Math.min(4,1+n)).forEach((f,i)=>tone(f,0.1,'triangle',0.06,null,i*0.06))},
+  atari(){tone(1400,0.06,'sine',0.05);tone(1400,0.06,'sine',0.05,null,0.1)},
+  bad(){tone(180,0.08,'square',0.045);tone(140,0.1,'square',0.04,null,0.08)},
+  pass(){tone(500,0.1,'triangle',0.06,350)},
+  hint(){tone(1200,0.06,'sine',0.06);tone(1500,0.08,'sine',0.05,null,0.07)},
+  undo(){tone(700,0.05,'triangle',0.05,450)},
+  win(){[523,659,784,1046,784,1046,1318,1568].forEach((f,i)=>tone(f,0.14,'square',0.06,null,i*0.11))},
+  lose(){[440,370,311,262].forEach((f,i)=>tone(f,0.14,'triangle',0.06,null,i*0.13))},
+  start(){[392,523,659,784].forEach((f,i)=>tone(f,0.12,'triangle',0.07,null,i*0.09))},
+  click(){tone(660,0.05,'triangle',0.05)}
+};
+function setSound(on){soundOn=on;LS.set('ngo.snd',on?'1':'0');if(master)master.gain.value=on?1:0;drawSndIco()}
+function drawSndIco(){
+  $('sndIco').innerHTML=soundOn
+    ?'<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+    :'<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  $('sndBtn').setAttribute('aria-pressed',soundOn?'true':'false');
+}
+
+/* ---------- rules engine ----------
+ The board is a 1D array with a border: 0 empty, 1 black, 2 white, 3 edge. Point = y*W + x (x,y from 1..N).
+ A position also keeps a list of empty points (em/ix/ne) so random playouts are fast. */
+let N=9,W=11,SZ=121,D4=[1,-1,11,-11],DG=[12,10,-10,-12];
+let mk=new Int32Array(SZ),stk=new Int16Array(SZ),gen=1,gLib=-1;
+function setSize(n){N=n;W=n+2;SZ=W*W;D4=[1,-1,W,-W];DG=[W+1,W-1,-W+1,-W-1];mk=new Int32Array(SZ);stk=new Int16Array(SZ);gen=1}
+function newPos(){
+  const p={b:new Int8Array(SZ).fill(3),ko:-1,em:new Int16Array(SZ),ix:new Int16Array(SZ),ne:0};
+  for(let y=1;y<=N;y++)for(let x=1;x<=N;x++)p.b[y*W+x]=0;
+  rebuildE(p);return p;
+}
+function rebuildE(p){p.ne=0;for(let i=0;i<SZ;i++)if(p.b[i]===0){p.ix[i]=p.ne;p.em[p.ne++]=i}}
+function copyPos(s,d){d.b.set(s.b);d.ko=s.ko;d.em.set(s.em);d.ix.set(s.ix);d.ne=s.ne}
+function addE(p,s){p.ix[s]=p.ne;p.em[p.ne++]=s}
+function remE(p,s){const i=p.ix[s],l=p.em[--p.ne];p.em[i]=l;p.ix[l]=i}
+function swapE(p,i,j){const a=p.em[i],b=p.em[j];p.em[i]=b;p.em[j]=a;p.ix[b]=i;p.ix[a]=j}
+// does the group at s have at least one liberty?
+function hasLib(p,s){
+  const b=p.b,c=b[s];gen++;let sp=0;stk[sp++]=s;mk[s]=gen;
+  while(sp){const q=stk[--sp];for(let k=0;k<4;k++){const r=q+D4[k],v=b[r];if(v===0)return true;if(v===c&&mk[r]!==gen){mk[r]=gen;stk[sp++]=r}}}
+  return false;
+}
+// liberties of the group at s, counted up to 2 (gLib = the liberty when there is exactly one)
+function libs2(p,s){
+  const b=p.b,c=b[s];gen++;let sp=0,l0=-1;stk[sp++]=s;mk[s]=gen;
+  while(sp){const q=stk[--sp];for(let k=0;k<4;k++){const r=q+D4[k],v=b[r];
+    if(v===0){if(l0<0)l0=r;else if(r!==l0)return 2}
+    else if(v===c&&mk[r]!==gen){mk[r]=gen;stk[sp++]=r}}}
+  gLib=l0;return l0<0?0:1;
+}
+function removeGroup(p,s,cap){
+  const b=p.b,c=b[s];let sp=0,n=0;stk[sp++]=s;b[s]=0;addE(p,s);n++;if(cap)cap.push(s);
+  while(sp){const q=stk[--sp];for(let k=0;k<4;k++){const r=q+D4[k];if(b[r]===c){b[r]=0;addE(p,r);n++;if(cap)cap.push(r);stk[sp++]=r}}}
+  return n;
+}
+// play color c at pt; returns number of captured stones, or -1 if illegal (position unchanged)
+function play(p,pt,c,cap){
+  const b=p.b;if(b[pt]!==0||pt===p.ko)return -1;
+  const o=3-c;b[pt]=c;let n=0,last=-1;
+  for(let k=0;k<4;k++){const r=pt+D4[k];if(b[r]===o&&!hasLib(p,r)){last=r;n+=removeGroup(p,r,cap)}}
+  if(n===0&&!hasLib(p,pt)){b[pt]=0;return -2}   // suicide
+  remE(p,pt);p.ko=-1;
+  if(n===1){let alone=true;for(let k=0;k<4;k++)if(b[pt+D4[k]]===c){alone=false;break}
+    if(alone&&libs2(p,pt)===1)p.ko=last}
+  return n;
+}
+// a point that is (almost surely) an own eye: filling it is pointless
+function isEye(b,pt,c){
+  for(let k=0;k<4;k++){const v=b[pt+D4[k]];if(v!==c&&v!==3)return false}
+  let bad=0,edge=0;for(let k=0;k<4;k++){const v=b[pt+DG[k]];if(v===3)edge=1;else if(v===3-c)bad++}
+  return bad+edge<2;
+}
+// area score of a finished playout (black minus white, no komi); adds ownership to own[]
+function scoreB(b,own){
+  let s=0;
+  for(let y=1;y<=N;y++)for(let x=1;x<=N;x++){const p=y*W+x,v=b[p];let o=0;
+    if(v===1)o=1;else if(v===2)o=-1;else{let bl=0,wh=0;for(let k=0;k<4;k++){const q=b[p+D4[k]];if(q===1)bl=1;else if(q===2)wh=1}o=bl&&!wh?1:wh&&!bl?-1:0}
+    s+=o;if(own)own[p]+=o}
+  return s;
+}
+const rnd=n=>Math.random()*n|0;
+// cheap tactics around the last move: capture a group in atari, or run away from atari
+function tactic(p,last,c){
+  const b=p.b,o=3-c;
+  if(b[last]===o&&libs2(p,last)===1){const l=gLib;if(play(p,l,c)>=0)return l}
+  for(let k=0;k<4;k++){const r=last+D4[k];
+    if(b[r]===c&&libs2(p,r)===1){const l=gLib;
+      // capture a neighbour in atari first if that saves us, else extend
+      if(!isEye(b,l,c)&&play(p,l,c)>=0)return l}
+    else if(b[r]===o&&r!==last&&libs2(p,r)===1){const l=gLib;if(play(p,l,c)>=0)return l}}
+  return -1;
+}
+function playout(p,c,last,amaf){
+  let passes=0,moves=0;const max=N*N*3;
+  while(passes<2&&moves<max){
+    let mv=-1;
+    if(last>0&&Math.random()<0.9)mv=tactic(p,last,c);
+    if(mv<0){let k=p.ne;
+      while(k>0){const i=rnd(k),pt=p.em[i];
+        if(!isEye(p.b,pt,c)&&play(p,pt,c)>=0){mv=pt;break}
+        k--;swapE(p,i,k)}}
+    if(mv<0)passes++;else{passes=0;if(amaf&&!amaf[mv])amaf[mv]=c}
+    last=mv;c=3-c;moves++;
+  }
+}
+
+/* ---------- computer player: Monte Carlo search with RAVE, run in small slices so the screen stays smooth ---------- */
+let job=null;
+function legalFor(root,pt,c){if(root.b[pt]!==0||pt===root.ko)return false;copyPos(root,SCR);return play(SCR,pt,c)>=0}
+let SCR=null,AMAF=null;
+function startSearch(color,iters,ms,done,ownOnly){
+  const root=G.pos,cands=[];
+  if(!ownOnly)for(let i=0;i<root.ne;i++){const pt=root.em[i];if(isEye(root.b,pt,color))continue;if(legalFor(root,pt,color))cands.push(pt)}
+  const nC=cands.length;
+  job={color,cands,nC,n:new Float64Array(nC),w:new Float64Array(nC),an:new Float64Array(nC),aw:new Float64Array(nC),
+    own:new Float64Array(SZ),T:0,W:0,iters,ms,t0:performance.now(),done,ownOnly,last:G.last};
+  if(!ownOnly&&nC===0){const j=job;job=null;done(j);return}
+  setTimeout(runJob,0);
+}
+function cancelJob(){job=null}
+function runJob(){
+  const j=job;if(!j)return;
+  if(paused){setTimeout(runJob,60);return}
+  const t=performance.now();
+  while(performance.now()-t<14){
+    if(j.T>=j.iters||(performance.now()-j.t0>j.ms&&j.T>=Math.min(j.iters,60))){job=null;j.done(j);return}
+    iterate(j);
+  }
+  setTimeout(runJob,0);
+}
+function iterate(j){
+  const root=G.pos,c=j.color;
+  copyPos(root,SCR);
+  if(j.ownOnly){playout(SCR,G.toMove,j.last,null);const s=scoreB(SCR.b,j.own);j.T++;j.W+=s-G.komi>0?1:0;return}
+  let bi=0,bv=-1;const lt=Math.log(j.T+1);
+  for(let i=0;i<j.nC;i++){let v;
+    if(j.n[i]===0&&j.an[i]===0)v=2+Math.random();
+    else{const aq=j.an[i]?j.aw[i]/j.an[i]:0.5,q=j.n[i]?j.w[i]/j.n[i]:aq,beta=Math.sqrt(400/(3*j.n[i]+400));
+      v=(1-beta)*q+beta*aq+0.35*Math.sqrt(lt/(j.n[i]+1))}
+    if(v>bv){bv=v;bi=i}}
+  const mv=j.cands[bi];
+  AMAF.fill(0);AMAF[mv]=c;
+  play(SCR,mv,c);
+  playout(SCR,3-c,mv,AMAF);
+  const s=scoreB(SCR.b,j.own)-G.komi,win=(s>0)===(c===1)?1:0;
+  j.T++;j.W+=win;j.n[bi]++;j.w[bi]+=win;
+  for(let i=0;i<j.nC;i++)if(AMAF[j.cands[i]]===c){j.an[i]++;j.aw[i]+=win}
+}
+// search settings per level: playouts and time (ms)
+function cpuBudget(lvl){
+  const big=N*N/81;
+  if(lvl===0)return [Math.round(220*Math.max(1,big*.6)),500];
+  if(lvl===1)return [3500,Math.round(900*Math.max(1,big*.7))];
+  return [40000,Math.round(2200*Math.max(1,big*.6))];
+}
+function pickMove(j,lvl){
+  if(j.nC===0)return -1;
+  const idx=[...Array(j.nC).keys()].sort((a,b)=>j.n[b]-j.n[a]||(j.w[b]/(j.n[b]||1))-(j.w[a]/(j.n[a]||1)));
+  if(lvl===0){ // easy: a few good moves to pick from, sometimes a plain one
+    const top=idx.slice(0,6).filter(i=>j.n[i]>0);
+    if(Math.random()<0.25){const near=j.cands.filter(pt=>{for(let k=0;k<4;k++){const v=G.pos.b[pt+D4[k]];if(v===1||v===2)return true}return false});if(near.length)return near[rnd(near.length)]}
+    return j.cands[top.length?top[rnd(top.length)]:idx[0]];
+  }
+  return j.cands[idx[0]];
+}
+
+/* ---------- game state ---------- */
+// state: 'menu' | 'play' | 'mark' | 'end'
+let state='menu',paused=false;
+let cfg={mode:1,size:9,lvl:0,col:1};
+try{const s=JSON.parse(LS.get('ngo.cfg','null'));if(s){cfg.mode=s.mode===2?2:1;cfg.lvl=[0,1,2].includes(s.lvl)?s.lvl:0;cfg.col=s.col===2?2:1;if(SIZES.includes(s.size))cfg.size=s.size}}catch(e){}
+let G=null;     // {pos,toMove,komi,caps,last,passes,hist,moves,mode,lvl,human,placed,dead}
+let clock=0,parts=[],fx=[],toast={t:0,s:''},hintPt=-1,hintT=0,ghost=-1,ghostTouch=false,thinkingFor=0,result=null;
+let BS=0,BX=0,BY=0,CELL=20,OFF=14,land=false,botH=0;
+const isCpu=c=>G&&G.mode===1&&c!==G.human;
+function say(s,t){toast.s=s;toast.t=t||1.8}
+const ptXY=pt=>{const x=pt%W-1,y=(pt/W|0)-1;return{x:BX+OFF+x*CELL,y:BY+OFF+y*CELL}};
+
+function newGame(c,moves){
+  cancelJob();
+  setSize(c.size);SCR=newPos();AMAF=new Int8Array(SZ);
+  G={pos:newPos(),toMove:1,komi:KOMI(c.size),caps:[0,0,0],last:-1,passes:0,hist:[],moves:[],mode:c.mode,lvl:c.lvl,human:c.mode===1?c.col:0,placed:new Float64Array(SZ),dead:null,cfg:{...c}};
+  parts=[];fx=[];hintPt=-1;ghost=-1;result=null;
+  if(moves)for(const m of moves){const pt=m<0?-1:m;if(pt<0)doPass(true);else doMove(pt,true)}
+  G.placed.fill(-9);
+  state='play';paused=false;showScreen(null);sheet(null);layout();save();
+  if(moves&&G.passes>=2){endGame();return}
+  nextTurn();
+}
+function snapshot(){return{b:G.pos.b.slice(),ko:G.pos.ko,toMove:G.toMove,caps:G.caps.slice(),last:G.last,passes:G.passes,ml:G.moves.length}}
+function restore(s){G.pos.b.set(s.b);G.pos.ko=s.ko;rebuildE(G.pos);G.toMove=s.toMove;G.caps=s.caps;G.last=s.last;G.passes=s.passes;G.moves.length=s.ml}
+function save(){if(G)LS.set('ngo.save',JSON.stringify({c:G.cfg,m:G.moves,fs:FS}));updateCont()}
+function updateCont(){let ok=false;try{const s=JSON.parse(LS.get('ngo.save','null'));ok=!!(s&&s.fs===FS&&SIZES.includes(s.c.size))}catch(e){}$('contBtn').style.display=ok?'':'none'}
+
+// put a stone; quiet = replaying a saved game
+function doMove(pt,quiet){
+  const c=G.toMove,cap=[];
+  const before=snapshot();
+  const n=play(G.pos,pt,c,cap);
+  if(n<0)return n;
+  G.hist.push(before);G.moves.push(pt);
+  G.caps[c]+=n;G.last=pt;G.passes=0;G.toMove=3-c;G.placed[pt]=clock;
+  if(!quiet){
+    SFX.stone(c);
+    if(n){setTimeout(()=>SFX.capture(n),70);cap.forEach(q=>{const p=ptXY(q);fx.push({x:p.x,y:p.y,c:3-c,t:0});burst(p.x,p.y,c===1?'#ff3ec8':'#00e5ff',8)});
+      say((c===1?'BLACK':'WHITE')+' CAPTURES '+n+(n>1?' STONES!':' STONE!'),1.6)}
+    else{ // tell when a move puts the other side in atari
+      for(let k=0;k<4;k++){const r=pt+D4[k];if(G.pos.b[r]===3-c&&libs2(G.pos,r)===1){say('ATARI!',1.2);SFX.atari();break}}}
+    hintPt=-1;ghost=-1;save();
+  }
+  return n;
+}
+function doPass(quiet){
+  G.hist.push(snapshot());G.moves.push(-1);
+  G.passes++;G.last=-1;G.pos.ko=-1;
+  const c=G.toMove;G.toMove=3-c;
+  if(!quiet){SFX.pass();say(name(c)+' PASSED',1.6);hintPt=-1;ghost=-1;save()}
+}
+function name(c){if(G.mode===1)return c===G.human?'YOU':'CPU';return c===1?'BLACK':'WHITE'}
+function nextTurn(){
+  if(state!=='play')return;
+  updateButtons();
+  if(G.passes>=2){endGame();return}
+  if(isCpu(G.toMove)){
+    thinkingFor=G.toMove;const c=G.toMove,mc=G.moves.length;
+    setTimeout(()=>{
+      if(!G||state!=='play'||G.toMove!==c||G.moves.length!==mc)return;
+      const [it,ms]=cpuBudget(G.lvl);
+      startSearch(c,it,ms,j=>{
+        thinkingFor=0;
+        if(!G||state!=='play'||G.toMove!==c||G.moves.length!==mc)return;
+        cpuPlay(j);
+      });
+    },280);
+  }
+}
+function cpuPlay(j){
+  const c=j.color,sg=c===1?1:-1;
+  let mv=pickMove(j,G.lvl);
+  if(mv>=0&&j.T>0){
+    const own=j.own[mv]/j.T*sg;
+    // the best move is inside settled ground -> nothing left to fight for
+    if(Math.abs(own)>0.9&&(G.passes>0||G.moves.length>N*N*0.4))mv=-1;
+    // the player passed and the computer is ahead -> finish the game
+    if(mv>=0&&G.passes>0&&estLead(j,c)>0)mv=-1;
+  }
+  if(mv<0)doPass();else if(doMove(mv)<0)doPass();
+  nextTurn();
+}
+function estLead(j,c){let s=0;for(let y=1;y<=N;y++)for(let x=1;x<=N;x++){const o=j.own[y*W+x]/j.T;s+=o>0.3?1:o<-0.3?-1:0}s-=G.komi;return c===1?s:-s}
+function humanMove(pt){
+  if(state!=='play'||paused||isCpu(G.toMove)||job)return;
+  const r=doMove(pt);
+  if(r===-1){if(G.pos.b[pt]===0){say('KO! PLAY SOMEWHERE ELSE FIRST',2);SFX.bad()}return}
+  if(r===-2){say('NO FREE POINTS THERE!',1.6);SFX.bad();return}
+  nextTurn();
+}
+function humanPass(){
+  if(state!=='play'||paused||isCpu(G.toMove)||job)return;
+  doPass();nextTurn();
+}
+function undo(){
+  if(state!=='play'||!G.hist.length)return;
+  if(G.mode===1&&!G.hist.some(h=>h.toMove===G.human))return;
+  cancelJob();thinkingFor=0;
+  do{restore(G.hist.pop())}while(G.mode===1&&G.toMove!==G.human&&G.hist.length);
+  SFX.undo();hintPt=-1;ghost=-1;save();updateButtons();
+  if(isCpu(G.toMove))nextTurn();
+}
+function hint(){
+  if(state!=='play'||paused||isCpu(G.toMove)||job)return;
+  const c=G.toMove;thinkingFor=-c;updateButtons();
+  startSearch(c,2500,Math.round(700*Math.max(1,N*N/81*.6)),j=>{
+    thinkingFor=0;updateButtons();
+    if(state!=='play'||G.toMove!==c)return;
+    const mv=pickMove(j,1);
+    if(mv<0){say('PASSING IS FINE NOW',2);return}
+    hintPt=mv;hintT=3.5;SFX.hint();
+  });
+}
+
+/* ---------- end of game: guess captured (dead) groups, let players fix them, count area ---------- */
+function endGame(){
+  cancelJob();state='mark';updateButtons();thinkingFor=0;
+  $('mkTitle').textContent='COUNTING...';$('mkText').textContent='The computer is looking at the board.';
+  $('playOnBtn').disabled=$('countBtn').disabled=true;sheet('shMark');layout();
+  startSearch(G.toMove,N<=9?700:N<=13?450:300,1600,j=>{
+    G.dead=new Uint8Array(SZ);
+    const seen=new Uint8Array(SZ);
+    for(let p=0;p<SZ;p++){const v=G.pos.b[p];if((v===1||v===2)&&!seen[p]){
+      const grp=groupOf(p);let s=0;grp.forEach(q=>{seen[q]=1;s+=j.own[q]/j.T});s/=grp.length;
+      if(v===1?s<-0.25:s>0.25)grp.forEach(q=>G.dead[q]=1)}}
+    $('mkTitle').textContent='BOTH PASSED';$('mkText').textContent='Faded stones count as captured. Tap a group to change it.';
+    $('playOnBtn').disabled=$('countBtn').disabled=false;
+    if(G.mode===1&&isCpu(1)&&isCpu(2))count();
+  },true);
+}
+function groupOf(p){const b=G.pos.b,c=b[p],out=[p],seen=new Set([p]);for(let i=0;i<out.length;i++)for(const d of D4){const r=out[i]+d;if(b[r]===c&&!seen.has(r)){seen.add(r);out.push(r)}}return out}
+function toggleDead(pt){
+  if(state!=='mark'||!G.dead)return;
+  const v=G.pos.b[pt];if(v!==1&&v!==2)return;
+  const on=G.dead[pt]?0:1;groupOf(pt).forEach(q=>G.dead[q]=on);SFX.click();
+}
+// territory map: 1 black, 2 white, 0 neutral (dead stones count as empty)
+function territory(){
+  const b=G.pos.b,dead=G.dead,t=new Uint8Array(SZ),seen=new Uint8Array(SZ);
+  const empty=p=>b[p]===0||((b[p]===1||b[p]===2)&&dead&&dead[p]);
+  for(let p=0;p<SZ;p++){if(seen[p]||!empty(p))continue;
+    const reg=[p];seen[p]=1;let bl=0,wh=0;
+    for(let i=0;i<reg.length;i++)for(const d of D4){const r=reg[i]+d;if(seen[r])continue;const v=b[r];
+      if(v===3)continue;if(empty(r)){seen[r]=1;reg.push(r)}else if(v===1)bl=1;else wh=1}
+    const o=bl&&!wh?1:wh&&!bl?2:0;reg.forEach(q=>t[q]=o)}
+  return t;
+}
+function count(){
+  const t=territory(),b=G.pos.b;let sb=0,sw=0,tb=0,tw=0;
+  for(let p=0;p<SZ;p++){const v=b[p];if(v===3)continue;
+    const alive=(v===1||v===2)&&!(G.dead&&G.dead[p]);
+    if(alive){if(v===1)sb++;else sw++}else if(t[p]===1)tb++;else if(t[p]===2)tw++}
+  const B=sb+tb,Wt=sw+tw+G.komi,win=B>Wt?1:2;
+  result={t,B,W:Wt,sb,tb,sw,tw,win};
+  state='end';updateButtons();LS.del('ngo.save');updateCont();
+  let title=(win===1?'BLACK':'WHITE')+' WINS!',good=true;
+  if(G.mode===1){good=win===G.human;title=good?'YOU WIN!':'CPU WINS!';
+    if(good){const k='ngo.wins.'+G.lvl;LS.set(k,(+LS.get(k,0)||0)+1)}}
+  $('enTitle').textContent=title;
+  const d=x=>Number.isInteger(x)?x:x.toFixed(1);
+  $('enStat').innerHTML=`BLACK <b>${d(B)}</b> &nbsp; WHITE <b>${d(Wt)}</b><div class="small">area = stones + fenced points &middot; white gets +${G.komi} for going second</div>`;
+  sheet('shEnd');layout();
+  if(good){SFX.win();for(let i=0;i<5;i++)setTimeout(()=>burst(BX+Math.random()*BS,BY+Math.random()*BS,['#39ff14','#ffe600','#00e5ff','#ff3ec8'][i%4],22),i*180)}else SFX.lose();
+}
+
+/* ---------- drawing ---------- */
+function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=40+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:0.5+Math.random()*0.5,t:0,c:col})}}
+let sprites=null,bgCache=null;
+function makeStone(c,r){
+  const s=Math.ceil(r*2+r*1.2),k=document.createElement('canvas');k.width=k.height=Math.ceil(s*DPR);
+  const g=k.getContext('2d');g.scale(DPR,DPR);const m=s/2;
+  drawStone(g,m,m,r,c);
+  return {k,s};
+}
+function drawStone(g,x,y,r,c,alpha){
+  g.save();if(alpha!=null)g.globalAlpha=alpha;
+  const glow=c===1?'#ff3ec8':'#00e5ff';
+  g.shadowColor=glow;g.shadowBlur=r*0.55;
+  const gr=g.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
+  if(c===1){gr.addColorStop(0,'#5a4a7a');gr.addColorStop(.45,'#1d1530');gr.addColorStop(1,'#07040f')}
+  else{gr.addColorStop(0,'#ffffff');gr.addColorStop(.55,'#dff6ff');gr.addColorStop(1,'#9ccbe0')}
+  g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,6.283);g.fill();
+  g.shadowBlur=0;g.lineWidth=Math.max(1,r*.12);g.strokeStyle=glow;g.beginPath();g.arc(x,y,r*.94,0,6.283);g.stroke();
+  g.restore();
+}
+function hoshi(n){const a=n===5?[2]:n===7?[3]:n===9?[2,4,6]:n===13?[3,6,9]:n===17?[3,8,13]:[3,9,15];
+  if(n<=7)return [[a[0],a[0]]];const out=[];for(const x of a)for(const y of a)out.push([x,y]);return out}
+function buildBg(){
+  bgCache=document.createElement('canvas');bgCache.width=cv.width;bgCache.height=cv.height;
+  const g=bgCache.getContext('2d');g.scale(DPR,DPR);
+  g.fillStyle='#05030f';g.fillRect(0,0,VW,VH);
+  // faint stars
+  g.fillStyle='rgba(180,200,255,.25)';for(let i=0;i<90;i++){const x=(i*97%VW),y=(i*61%VH);g.fillRect((x*7+i*13)%VW,(y*3+i*29)%VH,1.5,1.5)}
+  if(!G||state==='menu')return;
+  // board plate
+  const r=Math.max(6,CELL*.4);
+  g.save();g.shadowColor='#8f7bff';g.shadowBlur=24;g.fillStyle='#0d0826';rr(g,BX,BY,BS,BS,r);g.fill();g.restore();
+  g.lineWidth=2;g.strokeStyle='#8f7bff';rr(g,BX,BY,BS,BS,r);g.stroke();
+  // lines
+  const x0=BX+OFF,y0=BY+OFF,L=CELL*(N-1);
+  g.save();g.shadowColor='#00e5ff';g.shadowBlur=6;g.strokeStyle='rgba(0,229,255,.55)';g.lineWidth=Math.max(1,CELL*.05);
+  g.beginPath();for(let i=0;i<N;i++){g.moveTo(x0,y0+i*CELL);g.lineTo(x0+L,y0+i*CELL);g.moveTo(x0+i*CELL,y0);g.lineTo(x0+i*CELL,y0+L)}g.stroke();
+  g.lineWidth=Math.max(1.5,CELL*.08);g.strokeStyle='#00e5ff';g.strokeRect(x0,y0,L,L);g.restore();
+  g.fillStyle='#ff3ec8';g.shadowColor='#ff3ec8';g.shadowBlur=8;
+  for(const [x,y] of hoshi(N)){g.beginPath();g.arc(x0+x*CELL,y0+y*CELL,Math.max(2,CELL*.1),0,6.283);g.fill()}
+  g.shadowBlur=0;
+}
+function rr(k,x,y,w,h,r){k.beginPath();k.moveTo(x+r,y);k.arcTo(x+w,y,x+w,y+h,r);k.arcTo(x+w,y+h,x,y+h,r);k.arcTo(x,y+h,x,y,r);k.arcTo(x,y,x+w,y,r);k.closePath()}
+function panel(x,y,w,h,c){
+  const u=uiScale(),turn=state==='play'&&G.toMove===c,col=c===1?'#ff3ec8':'#00e5ff';
+  ctx.save();
+  if(turn){ctx.shadowColor=col;ctx.shadowBlur=14+Math.sin(clock*5)*5}
+  ctx.fillStyle=turn?'rgba(255,255,255,.07)':'rgba(255,255,255,.03)';rr(ctx,x,y,w,h,10*u);ctx.fill();
+  ctx.lineWidth=(turn?3:1.5)*u;ctx.strokeStyle=turn?col:'#3a3070';rr(ctx,x,y,w,h,10*u);ctx.stroke();ctx.restore();
+  const sr=Math.min(h*.3,16*u);drawStone(ctx,x+12*u+sr,y+h/2,sr,c);
+  ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#fff';
+  const tx=x+20*u+sr*2,fs=Math.min(18*u,h*.36);
+  ctx.font=`900 ${fs}px ui-monospace,Menlo,Consolas,monospace`;
+  let label=G.mode===1?(c===G.human?'YOU':'CPU'):(c===1?'BLACK':'WHITE');
+  if(thinkingFor===c)label+=' '+'.'.repeat(1+(clock*3|0)%3);
+  ctx.fillText(label,tx,y+h*.32);
+  ctx.font=`700 ${fs*.72}px ui-monospace,Menlo,Consolas,monospace`;ctx.fillStyle='#a8bcd0';
+  ctx.fillText('CAPTURED '+G.caps[c]+(c===2?'  +'+G.komi:''),tx,y+h*.7);
+}
+function render(){
+  if(!bgCache)buildBg();
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bgCache,0,0);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(G&&state!=='menu'){
+    const b=G.pos.b,r=CELL*.47,dead=state!=='play'?G.dead:null,terr=state==='end'?result.t:state==='mark'&&G.dead?territory():null;
+    // territory marks
+    if(terr)for(let p=0;p<SZ;p++){if(!terr[p])continue;const v=b[p];if(v!==0&&!(dead&&dead[p]))continue;
+      const q=ptXY(p),s=CELL*.32;ctx.fillStyle=terr[p]===1?'rgba(255,62,200,.75)':'rgba(0,229,255,.75)';ctx.fillRect(q.x-s/2,q.y-s/2,s,s)}
+    // stones
+    for(let p=0;p<SZ;p++){const v=b[p];if(v!==1&&v!==2)continue;
+      const q=ptXY(p),age=clock-G.placed[p],sc=age<0.18?0.6+age/0.18*0.4:1,sp=sprites[v];
+      ctx.globalAlpha=dead&&dead[p]?0.3:1;
+      ctx.drawImage(sp.k,q.x-sp.s/2*sc,q.y-sp.s/2*sc,sp.s*sc,sp.s*sc);ctx.globalAlpha=1}
+    // groups in atari blink
+    if(state==='play'){const seen=new Uint8Array(SZ);
+      for(let p=0;p<SZ;p++){const v=b[p];if((v!==1&&v!==2)||seen[p])continue;const grp=groupOf(p);grp.forEach(q=>seen[q]=1);
+        if(libs2(G.pos,p)===1&&Math.sin(clock*8)>-.2){ctx.strokeStyle='#ffe600';ctx.lineWidth=Math.max(1.5,CELL*.08);
+          grp.forEach(q=>{const s=ptXY(q);ctx.beginPath();ctx.arc(s.x,s.y,r*1.08,0,6.283);ctx.stroke()})}}}
+    // last move
+    if(G.last>=0&&b[G.last]){const q=ptXY(G.last);ctx.strokeStyle=b[G.last]===1?'#ff3ec8':'#ff3ec8';ctx.lineWidth=Math.max(1.5,CELL*.09);
+      ctx.beginPath();ctx.arc(q.x,q.y,r*.42,0,6.283);ctx.stroke()}
+    // captured stones fading
+    fx.forEach(f=>{drawStone(ctx,f.x,f.y,r*(1+f.t*1.5),f.c,Math.max(0,1-f.t*2.5))});
+    // hint
+    if(hintPt>=0&&hintT>0){const q=ptXY(hintPt);ctx.save();ctx.shadowColor='#ffe600';ctx.shadowBlur=14;ctx.strokeStyle='#ffe600';ctx.lineWidth=Math.max(2,CELL*.1);
+      ctx.beginPath();ctx.arc(q.x,q.y,r*(1+.2*Math.sin(clock*8)),0,6.283);ctx.stroke();ctx.restore()}
+    // ghost stone under the pointer
+    if(ghost>=0&&state==='play'&&!isCpu(G.toMove)&&b[ghost]===0){const q=ptXY(ghost);
+      if(ghostTouch){ctx.strokeStyle='rgba(255,230,0,.5)';ctx.lineWidth=1.5;ctx.beginPath();
+        ctx.moveTo(BX+OFF,q.y);ctx.lineTo(BX+OFF+CELL*(N-1),q.y);ctx.moveTo(q.x,BY+OFF);ctx.lineTo(q.x,BY+OFF+CELL*(N-1));ctx.stroke()}
+      drawStone(ctx,q.x,q.y,r*(ghostTouch?1.15+.08*Math.sin(clock*8):1),G.toMove,ghostTouch?.8:.45)}
+    // panels
+    const u=uiScale();
+    if(land){const sw=BX-16*u,ph=62*u;panel(8*u,VH/2-ph/2,Math.min(sw,240*u),ph,1);panel(VW-8*u-Math.min(sw,240*u),VH/2-ph/2,Math.min(sw,240*u),ph,2)}
+    else{const pw=(VW-24*u)/2,ph=50*u,py=58*u;panel(8*u,py,pw,ph,1);panel(16*u+pw,py,pw,ph,2)}
+    // particles
+    parts.forEach(p=>{ctx.globalAlpha=Math.max(0,1-p.t/p.l);ctx.fillStyle=p.c;ctx.fillRect(p.x-2,p.y-2,4,4)});ctx.globalAlpha=1;
+    // toast
+    if(toast.t>0){ctx.save();ctx.globalAlpha=Math.min(1,toast.t*3);const fs=Math.max(16,Math.min(30*u,BS/14));
+      ctx.font=`900 ${fs}px ui-monospace,Menlo,Consolas,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';
+      const tw=ctx.measureText(toast.s).width+fs*1.4,ty=BY+BS/2;
+      ctx.fillStyle='rgba(5,3,15,.85)';rr(ctx,VW/2-tw/2,ty-fs,tw,fs*2,fs*.5);ctx.fill();ctx.strokeStyle='#ffe600';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='#fff';ctx.shadowColor='#ffe600';ctx.shadowBlur=10;ctx.fillText(toast.s,VW/2,ty);ctx.restore()}
+  }
+}
+function step(dt){
+  clock+=dt;
+  if(toast.t>0)toast.t-=dt;
+  if(hintT>0)hintT-=dt;
+  parts.forEach(p=>{p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.95;p.vy*=0.95});parts=parts.filter(p=>p.t<p.l);
+  fx.forEach(f=>f.t+=dt);fx=fx.filter(f=>f.t<0.4);
+}
+
+/* ---------- layout ---------- */
+function uiScale(){return Math.max(.6,Math.min(1.25,Math.min(VW/620,VH/760)))}
+function layout(){
+  VW=window.innerWidth;VH=window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,2.5);
+  cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
+  const u=uiScale();document.body.style.setProperty('--u',u.toFixed(3));
+  const inGame=state!=='menu'&&!!G;
+  ['undoBtn','hintBtn','pauseBtn'].forEach(id=>$(id).classList.toggle('on',inGame));
+  $('passBtn').classList.toggle('on',inGame&&state==='play');
+  bgCache=null;
+  if(!inGame)return;
+  const sh=state==='mark'?$('shMark'):state==='end'?$('shEnd'):null;
+  botH=sh?sh.offsetHeight:0;
+  land=VW>=VH*1.25;
+  const pb=$('passBtn');
+  if(land){
+    const side=Math.max(130*u,Math.min(260*u,(VW-VH)/2));
+    BS=Math.max(80,Math.min(VH-16-botH,VW-2*side));BX=(VW-BS)/2;BY=Math.max(8,(VH-botH-BS)/2);
+    pb.style.left='auto';pb.style.right=(8*u)+'px';pb.style.bottom=(14*u)+'px';pb.style.transform='none';
+  }else{
+    const top=116*u,bot=sh?botH+8:72*u;
+    BS=Math.max(80,Math.min(VW-16,VH-top-bot));BX=(VW-BS)/2;BY=top+Math.max(0,(VH-top-bot-BS)/2);
+    pb.style.left='50%';pb.style.right='auto';pb.style.bottom=(12*u)+'px';pb.style.transform='translateX(-50%)';
+  }
+  CELL=BS/(N-1+1.4);OFF=CELL*.7;
+  sprites={1:makeStone(1,CELL*.47),2:makeStone(2,CELL*.47)};
+}
+function updateButtons(){
+  const myTurn=G&&state==='play'&&!isCpu(G.toMove)&&!job;
+  $('passBtn').disabled=!myTurn;$('hintBtn').disabled=!myTurn;
+  $('undoBtn').disabled=!(G&&state==='play'&&G.hist.length&&(G.mode===2||G.hist.some(h=>h.toMove===G.human)));
+  $('passBtn').classList.toggle('on',!!G&&state==='play');
+}
+
+/* ---------- screens & input ---------- */
+function showScreen(id){['scrStart','scrSetup','scrPause'].forEach(s=>$(s).classList.toggle('on',s===id))}
+function sheet(id){['shMark','shEnd'].forEach(s=>$(s).classList.toggle('on',s===id))}
+function toMenu(){cancelJob();state='menu';paused=false;G=null;sheet(null);showScreen('scrStart');updateCont();layout()}
+function opts(el,list,cur,onPick,col){
+  $(el).innerHTML=list.map(o=>`<button class="opt${o.v===cur?' sel':''}" style="--c:${col}" data-v="${o.v}">${o.t}${o.s?'<small>'+o.s+'</small>':''}</button>`).join('');
+  $(el).onclick=e=>{const b=e.target.closest('.opt');if(!b)return;SFX.click();onPick(+b.dataset.v);drawSetup()};
+}
+function drawSetup(){
+  opts('optMode',[{v:1,t:'1 PLAYER',s:'vs computer'},{v:2,t:'2 PLAYERS',s:'one device'}],cfg.mode,v=>cfg.mode=v,'#00e5ff');
+  opts('optSize',SIZES.map(n=>({v:n,t:n+'x'+n,s:SIZE_NAME[n]})),cfg.size,v=>cfg.size=v,'#ffe600');
+  const one=cfg.mode===1;
+  ['lblLvl','optLvl','lblCol','optCol'].forEach(id=>$(id).style.display=one?'':'none');
+  opts('optLvl',LVLS.map((t,i)=>{const w=+LS.get('ngo.wins.'+i,0)||0;return{v:i,t,s:w?'wins '+w:''}}),cfg.lvl,v=>cfg.lvl=v,'#ff3ec8');
+  opts('optCol',[{v:1,t:'BLACK',s:'goes first'},{v:2,t:'WHITE',s:'goes second'}],cfg.col,v=>cfg.col=v,'#39ff14');
+}
+function setPaused(on){if(on&&state==='menu')return;paused=on;showScreen(on?'scrPause':null)}
+$('playBtn').onclick=()=>{ac();SFX.click();drawSetup();showScreen('scrSetup')};
+$('contBtn').onclick=()=>{ac();try{const s=JSON.parse(LS.get('ngo.save','null'));SFX.start();newGame(s.c,s.m)}catch(e){LS.del('ngo.save');updateCont()}};
+$('setBack').onclick=()=>{SFX.click();showScreen('scrStart')};
+$('startBtn').onclick=()=>{ac();LS.set('ngo.cfg',JSON.stringify(cfg));SFX.start();newGame({...cfg})};
+$('resumeBtn').onclick=()=>setPaused(false);
+$('pRestartBtn').onclick=()=>{const c=G.cfg;SFX.start();newGame(c)};
+$('pMenuBtn').onclick=()=>toMenu();
+$('againBtn').onclick=()=>{const c=G.cfg;SFX.start();newGame(c)};
+$('eMenuBtn').onclick=()=>toMenu();
+$('playOnBtn').onclick=()=>{SFX.click();G.passes=0;G.dead=null;state='play';sheet(null);layout();save();nextTurn()};
+$('countBtn').onclick=()=>count();
+$('pauseBtn').onclick=()=>{if(state!=='menu')setPaused(!paused)};
+$('undoBtn').onclick=()=>{ac();undo()};
+$('hintBtn').onclick=()=>{ac();hint()};
+$('passBtn').onclick=()=>{ac();humanPass()};
+$('sndBtn').onclick=()=>{ac();setSound(!soundOn)};
+addEventListener('keydown',e=>{
+  if(e.code==='KeyP'||e.code==='Escape'){if(state!=='menu')setPaused(!paused);return}
+  if(e.code==='KeyM'){ac();setSound(!soundOn);return}
+  if(paused){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();setPaused(false)}return}
+  if(state==='play'){
+    if(e.code==='KeyZ'||e.code==='KeyU'||e.code==='Backspace'){e.preventDefault();ac();undo();return}
+    if(e.code==='KeyH'){ac();hint();return}
+  }
+});
+function ptAt(px,py){
+  const x=Math.round((px-BX-OFF)/CELL),y=Math.round((py-BY-OFF)/CELL);
+  if(x<0||y<0||x>=N||y>=N)return -1;
+  const q={x:BX+OFF+x*CELL,y:BY+OFF+y*CELL};if(Math.hypot(q.x-px,q.y-py)>CELL*.72)return -1;
+  return (y+1)*W+x+1;
+}
+// mouse: hover shows the stone, click places it. Touch on a small board: first tap aims, second tap places.
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&G&&state==='play'){ghost=ptAt(e.clientX,e.clientY);ghostTouch=false}});
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!ghostTouch)ghost=-1});
+cv.addEventListener('pointerdown',e=>{
+  ac();if(!G||paused)return;
+  const pt=ptAt(e.clientX,e.clientY);
+  if(state==='mark'){if(pt>=0)toggleDead(pt);return}
+  if(state!=='play'||isCpu(G.toMove)||job)return;
+  if(pt<0){ghost=-1;return}
+  if(G.pos.b[pt]!==0)return;
+  const fine=e.pointerType==='mouse'||CELL>=34;
+  if(fine||(ghostTouch&&ghost===pt)){ghost=-1;ghostTouch=false;humanMove(pt)}
+  else{ghost=pt;ghostTouch=true;SFX.click()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&state==='play')setPaused(true)});
+addEventListener('resize',()=>{layout()});
+
+/* ---------- start-screen pictures ---------- */
+function miniBoard(k,n,stones,mark){
+  const c=78/(n+0.4),o=c*.7;k.fillStyle='#0d0826';rr(k,1,1,76,76,8);k.fill();k.strokeStyle='#8f7bff';k.lineWidth=1.5;k.stroke();
+  k.strokeStyle='rgba(0,229,255,.6)';k.lineWidth=1;k.beginPath();for(let i=0;i<n;i++){k.moveTo(o,o+i*c);k.lineTo(o+(n-1)*c,o+i*c);k.moveTo(o+i*c,o);k.lineTo(o+i*c,o+(n-1)*c)}k.stroke();
+  if(mark)mark(k,c,o);
+  stones.forEach(([x,y,col,a])=>drawStone(k,o+x*c,o+y*c,c*.46,col,a));
+}
+const DEMO=[
+  {c:'#00e5ff',n:'PLACE',t:'on a crossing',d:k=>miniBoard(k,5,[[1,1,1],[3,2,2],[2,3,1,.4+.4*Math.abs(Math.sin(clock*3))]])},
+  {c:'#ff3ec8',n:'CAPTURE',t:'no free points',d:k=>{const f=(clock%2.4)/2.4;miniBoard(k,5,[[2,1,1],[1,2,1],[3,2,1],[2,3,1,f<.4?f/.4:1],[2,2,2,f<.5?1:Math.max(0,1-(f-.5)*4)]])}},
+  {c:'#39ff14',n:'AREA',t:'fence it in',d:k=>miniBoard(k,5,[[2,0,1],[2,1,1],[1,2,1],[0,2,1],[3,1,2],[3,2,2],[2,3,2],[2,4,2]],(k,c,o)=>{
+    [[0,0],[1,0],[0,1],[1,1]].forEach(([x,y])=>{k.fillStyle='rgba(255,62,200,.8)';k.fillRect(o+x*c-c*.16,o+y*c-c*.16,c*.32,c*.32)});
+    [[4,0],[4,1],[4,2],[4,3],[4,4],[3,3],[3,4],[3,0]].forEach(([x,y])=>{k.fillStyle='rgba(0,229,255,.8)';k.fillRect(o+x*c-c*.16,o+y*c-c*.16,c*.32,c*.32)})})}
+];
+$('demo').innerHTML=DEMO.map((b,i)=>`<div style="--c:${b.c}"><canvas id="dm${i}" width="156" height="156"></canvas><span><b>${b.n}</b><br>${b.t}</span></div>`).join('');
+function drawDemo(){DEMO.forEach((b,i)=>{const k=$('dm'+i).getContext('2d');k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,156,156);k.setTransform(2,0,0,2,0,0);b.d(k)})}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(!paused)step(dt);
+  render();
+  if(state==='menu'&&$('scrStart').classList.contains('on'))drawDemo();
+  requestAnimationFrame(frame);
+}
+drawSndIco();updateCont();layout();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

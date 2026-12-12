@@ -28,6 +28,7 @@ Ready-made installers are built automatically on GitHub:
 | **SNAKE** | A snake that can't lose: eat food, grow, count along with the voice, compete with friendly rivals. |
 | **BATTLE GROUND** | Top-down tank battles in an endless maze with bosses, bonuses, upgrades and a free-play mode. |
 | **STAR RANGER** | A vertical space shooter with weapons, bosses, levels and a free-flight mode. |
+| **NEON GO** | The board game Go: play against the computer (easy, normal, hard) or with two players on one device. |
 
 ## Settings
 
@@ -36,7 +37,7 @@ The gear button in the menu opens the platform settings. **Field size** (Classic
 ## Files
 
 - `web/index.html` – the launcher (menu, Home bar, settings)
-- `web/games/*.html` – the 16 games (SNAKE, BATTLE GROUND, STAR RANGER and the NEON games), each a single self-contained HTML file
+- `web/games/*.html` – the games (SNAKE, BATTLE GROUND, STAR RANGER and the NEON games), each a single self-contained HTML file
 - `web/fonts/` – the bundled Nunito font (SIL Open Font License)
 - `src-tauri/` – the [Tauri](https://tauri.app) app shell that packages `web/` for Windows, macOS, Linux and Android
 - `.github/workflows/build.yml` – automatic builds of all installers
