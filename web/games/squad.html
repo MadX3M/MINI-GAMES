@@ -478,10 +478,10 @@ function squadHalf(){return (Math.min(sq.n,5)-1)/2*0.6+0.32}
 
 /* ---------- endless enemy stream ---------- */
 function prog(){return Math.min(1,tPlay/LDUR)}
-function streamRate(){return mode==='free'?Math.min(12,1.8+tPlay/25):1.5*(1+(1+0.15*level)*prog())}
-function hpScale(){return mode==='free'?1+tPlay/70+Math.pow(tPlay/150,2):(1+0.03*(level-1))*(1+(0.4+0.08*level)*prog())}
+function streamRate(){return mode==='free'?Math.min(24,3.6+tPlay/12):4*(1+(0.6+0.08*level)*prog())}
+function hpScale(){return mode==='free'?1+tPlay/70+Math.pow(tPlay/150,2):(1+0.015*(level-1))*(1+(0.4+0.05*level)*prog())}
 function streamType(){
-  const r=Math.random(),late=mode==='free'?tPlay>40:(level>=3&&prog()>Math.max(0.1,0.5-0.04*level));
+  const r=Math.random(),late=mode==='free'?tPlay>40:(level>=3&&prog()>Math.max(0.3,0.55-0.02*level));
   if((level>=2||tPlay>20)&&r<0.2)return 'runner';
   if(late&&r<0.32)return 'brute';
   return 'grunt';
@@ -516,7 +516,7 @@ function startSuper(){
 /* ---------- side stacks: left = cages with new squad members, right = power crates. They stand still; shoot the front one ---------- */
 const POWER_ORDER=['gun','turret','cls','rocket'];
 const STACKZ=()=>ZF*0.36,STACKGAP=1.7;
-function itemNeedK(){return mode==='free'?1:1+0.05*(level-1)}
+function itemNeedK(){return mode==='free'?1:1+0.03*(level-1)}
 function buildStacks(){
   unitStack=[];powerStack=[];const K=itemNeedK();
   for(let k=0;k<MAXUNITS-1;k++){const need=Math.round((5+4*k)*K);unitStack.push({kind:'unit',x:-LW,z:STACKZ()+k*STACKGAP,need,max:need,fl:0,said:need})}
