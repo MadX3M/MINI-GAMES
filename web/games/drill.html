@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>DRILL</title>
-<meta name="claude:search" content="A neon drilling shooter seen from above: a cluster of white drillers at the bottom fires upward by itself and cuts a tunnel through a jagged neon rock wall that keeps sliding down. Rock that reaches the squad crushes a driller. Shoot the +1 gates on the left for new drillers and the reward boxes on the right for faster shots, stronger shots and mega blasts. Levels end with a glowing core to destroy, plus endless free play.">
+<meta name="claude:search" content="A neon drilling shooter seen from above: a cluster of white drillers at the bottom fires upward by itself and cuts a tunnel through a jagged neon rock wall that keeps sliding down. Rock that reaches the squad crushes a driller. Shoot the +1 gates and reward boxes hidden in the rock for faster shots, stronger shots and mega blasts. Levels end with a glowing core to destroy, plus endless free play.">
 <style>
 <style>
 :root{color-scheme:dark}
@@ -63,9 +63,9 @@ h2{margin:0;font-size:calc(var(--u)*46px);color:#fff;text-shadow:0 0 calc(var(--
   <h1><span>DRILL</span></h1>
   <div class="help">Move your squad left and right. They drill by themselves!</div>
   <div class="lanes">
-    <div style="--c:#ffffff"><b>◀ LEFT</b>Shoot the +1 gates to get new drillers</div>
-    <div style="--c:#1e9bff"><b>MIDDLE</b>Drill through the rock. Rock that reaches your squad hurts the shield!</div>
-    <div style="--c:#ffb000"><b>RIGHT ▶</b>Break the boxes: FIRE = faster, CRYSTAL = stronger, SKULL = mega blast</div>
+    <div style="--c:#ffffff"><b>+1 GATES</b>Shoot the +1 gates in the rock to get new drillers</div>
+    <div style="--c:#1e9bff"><b>ROCK</b>Drill through the rock. Rock that reaches your squad hurts the shield!</div>
+    <div style="--c:#ffb000"><b>BOXES</b>Break the boxes in the rock: FIRE = faster, CRYSTAL = stronger, SKULL = mega blast</div>
   </div>
   <div class="help"><b>Touch:</b> hold &amp; move anywhere &nbsp; <b>Keys:</b> ← → or A D &nbsp; <b>Pause:</b> P&nbsp;/&nbsp;Esc</div>
   <div class="row">
@@ -107,7 +107,7 @@ h2{margin:0;font-size:calc(var(--u)*46px);color:#fff;text-shadow:0 0 calc(var(--
 'use strict';
 const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 /* ---------- world: top-down. x = 0..FW (cells), y = rows going up. The rock slides down toward the drill line at y = camY ---------- */
-const CRUSH=4,FW=12*FS,GATEW=2,BOXW=3,NLEVELS=12,MAXUNITS=19,PI=Math.PI,UR=0.42;
+const G=4,SUB=G*G,CRUSH=4/SUB,FW=12*FS,NC=FW*G,GATEW=2,BOXW=3,NLEVELS=12,MAXUNITS=19,PI=Math.PI,UR=0.42;
 const RATE=[3,3.8,4.6,5.5,6.5,7.6],DMG=[1,1.5,2,2.7,3.5,4.5];
 const BOXES={
   fire:{val:50,hp:6,c:'#ff8a00',lbl:'FASTER SHOTS'},
@@ -198,7 +198,7 @@ const HEX=(()=>{const S=0.92,P=[];
 let state='menu',paused=false,mode='level',level=1,clock=0,score=0,shake=0,shield=100,hurtFl=0;
 let sq=null,bullets=[],parts=[],pops=[],rings=[];
 let rows=new Map(),minRow=0,maxRow=-1,camY=0,R0=9*FS,goal=60,core=null,objs=[];
-let contour=[],nextGate=0,speed0=1,gateN=0,boxN=0,wiped=false,bannerT=0,bannerTxt='',bannerCol='#fff',subTxt='',endT=0,tPlay=0;
+let contour=[],nextBox=0,nextGate=0,speed0=1,gateN=0,boxN=0,wiped=false,bannerT=0,bannerTxt='',bannerCol='#fff',subTxt='',endT=0,tPlay=0;
 let keyDir=0,ptrX=null,touchUI=false,demo=false;
 
 const START_N=3;
@@ -218,9 +218,9 @@ function hpAt(r){
 function startGame(m,l){
   mode=m;level=l||1;demo=(m==='demo');score=0;clock=0;shake=0;tPlay=0;shield=100;hurtFl=0;
   sq=newSquad();bullets=[];parts=[];pops=[];rings=[];
-  rows=new Map();objs=[];core=null;camY=0;R0=9*FS;minRow=0;maxRow=-1;gateN=0;nextGate=R0+2;speed0=speed();boxN=0;wiped=false;endT=0;
+  rows=new Map();objs=[];core=null;camY=0;R0=9*FS;minRow=0;maxRow=-1;gateN=0;nextGate=(R0+2)*G;nextBox=(R0+6)*G;lumps=[];speed0=speed();boxN=0;wiped=false;endT=0;
   goal=36+4*level;
-  contour=[];let h=rnd(0,3);for(let c=0;c<FW;c++){if(Math.random()<0.45)h=clamp(h+(Math.random()<0.5?-1:1)*Math.ceil(rnd(0,2)),0,4);contour.push(Math.round(h))}
+  contour=[];let h=rnd(0,12);for(let c=0;c<NC;c++){if(Math.random()<0.3)h=clamp(h+(Math.random()<0.5?-1:1)*Math.ceil(rnd(0,3)),0,16);contour.push(Math.round(h))}
   if(demo){mode='free';return}
   state='play';paused=false;showScreen(null);
   banner(mode==='free'?'FREE PLAY':'LEVEL '+level,'#1e9bff','Get ready!');
@@ -228,7 +228,8 @@ function startGame(m,l){
 }
 function banner(t,c,sub){bannerTxt=t;bannerCol=c||'#fff';subTxt=sub||'';bannerT=2.2}
 
-/* ---------- rock generation: one row at a time, as the drill goes deeper ---------- */
+/* ---------- rock generation: small cells (G per world unit), one row at a time, as the drill goes deeper ---------- */
+/* ALEX 2026-12-14: rock squares 16x smaller (4x per side); gates and boxes sit in random places of the rock */
 function mkObj(type,c0,c1,r0,r1,hp,val){
   const o={type,c0,c1,r0,r1,hp,max:hp,val,fl:0,dead:false};objs.push(o);
   for(let r=r0;r<=r1;r++){const row=getRow(r);for(let c=c0;c<=c1;c++){row.hp[c]=0;row.obj[c]=o}}
@@ -236,28 +237,54 @@ function mkObj(type,c0,c1,r0,r1,hp,val){
 }
 function getRow(r){
   let row=rows.get(r);if(row)return row;
-  row={hp:new Float32Array(FW),max:new Float32Array(FW),hard:new Uint8Array(FW),obj:new Array(FW).fill(null)};
+  row={hp:new Float32Array(NC),max:new Float32Array(NC),hard:new Uint8Array(NC),obj:new Array(NC).fill(null)};
   rows.set(r,row);
-  const base=hpAt(r);
-  for(let c=0;c<FW;c++){
-    if(r<R0+contour[c])continue;
-    const hard=r>R0+6&&Math.random()<0.07;
+  const y=r/G,base=hpAt(y);
+  for(let c=0;c<NC;c++){
+    if(r<R0*G+contour[c])continue;
+    const hard=y>R0+6&&hardMap(c,r);
     const hp=Math.max(1,Math.round(base*rnd(0.8,1.2)*(hard?3:1)));
     row.hp[c]=hp;row.max[c]=hp;row.hard[c]=hard?1:0;
   }
   return row;
 }
+/* hard rock comes in small lumps, not single specks */
+let lumps=[];
+function hardMap(c,r){for(const l of lumps)if(Math.abs(c-l.c)<=l.w&&r>=l.r0&&r<=l.r1)return true;return false}
+function freeRect(c0,c1,r0,r1){
+  for(let r=r0;r<=r1;r++){const row=rows.get(r);if(!row)continue;for(let c=c0;c<=c1;c++)if(row.obj[c])return false}
+  return true;
+}
+function placeObj(type,wU,hU,r,hp,val){
+  const w=wU*G,h=hU*G;
+  for(let t=0;t<12;t++){const c0=Math.floor(rnd(0,NC-w+1));if(freeRect(c0,c0+w-1,r,r+h-1))return mkObj(type,c0,c0+w-1,r,r+h-1,hp,val)}
+  return null;
+}
 function genUpTo(top){
-  while(maxRow<top){
-    const r=++maxRow;getRow(r);
-    const d=r-R0;
+  const topR=top*G;
+  while(maxRow<topR){
+    const r=++maxRow;
+    if(r%G===0&&Math.random()<0.5){const w=Math.floor(rnd(1,4));lumps.push({c:Math.floor(rnd(0,NC)),w,r0:r+Math.floor(rnd(0,G)),r1:r+Math.floor(rnd(2,7))})}
+    lumps=lumps.filter(l=>l.r1>=r);
+    getRow(r);
+    const y=r/G,d=y-R0;
     const nearCore=mode!=='free'&&d>goal-6;
-    if(d>=2&&r>=nextGate&&!nearCore){nextGate=r+Math.max(5,Math.round(5*speed()/speed0));gateN++;mkObj('gate',0,GATEW-1,r,r,Math.max(2,Math.round(hpAt(r)*1.6)),1)}
-    if(d>=6&&(d-6)%7===0&&!nearCore){const k=BOXCYCLE[boxN++%BOXCYCLE.length];mkObj(k,FW-BOXW,FW-1,r,r,Math.max(3,Math.round(BOXES[k].hp*hpAt(r)/1.6)),BOXES[k].val)}
-    if(mode==='level'&&!demo&&d===goal){const c0=Math.floor(FW/2)-2;core=mkObj('core',c0,c0+3,r,r+2,Math.round(60+18*level),2000)}
+    if(d>=2&&r>=nextGate&&!nearCore){nextGate=r+G*Math.max(5,Math.round(5*speed()/speed0));gateN++;placeObj('gate',GATEW,1,r,Math.max(2,Math.round(hpAt(y)*1.6))*SUB,1)}
+    if(d>=6&&r>=nextBox&&!nearCore){nextBox=r+7*G;const k=BOXCYCLE[boxN++%BOXCYCLE.length];placeObj(k,BOXW,1,r,Math.max(3,Math.round(BOXES[k].hp*hpAt(y)/1.6))*SUB,BOXES[k].val)}
+    if(mode==='level'&&!demo&&r===(R0+goal)*G){const c0=Math.floor(NC/2)-2*G;core=mkObj('core',c0,c0+4*G-1,r,r+3*G-1,Math.round(60+18*level)*SUB,2000)}
   }
 }
-function solidAt(c,r){const row=rows.get(r);if(!row||c<0||c>=FW)return false;return row.hp[c]>0||!!row.obj[c]}
+function solidAt(c,r){const row=rows.get(r);if(!row||c<0||c>=NC)return false;return row.hp[c]>0||!!row.obj[c]}
+/* open space above the drill line per small column, in world units (rock and the core count, gates and boxes do not) */
+let gaps=new Float32Array(1);
+function computeGaps(maxU){
+  if(gaps.length!==NC)gaps=new Float32Array(NC);
+  const rTop=Math.ceil((camY+maxU)*G);
+  for(let c=0;c<NC;c++){let r=minRow;
+    for(;r<rTop;r++){const row=rows.get(r);if(row&&(row.hp[c]>0||(row.obj[c]&&row.obj[c].type==='core')))break}
+    gaps[c]=r/G-camY}
+  return gaps;
+}
 
 /* ---------- squad ---------- */
 function frontY(){let m=-1e9;for(let i=0;i<sq.n;i++)m=Math.max(m,HEX[i].y);return m}
@@ -270,22 +297,24 @@ function pop(text,x,y,col){pops.push({text,x,y,t:1.4,col})}
 function ring(x,y,col,R){rings.push({x,y,col,R:R||1,t:0})}
 
 /* ---------- hits ---------- */
+/* returns the damage left in the bullet: small cells break and the rest flies on */
 function hitCell(c,r,d){
-  const row=rows.get(r);if(!row)return false;
+  const row=rows.get(r);if(!row||c<0||c>=NC)return d;
   const o=row.obj[c];
-  if(o){if(!o.dead)hitObj(o,d);return true}
-  if(row.hp[c]<=0)return false;
-  row.hp[c]-=d;
-  if(row.hp[c]<=0){row.hp[c]=0;if(!demo)score+=1;burst(c+0.5,r+0.5,row.hard[c]?'#b080ff':'#4aa8ff',4,2.5);SFX.pop()}
-  else if(Math.random()<0.3)SFX.tick();
-  return true;
+  if(o){if(!o.dead)hitObj(o,d);return 0}
+  if(row.hp[c]<=0)return d;
+  if(row.hp[c]>d){row.hp[c]-=d;if(Math.random()<0.1)SFX.tick();return 0}
+  d-=row.hp[c];row.hp[c]=0;if(!demo)score+=1;
+  if(Math.random()<0.25)burst((c+0.5)/G,(r+0.5)/G,row.hard[c]?'#b080ff':'#4aa8ff',1,2);SFX.pop();
+  return d;
 }
 function clearObj(o){o.dead=true;for(let r=o.r0;r<=o.r1;r++){const row=rows.get(r);if(row)for(let c=o.c0;c<=o.c1;c++)row.obj[c]=null}}
+function objCenter(o){return [(o.c0+o.c1+1)/2/G,(o.r0+o.r1+1)/2/G]}
 function hitObj(o,d){
   o.hp-=d;o.fl=0.08;
   if(o.hp>0)return;
   clearObj(o);
-  const cx=(o.c0+o.c1+1)/2,cy=(o.r0+o.r1+1)/2;
+  const [cx,cy]=objCenter(o);
   if(o.type==='gate'){
     if(sq.n<MAXUNITS){sq.n++;sq.fire.push(Math.random()*0.3);pop('+1',cx,cy,'#ffffff');if(!demo)say('New driller!')}
     else{sq.over++;pop('ROCK +1%  FIRE +0.1%',cx,cy,'#ffffff')}
@@ -302,34 +331,34 @@ function hitObj(o,d){
 }
 function megaBlast(){
   const bx=sq.x,by=camY+3.5,R=5;
-  for(let r=Math.floor(by-R);r<=Math.ceil(by+R);r++){const row=rows.get(r);if(!row)continue;
-    for(let c=Math.max(0,Math.floor(bx-R));c<=Math.min(FW-1,Math.ceil(bx+R));c++){
-      if(Math.hypot(c+0.5-bx,r+0.5-by)>R)continue;
+  for(let r=Math.floor((by-R)*G);r<=Math.ceil((by+R)*G);r++){const row=rows.get(r);if(!row)continue;
+    for(let c=Math.max(0,Math.floor((bx-R)*G));c<=Math.min(NC-1,Math.ceil((bx+R)*G));c++){
+      if(Math.hypot((c+0.5)/G-bx,(r+0.5)/G-by)>R)continue;
       const o=row.obj[c];if(o){if(o.type==='core'){if(!o.dead)hitObj(o,o.max*0.2)}else if(!o.dead)hitObj(o,1e9);continue}
-      if(row.hp[c]>0){row.hp[c]=0;if(!demo)score+=1;if(Math.random()<0.4)burst(c+0.5,r+0.5,'#5dff3c',3,3)}}}
+      if(row.hp[c]>0){row.hp[c]=0;if(!demo)score+=1;if(Math.random()<0.03)burst((c+0.5)/G,(r+0.5)/G,'#5dff3c',3,3)}}}
   ring(bx,by,'#5dff3c',R);shake=0.5;SFX.boom();SFX.big();pop('MEGA BLAST!',bx,by,'#5dff3c');if(!demo)say('Mega blast!');
 }
 /* rock that reaches the drill line crumbles; if a driller is under it, that driller is crushed */
 function crumbleRow(r){
   const row=rows.get(r);
-  if(row)for(let c=0;c<FW;c++){
+  if(row)for(let c=0;c<NC;c++){
     const o=row.obj[c];
     if(o&&!o.dead){
       if(o.type==='core'){if(state==='play'&&!demo)coreWins();else clearObj(o)}
-      else{clearObj(o);const cx=(o.c0+o.c1+1)/2;burst(cx,r+0.5,o.type==='gate'?'#888':BOXES[o.type].c,10,2)}
+      else{clearObj(o);const cx=objCenter(o)[0];burst(cx,(r+0.5)/G,o.type==='gate'?'#888':BOXES[o.type].c,10,2)}
       continue;
     }
     if(row.hp[c]<=0)continue;
     let best=-1,by=-1e9;
-    for(let i=0;i<sq.n;i++){const [ux,uy]=unitPos(i);if(ux+UR>c+0.1&&ux-UR<c+0.9&&uy>by){by=uy;best=i}}
+    for(let i=0;i<sq.n;i++){const [ux,uy]=unitPos(i);if(ux+UR>(c+0.1)/G&&ux-UR<(c+0.9)/G&&uy>by){by=uy;best=i}}
     if(best>=0&&state==='play')crush(best);
-    else if(Math.random()<0.35)burst(c+0.5,r+0.5,'#2a5a8a',2,1.5);
+    else if(Math.random()<0.03)burst((c+0.5)/G,(r+0.5)/G,'#2a5a8a',2,1.5);
   }
   rows.delete(r);
 }
 function crush(i){
   const [ux,uy]=unitPos(i);
-  burst(ux,camY,'#ff2e6a',10,3);shake=Math.max(shake,0.18);SFX.wall();
+  if(Math.random()<0.2)burst(ux,camY,'#ff2e6a',4,3);shake=Math.max(shake,0.18);SFX.wall();
   if(demo)return;
   shield=Math.max(0,shield-CRUSH);sq.fl=0.25;hurtFl=0.3;
   if(shield<=0){state='lost';wiped=false;endT=1.6;SFX.over();say('Shield down!');for(let k=0;k<sq.n;k++){const [x,y]=unitPos(k);burst(x,y,'#ffffff',10,4)}}
@@ -353,7 +382,7 @@ function step(dt){
   const mv=10*FS*dt;sq.x+=clamp(tx-sq.x,-mv,mv);
   if(state==='play'||demo){
     camY+=speed()*dt;tPlay+=dt;
-    const rate=RATE[sq.fireLv]*sq.fireX*(1+0.001*sq.over),d=DMG[sq.powLv]*sq.powX;
+    const rate=RATE[sq.fireLv]*sq.fireX*(1+0.001*sq.over),d=DMG[sq.powLv]*sq.powX*SUB;
     for(let i=0;i<sq.n;i++){
       sq.fire[i]-=dt;
       if(sq.fire[i]<=0){sq.fire[i]+=1/rate*rnd(0.9,1.1);const [ux,uy]=unitPos(i),a=rnd(-0.1,0.1),sp=30*FS;
@@ -361,16 +390,18 @@ function step(dt){
     }
   }
   genUpTo(Math.ceil(camY+VIS_UP+2));
-  while(minRow<camY-0.02&&minRow<=maxRow){crumbleRow(minRow);minRow++}
+  while(minRow<camY*G-0.02&&minRow<=maxRow){crumbleRow(minRow);minRow++}
   /* bullets */
   const top=camY+VIS_UP+1;
   for(let i=bullets.length-1;i>=0;i--){
     const b=bullets[i],x0=b.x,y0=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;
     if(b.y>top||b.x<0||b.x>=FW){bullets.splice(i,1);continue}
-    const n=Math.max(1,Math.ceil((b.y-y0)/0.4));let hit=false;
-    for(let s=1;s<=n&&!hit;s++){const x=x0+(b.x-x0)*s/n,y=y0+(b.y-y0)*s/n,c=Math.floor(x),r=Math.floor(y);
-      if(r>=minRow&&hitCell(c,r,b.d)){hit=true;if(Math.random()<0.5)parts.push({x,y,vx:rnd(-1,1),vy:rnd(-2,-0.5),t:0.18,col:'#9fd8ff',sz:0.06})}}
-    if(hit)bullets.splice(i,1);
+    const n=Math.max(1,Math.ceil((b.y-y0)*G/0.9));let lc=-1,lr=-1;
+    for(let s=1;s<=n&&b.d>0;s++){const x=x0+(b.x-x0)*s/n,y=y0+(b.y-y0)*s/n,c=Math.floor(x*G),r=Math.floor(y*G);
+      if(r<minRow||(c===lc&&r===lr))continue;lc=c;lr=r;
+      b.d=hitCell(c,r,b.d);
+      if(b.d<=0&&Math.random()<0.3)parts.push({x,y,vx:rnd(-1,1),vy:rnd(-2,-0.5),t:0.18,col:'#9fd8ff',sz:0.06})}
+    if(b.d<=0)bullets.splice(i,1);
   }
   for(const o of objs)if(o.fl>0)o.fl-=dt;
   objs=objs.filter(o=>!o.dead);
@@ -384,8 +415,8 @@ function step(dt){
 }
 /* menu backdrop: the demo squad steers toward the softest spot */
 function demoTarget(){
-  let best=sq.x,bs=-1e9;
-  for(let x=1;x<=FW-1;x+=0.5){let g=99;for(let c=Math.floor(x-1);c<=Math.floor(x+1);c++){let r=minRow;while(r<camY+20&&!solidAt(c,r))r++;g=Math.min(g,r-camY)}
+  let best=sq.x,bs=-1e9;const gp=computeGaps(20);
+  for(let x=1;x<=FW-1;x+=0.5){let g=99;for(let c=Math.floor((x-1)*G);c<Math.floor((x+1)*G);c++)g=Math.min(g,gp[c]);
     const s=g-Math.abs(x-sq.x)*0.15;if(s>bs){bs=s;best=x}}
   return best;
 }
@@ -467,7 +498,7 @@ function txt(s,x,y,size,col,glowc,align){
 function smallBar(x,y,w,frac,col){const h=Math.max(3,C*0.12);ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle=col;ctx.fillRect(x,y,w*clamp(frac,0,1),h)}
 /* gates and boxes are carved into the rock: rock-coloured block with a glowing engraved frame */
 function rockPanel(o,col){
-  const X=sx(o.c0),W=(o.c1-o.c0+1)*C,Y=sy(o.r1+1),H=(o.r1-o.r0+1)*C;
+  const X=sx(o.c0/G),W=(o.c1-o.c0+1)/G*C,Y=sy((o.r1+1)/G),H=(o.r1-o.r0+1)/G*C;
   ctx.fillStyle='#1c1d24';ctx.fillRect(X-0.3,Y-0.3,W+0.6,H+0.6);
   const p=C*0.14;rrect(X+p,Y+p,W-2*p,H-2*p,C*0.12);
   ctx.fillStyle=hexA(col,0.10);ctx.fill();
@@ -475,7 +506,7 @@ function rockPanel(o,col){
 }
 function hexA(c,a){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}
 function drawObj(o){
-  const x=sx(o.c0)+C*0.1,w=(o.c1-o.c0+1)*C-C*0.2,yTop=sy(o.r1+1)+C*0.06,h=(o.r1-o.r0+1)*C-C*0.12;
+  const x=sx(o.c0/G)+C*0.1,w=(o.c1-o.c0+1)/G*C-C*0.2,yTop=sy((o.r1+1)/G)+C*0.06,h=(o.r1-o.r0+1)/G*C-C*0.12;
   const fl=o.fl>0;
   if(o.type==='gate'){
     rockPanel(o,fl?'#ffe066':'#ffffff');
@@ -490,7 +521,7 @@ function drawObj(o){
     ctx.rotate(-t*0.7);ctx.beginPath();for(let i=0;i<6;i++){const a=i/6*PI*2;ctx.lineTo(Math.cos(a)*R*0.55,Math.sin(a)*R*0.55)}ctx.closePath();ctx.strokeStyle='#ffd0f2';ctx.lineWidth=Math.max(1.5,C*0.08);ctx.stroke();
     const pg=ctx.createRadialGradient(0,0,0,0,0,R*0.35);pg.addColorStop(0,'#fff');pg.addColorStop(0.5,'#ff7ad9');pg.addColorStop(1,'rgba(255,62,200,0)');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(0,0,R*0.35*(1+0.1*Math.sin(t*3)),0,7);ctx.fill();
     ctx.restore();
-    hpFlag(cx-R*0.2,yTop-C*0.1,Math.ceil(o.hp));
+    hpFlag(cx-R*0.2,yTop-C*0.1,Math.ceil(o.hp/SUB));
   }else{
     const B=BOXES[o.type];
     rockPanel(o,fl?'#ffe066':B.c);
@@ -515,41 +546,44 @@ function render(){
   ctx.fillStyle='#07080e';ctx.fillRect(X0,0,FW*C,VH);
   const g=ctx.createLinearGradient(0,LY,0,VH);g.addColorStop(0,'rgba(30,155,255,.10)');g.addColorStop(1,'rgba(30,155,255,0)');ctx.fillStyle=g;ctx.fillRect(X0,LY,FW*C,VH-LY);
   if(X0>2){ctx.strokeStyle='rgba(30,155,255,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X0-.5,0);ctx.lineTo(X0-.5,VH);ctx.moveTo(X0+FW*C+.5,0);ctx.lineTo(X0+FW*C+.5,VH);ctx.stroke()}
-  const r0=Math.max(minRow,Math.floor(camY-1)),r1=Math.min(maxRow,Math.ceil(camY+VIS_UP+1));
-  /* rock body */
-  for(let r=r0;r<=r1;r++){const row=rows.get(r);if(!row)continue;const y=sy(r+1);
-    for(let c=0;c<FW;c++){if(row.hp[c]<=0)continue;
-      const dmg=1-row.hp[c]/row.max[c];
-      ctx.fillStyle=row.hard[c]?'#262040':(dmg>0.5?'#2a3040':'#1c1d24');ctx.fillRect(sx(c)-0.3,y-0.3,C+0.6,C+0.6);
-      if(row.hard[c]){ctx.strokeStyle='rgba(176,128,255,.35)';ctx.lineWidth=1;ctx.strokeRect(sx(c)+C*0.18,y+C*0.18,C*0.64,C*0.64)}
+  const r0=Math.max(minRow,Math.floor((camY-1)*G)),r1=Math.min(maxRow,Math.ceil((camY+VIS_UP+1)*G)),cs=C/G;
+  /* rock body: runs of solid cells drawn as one strip */
+  for(let r=r0;r<=r1;r++){const row=rows.get(r);if(!row)continue;const y=sy((r+1)/G);
+    let c=0;
+    while(c<NC){
+      if(row.hp[c]<=0){c++;continue}
+      const hd=row.hard[c];let e=c+1;while(e<NC&&row.hp[e]>0&&row.hard[e]===hd)e++;
+      ctx.fillStyle=hd?'#2a2246':'#1c1d24';ctx.fillRect(X0+c*cs-0.3,y-0.3,(e-c)*cs+0.6,cs+0.6);
+      c=e;
     }}
   /* gates, boxes and the core sit inside the rock */
-  for(const o of objs)if(!o.dead&&o.r0<=r1+3&&o.r1>=r0)drawObj(o);
+  for(const o of objs)if(!o.dead&&o.r0<=r1+3*G&&o.r1>=r0)drawObj(o);
   /* neon outline where rock meets open space */
   ctx.beginPath();
-  const solidRock=(c,r)=>{if(c<0||c>=FW)return true;const row=rows.get(r);if(!row)return r>maxRow;return row.hp[c]>0||!!row.obj[c]};
-  for(let r=r0;r<=r1;r++){const row=rows.get(r);if(!row)continue;
-    for(let c=0;c<FW;c++){if(row.hp[c]<=0&&!row.obj[c])continue;const x=sx(c),y=sy(r+1);
-      if(!solidRock(c,r-1)&&r-1>=minRow||r===minRow){ctx.moveTo(x,y+C);ctx.lineTo(x+C,y+C)}
-      if(!solidRock(c,r+1)){ctx.moveTo(x,y);ctx.lineTo(x+C,y)}
-      if(!solidRock(c-1,r)){ctx.moveTo(x,y);ctx.lineTo(x,y+C)}
-      if(!solidRock(c+1,r)){ctx.moveTo(x+C,y);ctx.lineTo(x+C,y+C)}
+  const solidRock=(c,r)=>{if(c<0||c>=NC)return true;const row=rows.get(r);if(!row)return r>maxRow;return row.hp[c]>0||!!row.obj[c]};
+  for(let r=r0;r<=r1;r++){const row=rows.get(r);if(!row)continue;const y=sy((r+1)/G);
+    const dn=rows.get(r-1),up=rows.get(r+1);
+    for(let c=0;c<NC;c++){if(row.hp[c]<=0&&!row.obj[c])continue;const x=X0+c*cs;
+      if(!(dn&&(dn.hp[c]>0||dn.obj[c]))){ctx.moveTo(x,y+cs);ctx.lineTo(x+cs,y+cs)}
+      if(up?!(up.hp[c]>0||up.obj[c]):r+1<=maxRow){ctx.moveTo(x,y);ctx.lineTo(x+cs,y)}
+      if(c>0&&!(row.hp[c-1]>0||row.obj[c-1])){ctx.moveTo(x,y);ctx.lineTo(x,y+cs)}
+      if(c<NC-1&&!(row.hp[c+1]>0||row.obj[c+1])){ctx.moveTo(x+cs,y);ctx.lineTo(x+cs,y+cs)}
     }}
   ctx.lineCap='round';
-  ctx.shadowColor='#1e9bff';ctx.shadowBlur=Math.max(8,C*0.5);ctx.strokeStyle='#1e9bff';ctx.lineWidth=Math.max(2.5,C*0.14);ctx.stroke();
-  ctx.shadowBlur=0;ctx.strokeStyle='#bfe6ff';ctx.lineWidth=Math.max(1,C*0.05);ctx.stroke();
+  ctx.shadowColor='#1e9bff';ctx.shadowBlur=Math.max(6,C*0.35);ctx.strokeStyle='#1e9bff';ctx.lineWidth=Math.max(2,C*0.1);ctx.stroke();
+  ctx.shadowBlur=0;ctx.strokeStyle='#bfe6ff';ctx.lineWidth=Math.max(1,C*0.04);ctx.stroke();
   /* drill line */
   if(hurtFl>0){ctx.fillStyle=`rgba(255,46,106,${hurtFl})`;ctx.fillRect(X0,LY-C*0.2,FW*C,C*0.4)}
   ctx.strokeStyle='rgba(30,155,255,.25)';ctx.lineWidth=1;ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(X0,LY+.5);ctx.lineTo(X0+FW*C,LY+.5);ctx.stroke();ctx.setLineDash([]);
   /* target marker: the rock right above the middle of the squad */
   if(sq.n>0&&(state==='play'||demo)){
-    const c=clamp(Math.floor(sq.x),0,FW-1);let r=Math.max(minRow,Math.floor(camY));
-    while(r<=r1&&!(rows.get(r)&&rows.get(r).hp[c]>0)&&!(rows.get(r)&&rows.get(r).obj[c]))r++;
+    const c=clamp(Math.floor(sq.x*G),0,NC-1);let r=Math.max(minRow,Math.floor(camY*G));
+    while(r<=r1&&!(rows.get(r)&&(rows.get(r).hp[c]>0||rows.get(r).obj[c])))r++;
     const row=rows.get(r);
-    if(row&&row.hp[c]>0&&r<=r1&&sy(r+0.5)>64*UI){
-      const X=sx(c+0.5),Y=sy(r+0.5),R=C*0.95*(1+0.06*Math.sin(clock*8));
-      ctx.strokeStyle='#ff2e4a';ctx.shadowColor='#ff2e4a';ctx.shadowBlur=10;ctx.lineWidth=Math.max(2,C*0.09);ctx.beginPath();ctx.arc(X,Y,R,0,7);ctx.stroke();
-      ctx.lineWidth=Math.max(1,C*0.05);ctx.beginPath();ctx.arc(X,Y,R*0.45,0,7);ctx.stroke();ctx.shadowBlur=0;
+    if(row&&row.hp[c]>0&&r<=r1&&sy((r+0.5)/G)>64*UI){
+      const X=sx((c+0.5)/G),Y=sy((r+0.5)/G),R=C*0.6*(1+0.06*Math.sin(clock*8));
+      ctx.strokeStyle='#ff2e4a';ctx.shadowColor='#ff2e4a';ctx.shadowBlur=10;ctx.lineWidth=Math.max(2,C*0.08);ctx.beginPath();ctx.arc(X,Y,R,0,7);ctx.stroke();
+      ctx.lineWidth=Math.max(1,C*0.05);ctx.beginPath();ctx.arc(X,Y,R*0.4,0,7);ctx.stroke();ctx.shadowBlur=0;
       hpFlag(X-C*0.1,Y-R*0.55,Math.ceil(row.hp[c]));
     }
   }
@@ -586,7 +620,7 @@ function drawHUD(){
   txt('SCORE '+score,m,36*u,14*u,'#fff','#ff3ec8','left');
   const bx=Math.min(VW*0.32,190*u),bw=Math.max(60,rightLimit-bx-m),bh=14*u;
   if(mode==='level'){
-    if(core&&core.r0<camY+VIS_UP)bar(bx,10*u,bw,bh,core.hp/core.max,'#ff3ec8','CORE');
+    if(core&&core.r0/G<camY+VIS_UP)bar(bx,10*u,bw,bh,core.hp/core.max,'#ff3ec8','CORE');
     else bar(bx,10*u,bw,bh,prog(),'#1e9bff','CORE IN '+Math.max(0,Math.ceil(R0+goal-camY))+' m');
   }else bar(bx,10*u,bw,bh,1,'#9dff3c','DEPTH '+depthM()+' m');
   bar(bx,30*u,bw,bh,shield/100,shield>35?'#00e5ff':'#ff2e6a','SHIELD');
