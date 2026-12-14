@@ -31,6 +31,7 @@ Ready-made installers are built automatically on GitHub:
 | **GO** | The board game Go: play against the computer (easy, normal, hard) or with two players on one device. |
 | **DRILL** | A drilling shooter seen from above: your squad fires upward and cuts through a sliding rock wall. Shoot +1 gates for more drillers and reward boxes for faster shots, stronger shots and mega blasts. Levels end with a core to destroy, plus free play. |
 | **CHESS** | Animated battle chess with a retro pixel-art look: the pieces are little characters that walk across the board, and every capture plays a short comic fight scene (each piece has its own attack, each victim its own reaction). Full chess rules, against the computer (easy, normal, hard) or with two players on one device. Fight scenes can be turned off. |
+| **CHECKERS** | Six games for a checkers board in one: draughts with 12 rule sets (Russian, International, English, Brazilian, Pool, Spanish, Italian, Czech, Turkish, Canadian, Frisian, Thai), Giveaway, Corners, Wolf & Sheep, Hasami and Dai Hasami. Each rule set has its own board, setup, king moves and capture rules (most-pieces, king-first, value rules), with the rules shown in the game. Against the computer (easy, normal, hard) or with two players on one device. |
 
 ## Settings
 
