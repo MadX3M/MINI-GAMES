@@ -201,10 +201,12 @@ let rows=new Map(),minRow=0,maxRow=-1,camY=0,R0=9*FS,goal=60,core=null,objs=[];
 let contour=[],gateN=0,boxN=0,wiped=false,bannerT=0,bannerTxt='',bannerCol='#fff',subTxt='',endT=0,tPlay=0;
 let keyDir=0,ptrX=null,touchUI=false,demo=false;
 
-function newSquad(){return{x:FW/2,n:3,fire:[0,0.1,0.2],fl:0,fireLv:0,powLv:0}}
+const START_N=3;
+function newSquad(){return{x:FW/2,n:START_N,fire:[0,0.1,0.2],fl:0,fireLv:0,powLv:0}}
 function prog(){return mode==='free'?0:clamp((camY-R0)/goal,0,1)}
 function rowProg(r){return mode==='free'?0:clamp((r-R0)/goal,0,1)}
-function speed(){
+function speed(){return baseSpeed()*(demo?1:1+0.1*Math.max(0,sq.n-START_N))}   // ALEX 2026-12-14: rock +10% faster for every new driller
+function baseSpeed(){
   if(mode==='free')return Math.min(1.35,0.5+Math.max(0,camY-R0)/450);
   return (0.5+0.02*level)*(1+0.3*prog());
 }
