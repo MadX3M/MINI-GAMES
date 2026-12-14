@@ -54,6 +54,7 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
     Crystal rocks are floating everywhere! Steer your <b>pod ship</b> and blast them.
     Big rocks crack into smaller ones. Space is slippery, so your ship keeps drifting!<br>
     <b>Touch:</b> left side = steer &amp; fly, right side = FIRE &nbsp;
+    <b>Mouse:</b> point where to go, right button = fly, left button = fire &nbsp;
     <b>Keys:</b> ← → turn, ↑ fly, Space fire, F auto-fire &nbsp; <b>Pause:</b> P&nbsp;/&nbsp;Esc
   </div>
   <div class="roster" id="roster"></div>
@@ -221,7 +222,7 @@ function hitShip(){
 
 /* ---------- input state ---------- */
 const keys=new Set();
-let joy=null,fireIds=new Set(),mouseFire=false;
+let joy=null,fireIds=new Set(),mouseFire=false,mouseThrust=false;
 function fireHeld(){return keys.has('F')||fireIds.size>0||mouseFire||autoFire}
 function autoBtn(){return {x:W-30*FS,y:H-80*FS,r:12*FS}}
 function fireBtn(){return {x:W-36*FS,y:H-36*FS,r:24*FS}}
@@ -300,6 +301,7 @@ function moveShip(dt){
   const kd=(keys.has('R')?1:0)-(keys.has('L')?1:0);
   if(kd)ship.a+=kd*TURN*dt;
   if(keys.has('T'))thr=1;
+  if(mouseThrust&&mouseAim&&!touchUI&&Math.abs(angDiff(ship.a,Math.atan2(mouseAim.y-ship.y,mouseAim.x-ship.x)))<1.3)thr=1;
   if(joy){
     const dx=joy.x-joy.ox,dy=joy.y-joy.oy,m=Math.min(1,Math.hypot(dx,dy)/(26*FS));
     if(m>0.22){
@@ -519,7 +521,7 @@ function layout(){
 
 /* ---------- screens & input ---------- */
 function showScreen(id){['scrStart','scrPause','scrOver'].forEach(s=>$(s).classList.toggle('on',s===id))}
-function clearInput(){keys.clear();joy=null;fireIds.clear();mouseFire=false}
+function clearInput(){keys.clear();joy=null;fireIds.clear();mouseFire=false;mouseThrust=false}
 function setPaused(on){
   if(on&&(state==='menu'||state==='over'))return;
   paused=on;showScreen(on?'scrPause':null);if(on){clearInput();setThrustSound(false);thrusting=false}
@@ -550,8 +552,8 @@ cv.addEventListener('pointerdown',e=>{
   const p=toUnits(e),ab=autoBtn();
   if(touchUI&&Math.hypot(p.x-ab.x,p.y-ab.y)<ab.r+4*FS){toggleAuto();return}
   if(e.pointerType==='mouse'&&!touchUI){
-    // mouse without touch UI: click = fire, ship turns toward the pointer
-    mouseFire=true;mouseAim=p;try{cv.setPointerCapture(e.pointerId)}catch(err){}return;
+    // mouse on a computer (ALEX 2026-12-14): ship turns toward the pointer, RIGHT button = fly, LEFT button = fire
+    mouseButtons(e);mouseAim=p;try{cv.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault();return;
   }
   if(p.x>W*0.55){fireIds.add(e.pointerId)}
   else if(!joy){joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y}}
@@ -560,7 +562,7 @@ cv.addEventListener('pointerdown',e=>{
 let mouseAim=null;
 cv.addEventListener('pointermove',e=>{
   const p=toUnits(e);
-  if(e.pointerType==='mouse'&&!touchUI){if(state==='play'||state==='ready')mouseAim=p;return}
+  if(e.pointerType==='mouse'&&!touchUI){if(state==='play'||state==='ready'){mouseAim=p;mouseButtons(e)}return}
   if(joy&&joy.id===e.pointerId){
     joy.x=p.x;joy.y=p.y;
     // let the base follow when the finger goes far, so steering never "runs out"
@@ -571,8 +573,11 @@ cv.addEventListener('pointermove',e=>{
 function ptrUp(e){
   if(joy&&joy.id===e.pointerId)joy=null;
   fireIds.delete(e.pointerId);
-  if(e.pointerType==='mouse')mouseFire=false;
+  if(e.pointerType==='mouse'){mouseFire=false;mouseThrust=false}
 }
+// buttons is a bit mask, so pressing the second button while holding the first still counts
+function mouseButtons(e){if(paused||state==='menu'||state==='over')return;mouseFire=!!(e.buttons&1);mouseThrust=!!(e.buttons&2)}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerup',ptrUp);cv.addEventListener('pointercancel',ptrUp);
 addEventListener('blur',()=>{clearInput()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&state!=='menu'&&state!=='over')setPaused(true)});
