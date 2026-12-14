@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>NEON</title>
-<meta name="claude:search" content="NEON: a free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks), STAR RANGER (space shooter), BRICKS (brick breaker), STACK (falling-block puzzle), SCAN (number-clue logic puzzle), RALLY (paddle tennis and air hockey for one or two players) and more arcade games, plus a colour-blindness setting for all games.">
+<meta name="claude:search" content="NEON: a free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks), STAR RANGER (space shooter), BRICKS (brick breaker), STACK (falling-block puzzle), SCAN (number-clue logic puzzle), RALLY (paddle tennis and air hockey for one or two players), CHESS (living stone chess pieces that smash their captures) and more arcade games, plus a colour-blindness setting for all games.">
 <link href="fonts/nunito.css" rel="stylesheet">
 <style>
 /*
@@ -427,6 +427,22 @@ const GAMES=[
     <g stroke="#9fd8ff" stroke-width="3" stroke-linecap="round" filter="url(#drglow)"><path d="M178 232v-8M198 244v-8M186 254v-8M206 226v-8"/></g>
     <g fill="url(#drunit)" stroke="#fff" stroke-width="2.5" filter="url(#drglow)"><circle cx="208" cy="270" r="15"/><circle cx="176" cy="276" r="15"/><circle cx="192" cy="296" r="15"/><circle cx="224" cy="296" r="15"/></g>
     <g fill="#fff"><path d="M208 247l5 7h-10zM176 253l5 7h-10z"/></g>`},
+  {id:'chess',name:'CHESS',file:'games/chess.html',c:['#0b0620','#00e5ff','#ff6a2a'],art:`
+    <defs><filter id="chglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id="chw" x1="0" x2="1"><stop offset="0" stop-color="#857d71"/><stop offset=".45" stop-color="#fffaf0"/><stop offset="1" stop-color="#857d71"/></linearGradient>
+      <linearGradient id="chb" x1="0" x2="1"><stop offset="0" stop-color="#16121f"/><stop offset=".45" stop-color="#8b80ad"/><stop offset="1" stop-color="#16121f"/></linearGradient></defs>
+    <rect width="400" height="300" fill="#0b0620"/>
+    <g stroke="#b07bff" stroke-opacity=".3" stroke-width="1.5"><path d="M0 150h400M0 170h400M0 200h400M0 245h400M-60 300 140 150M460 300 260 150M100 300 170 150M300 300 230 150"/></g>
+    <path d="M70 290 120 165h160l50 125z" fill="#231b3c" stroke="#00e5ff" stroke-width="3" filter="url(#chglow)"/>
+    <g fill="#d6cdbd"><path d="M126 175h25l-3 22h-28zM176 175h24v22h-26zM225 175h25l4 22h-28zM120 197h28l-4 30h-33zM174 197h26v30h-30zM228 197h28l6 30h-33zM111 227h33l-5 38h-40zM170 227h30v38h-35zM233 227h33l8 38h-40z"/></g>
+    <g fill="#4a3d6c"><path d="M151 175h25l-2 22h-26zM200 175h25l3 22h-28zM148 197h26l-4 30h-30zM200 197h28l5 30h-33zM144 227h26l-5 38h-34zM200 227h33l7 38h-40z"/></g>
+    <g fill="url(#chb)" stroke="#05040a" stroke-width="2"><ellipse cx="250" cy="196" rx="24" ry="6"/><path d="M232 194l3-46h30l3 46z"/><path d="M233 148v-12h8v6h6v-6h6v6h6v-6h8v12z"/></g>
+    <g fill="#ff6a2a" filter="url(#chglow)"><circle cx="244" cy="160" r="2.5"/><circle cx="256" cy="160" r="2.5"/></g>
+    <g fill="url(#chb)" stroke="#05040a" stroke-width="1.5"><path d="M196 214l12-8 6 10-10 6zM226 222l9 2-2 9-9-3zM186 234l8-4 4 7-8 3zM240 240l7-2 2 6-7 2z"/></g>
+    <g fill="#bdb3a4" opacity=".55"><circle cx="212" cy="236" r="16"/><circle cx="228" cy="230" r="11"/><circle cx="198" cy="228" r="10"/></g>
+    <g fill="url(#chw)" stroke="#4f493f" stroke-width="2.5"><ellipse cx="160" cy="268" rx="38" ry="9"/><path d="M128 266l8-70q-8-28 10-30h28q18 2 10 30l8 70z"/><circle cx="160" cy="150" r="14"/><path d="M146 140v-20l7 9 7-14 7 14 7-9v20z"/><path d="M157 175h6v70h-6z"/><path d="M144 172h32v5h-32z"/></g>
+    <g fill="#36f0ff" filter="url(#chglow)"><circle cx="155" cy="151" r="2.6"/><circle cx="165" cy="151" r="2.6"/><circle cx="160" cy="108" r="3"/></g>
+    <g stroke="#ffe600" stroke-width="3" stroke-linecap="round" filter="url(#chglow)"><path d="M196 196l-12-12M210 192l4-16M222 200l14-8"/></g>`},
 ];
 const $=id=>document.getElementById(id);
 const grid=$('grid'),menu=$('menu'),stage=$('stage'),frame=$('frame'),ask=$('ask');

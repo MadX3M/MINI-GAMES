@@ -30,6 +30,7 @@ Ready-made installers are built automatically on GitHub:
 | **STAR RANGER** | A vertical space shooter with weapons, bosses, levels and a free-flight mode. |
 | **GO** | The board game Go: play against the computer (easy, normal, hard) or with two players on one device. |
 | **DRILL** | A drilling shooter seen from above: your squad fires upward and cuts through a sliding rock wall. Shoot +1 gates for more drillers and reward boxes for faster shots, stronger shots and mega blasts. Levels end with a core to destroy, plus free play. |
+| **CHESS** | Living chess: the stone pieces walk to their square and smash the piece they capture into rubble. Full chess rules (castling, en passant, promotion, check, checkmate and draws), against the computer (easy, normal, hard) or with two players on one device. |
 
 ## Settings
 
@@ -38,7 +39,7 @@ The gear button in the menu opens the platform settings. **Field size** (Classic
 ## Files
 
 - `web/index.html` – the launcher (menu, Home bar, settings)
-- `web/games/*.html` – the games (SNAKE, BATTLE GROUND, STAR RANGER, BRICKS, STACK, MAZE, HOP, MOLE, SIEGE, DRIFT, SWARM, CLIMB, SCAN, RALLY, FUSE, CARGO, SQUAD, TILES, GO and DRILL), each a single self-contained HTML file
+- `web/games/*.html` – the games (SNAKE, BATTLE GROUND, STAR RANGER, BRICKS, STACK, MAZE, HOP, MOLE, SIEGE, DRIFT, SWARM, CLIMB, SCAN, RALLY, FUSE, CARGO, SQUAD, TILES, GO, DRILL and CHESS), each a single self-contained HTML file
 - `web/fonts/` – the bundled Nunito font (SIL Open Font License)
 - `src-tauri/` – the [Tauri](https://tauri.app) app shell that packages `web/` for Windows, macOS, Linux and Android
 - `.github/workflows/build.yml` – automatic builds of all installers
