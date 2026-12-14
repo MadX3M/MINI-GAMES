@@ -409,6 +409,24 @@ const GAMES=[
     <circle cx="270" cy="110" r="6" fill="none" stroke="#ff3ec8" stroke-width="2.5"/>
     <g fill="rgba(255,62,200,.8)"><rect x="89" y="34" width="12" height="12"/><rect x="124" y="34" width="12" height="12"/><rect x="89" y="69" width="12" height="12"/></g>
     <g fill="rgba(0,229,255,.8)"><rect x="299" y="244" width="12" height="12"/><rect x="264" y="244" width="12" height="12"/><rect x="299" y="209" width="12" height="12"/></g>`},
+  {id:'drill',name:'NEON DRILL',file:'games/drill.html',c:['#06070d','#1e9bff','#ffffff'],art:`
+    <defs><filter id="drglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <radialGradient id="drunit" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#c8c8d0"/><stop offset=".45" stop-color="#6a6a74"/><stop offset="1" stop-color="#1c1c22"/></radialGradient></defs>
+    <rect width="400" height="300" fill="#06070d"/>
+    <path d="M0 0H400V172H372V196H346V172H320V150H292V172H262V196H236V214H204V190H176V150H150V172H124V196H96V172H70V150H40V172H0z" fill="#1c1d24"/>
+    <path d="M0 172H40V150H70V172H96V196H124V172H150V150H176V190H204V214H236V196H262V172H292V150H320V172H346V196H372V172H400" fill="none" stroke="#1e9bff" stroke-width="4" stroke-linejoin="round" filter="url(#drglow)"/>
+    <path d="M0 172H40V150H70V172H96V196H124V172H150V150H176V190H204V214H236V196H262V172H292V150H320V172H346V196H372V172H400" fill="none" stroke="#d8f0ff" stroke-width="1.5"/>
+    <g filter="url(#drglow)" fill="#0a0a0e" stroke="#fff" stroke-width="3"><rect x="14" y="30" width="56" height="34" rx="3"/><rect x="14" y="88" width="56" height="34" rx="3"/><rect x="14" y="214" width="56" height="34" rx="3"/></g>
+    <g font-family="ui-monospace,monospace" font-weight="900" font-size="22" fill="#fff" text-anchor="middle"><text x="42" y="55">+1</text><text x="42" y="113">+1</text><text x="42" y="239">+1</text></g>
+    <g filter="url(#drglow)" fill="#06080e" stroke="#fff" stroke-width="3"><rect x="300" y="26" width="88" height="34" rx="3"/><rect x="300" y="96" width="88" height="34" rx="3"/></g>
+    <g transform="translate(318 43)" filter="url(#drglow)"><path d="M-11 2a11 11 0 1 1 22 0l-4 10h-14z" fill="#5dff3c"/><circle cx="-4" r="3.2" fill="#0a1a06"/><circle cx="4" r="3.2" fill="#0a1a06"/></g>
+    <g transform="translate(318 113)" filter="url(#drglow)"><path d="M0-13L9-3 0 13-9-3z" fill="#3aa8ff"/></g>
+    <g font-family="ui-monospace,monospace" font-weight="700" font-size="17" fill="#e8f2ff" text-anchor="end"><text x="382" y="49">1000</text><text x="382" y="119">700</text></g>
+    <circle cx="190" cy="200" r="20" fill="none" stroke="#ff2e4a" stroke-width="3" filter="url(#drglow)"/>
+    <rect x="186" y="160" width="34" height="24" fill="#e8173f"/><text x="203" y="179" font-family="ui-monospace,monospace" font-weight="900" font-size="19" fill="#fff" text-anchor="middle">23</text>
+    <g stroke="#9fd8ff" stroke-width="3" stroke-linecap="round" filter="url(#drglow)"><path d="M178 232v-8M198 244v-8M186 254v-8M206 226v-8"/></g>
+    <g fill="url(#drunit)" stroke="#fff" stroke-width="2.5" filter="url(#drglow)"><circle cx="208" cy="270" r="15"/><circle cx="176" cy="276" r="15"/><circle cx="192" cy="296" r="15"/><circle cx="224" cy="296" r="15"/></g>
+    <g fill="#fff"><path d="M208 247l5 7h-10zM176 253l5 7h-10z"/></g>`},
 ];
 const $=id=>document.getElementById(id);
 const grid=$('grid'),menu=$('menu'),stage=$('stage'),frame=$('frame'),ask=$('ask');
