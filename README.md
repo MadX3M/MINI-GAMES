@@ -29,6 +29,7 @@ Ready-made installers are built automatically on GitHub:
 | **BATTLE GROUND** | Top-down tank battles in an endless maze with bosses, bonuses, upgrades and a free-play mode. |
 | **STAR RANGER** | A vertical space shooter with weapons, bosses, levels and a free-flight mode. |
 | **NEON GO** | The board game Go: play against the computer (easy, normal, hard) or with two players on one device. |
+| **NEON DRILL** | A neon drilling shooter seen from above: your squad fires upward and cuts through a sliding rock wall. Shoot +1 gates for more drillers and reward boxes for faster shots, stronger shots and mega blasts. Levels end with a core to destroy, plus free play. |
 
 ## Settings
 
