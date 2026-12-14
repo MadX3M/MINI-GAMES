@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON FUSE</title>
+<title>FUSE</title>
 <meta name="claude:search" content="A retro neon bomb-maze game: guide a little robot through a grid arena, drop glowing bombs whose cross-shaped blasts break crates and pop monsters, collect power-ups for more bombs, bigger blasts and speed, and find the hidden portal. D-pad, bomb button, swipe or keyboard.">
 <style>
 :root{color-scheme:dark}
@@ -67,7 +67,7 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 <button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
 
 <div class="screen on" id="scrStart">
-  <h1>NEON<span>FUSE</span></h1>
+  <h1><span>FUSE</span></h1>
   <div class="help">
     Drop <b>bombs</b> to blast the <b>crates</b> and pop the <b>monsters</b>.<br>
     Grab <b>power-ups</b> hidden in crates. Pop every monster, then step into the <b>portal</b>!<br>
@@ -93,7 +93,7 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 </div>
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 const COLS=15*FS,ROWS=13*FS,SX=1,SY=1;   // FS = 2: field doubled in width and length (x4 area)
 const DIRV=[[0,-1],[1,0],[0,1],[-1,0]];
 const FUSE=2.4,FLAME_T=0.6,BREAK_T=0.45;

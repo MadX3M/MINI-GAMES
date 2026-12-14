@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON BRICKS</title>
+<title>BRICKS</title>
 <meta name="claude:search" content="A retro neon brick-breaker game: move the paddle with the mouse, keyboard or finger, bounce the ball to smash glowing bricks, catch power-ups (Expand, Multi-ball, Laser, Slow) and clear three levels.">
 <style>
 :root{color-scheme:dark}
@@ -50,7 +50,7 @@ h2{margin:0;font-size:calc(var(--u)*52px);color:#fff;text-shadow:0 0 calc(var(--
   <button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
 
   <div class="screen on" id="scrStart">
-    <h1>NEON<span>BRICKS</span></h1>
+    <h1><span>BRICKS</span></h1>
     <div class="help">
       <b>Move:</b> mouse, ← → or A / D, or drag your finger<br>
       <b>Launch / Laser:</b> click, Space or tap<br>
@@ -81,7 +81,7 @@ h2{margin:0;font-size:calc(var(--u)*52px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 /* =========================================================
    CONSTANTS
    ========================================================= */

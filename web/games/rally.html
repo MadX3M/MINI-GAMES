@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON RALLY</title>
+<title>RALLY</title>
 <meta name="claude:search" content="A retro neon paddle-tennis game: play against the computer (easy, normal or hard) or with a friend on one screen, drag your paddle, bounce the glowing ball past your opponent, or switch to air hockey and shoot a puck into the goal, and use power-ups that grow or shrink paddles and speed up or slow down the ball.">
 <style>
 :root{color-scheme:dark}
@@ -69,7 +69,7 @@ h2{margin:0;font-size:calc(var(--u)*48px);color:#fff;text-shadow:0 0 calc(var(--
 <button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
 
 <div class="screen on" id="scrStart">
-  <h1>NEON<span>RALLY</span></h1>
+  <h1><span>RALLY</span></h1>
   <div class="opts" id="opts"></div>
   <button class="big" id="startBtn">START</button>
   <div class="help">
@@ -97,7 +97,7 @@ h2{margin:0;font-size:calc(var(--u)*48px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 /* =========================================================
    CONSTANTS  (logical field: X across 0..FW, Y along 0..FL)
    Player 1 sits at Y = FL (bottom in portrait, left in landscape)

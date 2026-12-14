@@ -1,6 +1,6 @@
-# FREE MINI GAMES
+# NEON
 
-A free, open-source collection of mini-games for kids, made for phones and tablets.
+NEON is a free, open-source collection of mini-games for kids, made for phones and tablets.
 No ads, no in-app purchases, no real money. Everything is in English.
 
 Download the app for your device, open it and tap a game card to play. The **Home** button returns to the menu.
@@ -11,7 +11,7 @@ Everything works offline: the games, the font and the voice are all inside the a
 Ready-made installers are built automatically on GitHub:
 
 - Open the **Actions** tab, pick the latest green **Build apps** run and download the file for your device at the bottom of the page
-  (`FREE-MINI-GAMES-Windows`, `-macOS`, `-Linux` or `-Android`).
+  (`NEON-Windows`, `-macOS`, `-Linux` or `-Android`).
 - Every published version is also on the **Releases** page with all installers attached.
 
 | Device | File | Notes |
@@ -28,8 +28,8 @@ Ready-made installers are built automatically on GitHub:
 | **SNAKE** | A snake that can't lose: eat food, grow, count along with the voice, compete with friendly rivals. |
 | **BATTLE GROUND** | Top-down tank battles in an endless maze with bosses, bonuses, upgrades and a free-play mode. |
 | **STAR RANGER** | A vertical space shooter with weapons, bosses, levels and a free-flight mode. |
-| **NEON GO** | The board game Go: play against the computer (easy, normal, hard) or with two players on one device. |
-| **NEON DRILL** | A neon drilling shooter seen from above: your squad fires upward and cuts through a sliding rock wall. Shoot +1 gates for more drillers and reward boxes for faster shots, stronger shots and mega blasts. Levels end with a core to destroy, plus free play. |
+| **GO** | The board game Go: play against the computer (easy, normal, hard) or with two players on one device. |
+| **DRILL** | A drilling shooter seen from above: your squad fires upward and cuts through a sliding rock wall. Shoot +1 gates for more drillers and reward boxes for faster shots, stronger shots and mega blasts. Levels end with a core to destroy, plus free play. |
 
 ## Settings
 
@@ -38,7 +38,7 @@ The gear button in the menu opens the platform settings. **Field size** (Classic
 ## Files
 
 - `web/index.html` – the launcher (menu, Home bar, settings)
-- `web/games/*.html` – the games (SNAKE, BATTLE GROUND, STAR RANGER and the NEON games), each a single self-contained HTML file
+- `web/games/*.html` – the games (SNAKE, BATTLE GROUND, STAR RANGER, BRICKS, STACK, MAZE, HOP, MOLE, SIEGE, DRIFT, SWARM, CLIMB, SCAN, RALLY, FUSE, CARGO, SQUAD, TILES, GO and DRILL), each a single self-contained HTML file
 - `web/fonts/` – the bundled Nunito font (SIL Open Font License)
 - `src-tauri/` – the [Tauri](https://tauri.app) app shell that packages `web/` for Windows, macOS, Linux and Android
 - `.github/workflows/build.yml` – automatic builds of all installers

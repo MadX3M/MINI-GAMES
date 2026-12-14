@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON GO</title>
+<title>GO</title>
 <meta name="claude:search" content="A retro neon board game of Go: place stones on the crossings, surround empty space and capture stones with no free points. Play against the computer on three levels or with two players on one device.">
 <style>
 :root{color-scheme:dark}
@@ -77,7 +77,7 @@ h3{margin:0;font-size:calc(var(--u)*30px);color:#fff;text-shadow:0 0 calc(var(--
 <button id="passBtn">PASS</button>
 
 <div class="screen on" id="scrStart">
-  <h1>NEON<span>GO</span></h1>
+  <h1><span>GO</span></h1>
   <div class="help">Take turns placing <b>stones</b> on the crossings.<br>
   A stone with <b>no free points</b> next to it is <b>captured</b>.<br>
   Fence in empty space to make it yours. When both players <b>PASS</b>, the bigger area wins!</div>
@@ -117,7 +117,7 @@ h3{margin:0;font-size:calc(var(--u)*30px);color:#fff;text-shadow:0 0 calc(var(--
 </div>
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d');
 let DPR=1,VW=0,VH=0;

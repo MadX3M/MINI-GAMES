@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON DRILL</title>
+<title>DRILL</title>
 <meta name="claude:search" content="A neon drilling shooter seen from above: a cluster of white drillers at the bottom fires upward by itself and cuts a tunnel through a jagged neon rock wall that keeps sliding down. Rock that reaches the squad crushes a driller. Shoot the +1 gates on the left for new drillers and the reward boxes on the right for faster shots, stronger shots and mega blasts. Levels end with a glowing core to destroy, plus endless free play.">
 <style>
 <style>
@@ -60,7 +60,7 @@ h2{margin:0;font-size:calc(var(--u)*46px);color:#fff;text-shadow:0 0 calc(var(--
 <button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
 
 <div class="screen on" id="scrStart">
-  <h1>NEON<span>DRILL</span></h1>
+  <h1><span>DRILL</span></h1>
   <div class="help">Move your squad left and right. They drill by themselves!</div>
   <div class="lanes">
     <div style="--c:#ffffff"><b>◀ LEFT</b>Shoot the +1 gates to get new drillers</div>
@@ -105,7 +105,7 @@ h2{margin:0;font-size:calc(var(--u)*46px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 /* ---------- world: top-down. x = 0..FW (cells), y = rows going up. The rock slides down toward the drill line at y = camY ---------- */
 const CRUSH=4,FW=12*FS,GATEW=2,BOXW=3,NLEVELS=12,MAXUNITS=19,PI=Math.PI,UR=0.42;
 const RATE=[3,3.8,4.6,5.5,6.5,7.6],DMG=[1,1.5,2,2.7,3.5,4.5];

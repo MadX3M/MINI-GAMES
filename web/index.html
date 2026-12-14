@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>FREE MINI GAMES</title>
-<meta name="claude:search" content="A free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks), STAR RANGER (space shooter), NEON BRICKS (brick breaker), NEON STACK (falling-block puzzle), NEON SCAN (number-clue logic puzzle), NEON RALLY (paddle tennis and air hockey for one or two players) and more neon arcade games, plus a colour-blindness setting for all games.">
+<title>NEON</title>
+<meta name="claude:search" content="NEON: a free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks), STAR RANGER (space shooter), BRICKS (brick breaker), STACK (falling-block puzzle), SCAN (number-clue logic puzzle), RALLY (paddle tennis and air hockey for one or two players) and more arcade games, plus a colour-blindness setting for all games.">
 <link href="fonts/nunito.css" rel="stylesheet">
 <style>
 /*
@@ -78,7 +78,7 @@ header h1{flex:1}
 <main id="menu">
   <header>
     <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30 32 9l24 21" fill="none" stroke="#ffcf33" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 28v26h34V28" fill="#ff8fb1"/><rect x="27" y="38" width="10" height="16" rx="3" fill="#3a2378"/><circle cx="22" cy="36" r="3" fill="#fff"/><circle cx="42" cy="36" r="3" fill="#fff"/></svg>
-    <h1>FREE MINI GAMES</h1>
+    <h1>NEON</h1>
     <button class="gear" id="gear" aria-label="Settings"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 4l3 4 5-1 1 5 4 3-3 4 1 5-5 1-1 5-5-1-3 4-3-4-5 1-1-5-5-1 1-5-3-4 4-3 1-5 5 1z" fill="#ffcf33"/><circle cx="18" cy="18" r="5" fill="#3a2378"/></svg></button>
   </header>
   <div class="grid" id="grid"></div>
@@ -168,7 +168,7 @@ const GAMES=[
     <path d="M174 170l-34 40 38-6zM226 170l34 40-38-6z" fill="#ff5f5f"/>
     <circle cx="200" cy="140" r="15" fill="#36c5f0" stroke="#4b6bd6" stroke-width="5"/>
     <path d="M182 204c6 30 30 30 36 0z" fill="#ffcf33"/><path d="M190 204c4 18 16 18 20 0z" fill="#ff7a1a"/>`},
-  {id:'bricks',name:'NEON BRICKS',file:'games/bricks.html',c:['#120530','#7a2fd0','#4a1590'],art:`
+  {id:'bricks',name:'BRICKS',file:'games/bricks.html',c:['#120530','#7a2fd0','#4a1590'],art:`
     <rect width="400" height="300" fill="#120530"/>
     <g stroke="#ff2ef0" stroke-opacity=".35" stroke-width="2"><path d="M0 230h400M0 262h400M0 290h400M200 200 40 300M200 200 360 300M200 200 120 300M200 200 280 300"/></g>
     <g filter="url(#nglow)"><rect x="18" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="71" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="124" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="177" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="230" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="283" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="336" y="30" width="49" height="21" rx="5" fill="#ff2e88"/><rect x="18" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="71" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="124" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="177" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="230" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="283" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="336" y="56" width="49" height="21" rx="5" fill="#ff8a00"/><rect x="18" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="71" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="124" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="177" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="230" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="283" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="336" y="82" width="49" height="21" rx="5" fill="#ffe600"/><rect x="18" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="71" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="124" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="177" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="230" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="283" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="336" y="108" width="49" height="21" rx="5" fill="#39ff14"/><rect x="18" y="134" width="49" height="21" rx="5" fill="#00e5ff"/><rect x="71" y="134" width="49" height="21" rx="5" fill="#00e5ff"/><rect x="230" y="134" width="49" height="21" rx="5" fill="#00e5ff"/><rect x="283" y="134" width="49" height="21" rx="5" fill="#00e5ff"/><rect x="336" y="134" width="49" height="21" rx="5" fill="#00e5ff"/></g>
@@ -179,7 +179,7 @@ const GAMES=[
     <rect x="140" y="250" width="120" height="20" rx="10" fill="#00e1ff" filter="url(#nglow)"/>
     <rect x="143" y="254" width="16" height="12" rx="4" fill="#ff2ef0"/><rect x="241" y="254" width="16" height="12" rx="4" fill="#ff2ef0"/>
     <g transform="translate(70 200)"><rect width="46" height="22" rx="11" fill="#ff3355" filter="url(#nglow)"/><text x="23" y="16.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" font-family="monospace">L</text></g>`},
-  {id:'stack',name:'NEON STACK',file:'games/stack.html',c:['#0b0620','#00b8d0','#0a5a78'],art:`
+  {id:'stack',name:'STACK',file:'games/stack.html',c:['#0b0620','#00b8d0','#0a5a78'],art:`
     <rect width="400" height="300" fill="#0b0620"/>
     <g stroke="#78c8ff" stroke-opacity=".12" stroke-width="1"><path d="M80 0v300M110 0v300M140 0v300M170 0v300M200 0v300M230 0v300M260 0v300M290 0v300M320 0v300M350 0v300M380 0v300M80 30h300M80 60h300M80 90h300M80 120h300M80 150h300M80 180h300M80 210h300M80 240h300M80 270h300"/></g>
     <rect x="76" y="-10" width="308" height="314" rx="8" fill="none" stroke="#00f0ff" stroke-width="4" filter="url(#sglow)"/>
@@ -187,7 +187,7 @@ const GAMES=[
     <rect x="203" y="213" width="24" height="24" rx="3" fill="none" stroke="#ff3355" stroke-width="2" opacity=".6"/><rect x="173" y="243" width="24" height="24" rx="3" fill="none" stroke="#ff3355" stroke-width="2" opacity=".6"/><rect x="203" y="243" width="24" height="24" rx="3" fill="none" stroke="#ff3355" stroke-width="2" opacity=".6"/><rect x="233" y="243" width="24" height="24" rx="3" fill="none" stroke="#ff3355" stroke-width="2" opacity=".6"/>
     <g filter="url(#sglow)"><rect x="81" y="271" width="28" height="28" rx="3" fill="#ff2ef0"/><rect x="111" y="271" width="28" height="28" rx="3" fill="#ff2ef0"/><rect x="141" y="271" width="28" height="28" rx="3" fill="#00f0ff"/><rect x="171" y="271" width="28" height="28" rx="3" fill="#00f0ff"/><rect x="231" y="271" width="28" height="28" rx="3" fill="#39ff14"/><rect x="261" y="271" width="28" height="28" rx="3" fill="#39ff14"/><rect x="291" y="271" width="28" height="28" rx="3" fill="#ff8a00"/><rect x="321" y="271" width="28" height="28" rx="3" fill="#ff8a00"/><rect x="351" y="271" width="28" height="28" rx="3" fill="#7a5cff"/><rect x="81" y="241" width="28" height="28" rx="3" fill="#ffe600"/><rect x="141" y="241" width="28" height="28" rx="3" fill="#00f0ff"/><rect x="171" y="241" width="28" height="28" rx="3" fill="#00f0ff"/><rect x="261" y="241" width="28" height="28" rx="3" fill="#39ff14"/><rect x="291" y="241" width="28" height="28" rx="3" fill="#39ff14"/><rect x="321" y="241" width="28" height="28" rx="3" fill="#ff8a00"/><rect x="351" y="241" width="28" height="28" rx="3" fill="#7a5cff"/><rect x="81" y="211" width="28" height="28" rx="3" fill="#ffe600"/><rect x="111" y="211" width="28" height="28" rx="3" fill="#ffe600"/><rect x="351" y="211" width="28" height="28" rx="3" fill="#7a5cff"/><rect x="321" y="211" width="28" height="28" rx="3" fill="#7a5cff"/><rect x="201" y="61" width="28" height="28" rx="3" fill="#ff3355"/><rect x="171" y="91" width="28" height="28" rx="3" fill="#ff3355"/><rect x="201" y="91" width="28" height="28" rx="3" fill="#ff3355"/><rect x="231" y="91" width="28" height="28" rx="3" fill="#ff3355"/></g>
     <g fill="#fff" opacity=".35"><rect x="205" y="65" width="8" height="3"/><rect x="175" y="95" width="8" height="3"/><rect x="205" y="95" width="8" height="3"/><rect x="235" y="95" width="8" height="3"/></g>`},
-  {id:'maze',name:'NEON MAZE',file:'games/maze.html',c:['#06041a','#00e5ff','#0a4a78'],art:`
+  {id:'maze',name:'MAZE',file:'games/maze.html',c:['#06041a','#00e5ff','#0a4a78'],art:`
     <defs><filter id="mglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="300" fill="#06041a"/>
     <g fill="none" stroke="#00e5ff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" filter="url(#mglow)">
@@ -199,7 +199,7 @@ const GAMES=[
     <g transform="translate(80 250)"><rect x="-17" y="-16" width="34" height="31" rx="10" fill="#00f0ff" filter="url(#mglow)"/><rect x="-12" y="-10" width="24" height="12" rx="5" fill="#10163a"/><rect x="-7" y="-8" width="5" height="8" rx="2.5" fill="#fff"/><rect x="3" y="-8" width="5" height="8" rx="2.5" fill="#fff"/><path d="M0-16v-8" stroke="#00f0ff" stroke-width="3"/><circle cy="-26" r="3.5" fill="#ff2ef0"/></g>
     <g transform="translate(290 250)" stroke="#ff3355" stroke-width="3" stroke-linecap="round"><path d="M-14-4h-8M-14 4h-8M14-4h8M14 4h8M-5-14q-4-8-10-8M5-14q4-8 10-8"/><ellipse rx="16" ry="15" fill="#ff3355" stroke="none" filter="url(#mglow)"/><circle cx="-6" cy="-3" r="5" fill="#fff" stroke="none"/><circle cx="6" cy="-3" r="5" fill="#fff" stroke="none"/><circle cx="-8" cy="-3" r="2.5" fill="#14102e" stroke="none"/><circle cx="4" cy="-3" r="2.5" fill="#14102e" stroke="none"/></g>
     <g transform="translate(200 185)" stroke="#39ff14" stroke-width="3" stroke-linecap="round"><path d="M-14-4h-8M-14 4h-8M14-4h8M14 4h8M-5-14q-4-8-10-8M5-14q4-8 10-8"/><ellipse rx="16" ry="15" fill="#39ff14" stroke="none" filter="url(#mglow)"/><circle cx="-6" cy="-3" r="5" fill="#fff" stroke="none"/><circle cx="6" cy="-3" r="5" fill="#fff" stroke="none"/><circle cx="-4" cy="-1" r="2.5" fill="#14102e" stroke="none"/><circle cx="8" cy="-1" r="2.5" fill="#14102e" stroke="none"/></g>`},
-  {id:'hop',name:'NEON HOP',file:'games/hop.html',c:['#04020c','#39ff14','#0a5a2a'],art:`
+  {id:'hop',name:'HOP',file:'games/hop.html',c:['#04020c','#39ff14','#0a5a2a'],art:`
     <defs><filter id="hglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="300" fill="#0d0a18"/>
     <rect width="400" height="40" fill="#0b2a12"/>
@@ -214,7 +214,7 @@ const GAMES=[
     <g fill="#fffbe0"><circle cx="146" cy="203" r="4"/><circle cx="146" cy="221" r="4"/><circle cx="254" cy="253" r="4"/><circle cx="254" cy="271" r="4"/></g>
     <g transform="translate(200 205)" filter="url(#hglow)"><ellipse cx="-11" cy="-36" rx="8" ry="20" fill="#f6f2ff"/><ellipse cx="11" cy="-36" rx="8" ry="20" fill="#f6f2ff"/><ellipse cy="10" rx="27" ry="26" fill="#f6f2ff"/><circle cy="-12" r="20" fill="#f6f2ff"/></g>
     <g transform="translate(200 205)"><ellipse cx="-11" cy="-37" rx="3.5" ry="13" fill="#ff9ad5"/><ellipse cx="11" cy="-37" rx="3.5" ry="13" fill="#ff9ad5"/><circle cx="-7.5" cy="-15" r="4" fill="#1b1030"/><circle cx="7.5" cy="-15" r="4" fill="#1b1030"/><circle cy="-7" r="3" fill="#ff4fa8"/></g>`},
-  {id:'mole',name:'NEON MOLE',file:'games/mole.html',c:['#05030d','#ffae00','#7a4a00'],art:`
+  {id:'mole',name:'MOLE',file:'games/mole.html',c:['#05030d','#ffae00','#7a4a00'],art:`
     <defs><filter id="dglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="42" fill="#120a30"/>
     <g fill="#fff"><circle cx="40" cy="14" r="1.5"/><circle cx="120" cy="24" r="1.5"/><circle cx="210" cy="10" r="1.5"/><circle cx="300" cy="20" r="1.5"/></g>
@@ -230,7 +230,7 @@ const GAMES=[
     <g transform="translate(160 165)"><ellipse cx="-4" cy="4" rx="34" ry="27" fill="#8b5a3c" filter="url(#dglow)"/><ellipse cx="28" cy="5" rx="13" ry="9" fill="#c48a62"/><circle cx="41" cy="3" r="6.5" fill="#ff5fb0"/><circle cx="15" cy="-3" r="4.5" fill="#1b1030"/><path d="M-27-10a25 25 0 0 1 50 0z" fill="#ffd23f"/><rect x="-30" y="-12" width="60" height="6" rx="3" fill="#e8a800"/><circle cx="11" cy="-24" r="6.5" fill="#fffbe0" filter="url(#dglow)"/><ellipse cx="22" cy="24" rx="11" ry="7" fill="#ffc9a8"/></g>
     <g fill="rgba(160,246,255,.25)" stroke="#9ff6ff" stroke-width="3" filter="url(#dglow)"><circle cx="216" cy="165" r="9"/><circle cx="238" cy="165" r="6"/><circle cx="258" cy="165" r="9"/></g>
     <g transform="translate(300 160)"><circle r="44" fill="none" stroke="#9ff6ff" stroke-width="4" opacity=".7"/><path d="M-32 0a32 32 0 0 1 64 0v26q-8 8-16 0t-16 0-16 0-16 0z" fill="#ff8ae6" filter="url(#dglow)"/><ellipse cx="-12" cy="-4" rx="9" ry="11" fill="#fff"/><ellipse cx="12" cy="-4" rx="9" ry="11" fill="#fff"/><path d="M-17-9l10 10M-7-9l-10 10M7-9l10 10M17-9l-10 10" stroke="#2a0838" stroke-width="3"/><circle cy="15" r="5" fill="#2a0838"/></g>`},
-  {id:'siege',name:'NEON SIEGE',file:'games/siege.html',c:['#05031a','#00e5ff','#0a3a78'],art:`
+  {id:'siege',name:'SIEGE',file:'games/siege.html',c:['#05031a','#00e5ff','#0a3a78'],art:`
     <defs><filter id="sglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="300" fill="#07041e"/>
     <g fill="#fff" opacity=".7"><circle cx="30" cy="20" r="1.5"/><circle cx="140" cy="12" r="1.2"/><circle cx="260" cy="30" r="1.5"/><circle cx="370" cy="16" r="1.2"/><circle cx="90" cy="150" r="1.2"/><circle cx="330" cy="160" r="1.5"/></g>
@@ -248,7 +248,7 @@ const GAMES=[
     <path d="M0 282h400" stroke="#39ff14" stroke-width="3" filter="url(#sglow)"/>
     <g transform="translate(200 262)" filter="url(#sglow)" fill="#7dfcff"><rect x="-30" y="0" width="60" height="16" rx="6"/><path d="M-16 2a16 16 0 0 1 32 0z"/><rect x="-4" y="-22" width="8" height="20"/></g>
     <circle cx="200" cy="262" r="4" fill="#ff2ef0"/>`},
-  {id:'drift',name:'NEON DRIFT',file:'games/drift.html',c:['#0a0424','#b07bff','#3a1670'],art:`
+  {id:'drift',name:'DRIFT',file:'games/drift.html',c:['#0a0424','#b07bff','#3a1670'],art:`
     <defs><filter id="drglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <radialGradient id="drneb" cx=".25" cy=".3" r=".6"><stop offset="0" stop-color="#7a3cff" stop-opacity=".35"/><stop offset="1" stop-color="#0a0424" stop-opacity="0"/></radialGradient></defs>
     <rect width="400" height="300" fill="#0a0424"/><rect width="400" height="300" fill="url(#drneb)"/>
@@ -267,7 +267,7 @@ const GAMES=[
       <path d="M8.5 0Q3-5.4-4.2-4Q-6.4 0-4.2 4Q3 5.4 8.5 0z" fill="#123a58" stroke="#7dfcff" stroke-width=".9"/>
       <ellipse cx="1.8" cy="0" rx="2.6" ry="1.9" fill="#ffe600"/><circle cx="2.6" cy="-.7" r=".7" fill="#fff"/>
     </g>`},
-  {id:'swarm',name:'NEON SWARM',file:'games/swarm.html',c:['#0b0426','#ff3ec8','#5a1060'],art:`
+  {id:'swarm',name:'SWARM',file:'games/swarm.html',c:['#0b0426','#ff3ec8','#5a1060'],art:`
     <defs><filter id="swglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <linearGradient id="swbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a050ff" stop-opacity=".55"/><stop offset="1" stop-color="#00e5ff" stop-opacity=".2"/></linearGradient></defs>
     <rect width="400" height="300" fill="#0b0426"/>
@@ -283,7 +283,7 @@ const GAMES=[
       <g transform="translate(118 252) scale(4)"><path d="M0-4L6.8 4V6.5L2 4.6H-2L-6.8 6.5V4z" fill="#ff4fd8"/><path d="M0-7.5Q3.2-2 2.7 5.5H-2.7Q-3.2-2 0-7.5z" fill="#123a58" stroke="#7dfcff" stroke-width=".9"/><ellipse cx="0" cy="-1.6" rx="1.3" ry="2.3" fill="#ffe600"/></g>
     </g>
     <g fill="#e8ffff" filter="url(#swglow)"><rect x="116" y="190" width="4" height="18" rx="2"/><rect x="116" y="140" width="4" height="18" rx="2"/></g>`},
-  {id:'climb',name:'NEON CLIMB',file:'games/climb.html',c:['#07031a','#ff3ec8','#00a8c8'],art:`
+  {id:'climb',name:'CLIMB',file:'games/climb.html',c:['#07031a','#ff3ec8','#00a8c8'],art:`
     <defs><filter id="clglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="300" fill="#07031a"/>
     <g fill="#140a3c"><rect x="10" y="210" width="40" height="90"/><rect x="60" y="180" width="34" height="120"/><rect x="300" y="190" width="44" height="110"/><rect x="352" y="160" width="40" height="140"/></g>
@@ -297,14 +297,14 @@ const GAMES=[
     <g transform="translate(78 92) scale(2.2)"><rect x="-9" y="-6" width="6" height="6" fill="#4a1a7a"/><rect x="3" y="-6" width="6" height="6" fill="#4a1a7a"/><rect x="-12" y="-22" width="24" height="17" rx="4" fill="#8a2be2"/><circle cy="-12" r="3" fill="#ffb000"/><rect x="-9" y="-34" width="18" height="13" rx="3" fill="#9b3cf0"/><path d="M-8-34l-3-6 7 6zM8-34l3-6-7 6z" fill="#5a1a90"/><rect x="-6" y="-30" width="4" height="3" fill="#ff2e4a"/><rect x="2" y="-30" width="4" height="3" fill="#ff2e4a"/><path d="M-11-19l-5-12M11-19l5-12" stroke="#a050ff" stroke-width="3.5" stroke-linecap="round"/></g>
     <g transform="translate(200 210) scale(3.4)"><rect x="-3.4" y="-4" width="2.4" height="4" fill="#ff8a00"/><rect x="1" y="-4" width="2.4" height="4" fill="#ff8a00"/><rect x="-4.5" y="-10.5" width="9" height="7" rx="2" fill="#00c8e8"/><path d="M-4-9l-2.5-3M4-9l2.5-3" stroke="#00e5ff" stroke-width="1.6" stroke-linecap="round"/><circle cy="-14" r="4.4" fill="#f2fbff"/><rect x="-1.4" y="-16" width="5.2" height="3" rx="1.4" fill="#ffd400"/><path d="M0-18.3V-21" stroke="#ff3ec8" stroke-width=".9"/><circle cy="-21.4" r="1.3" fill="#ff3ec8"/></g>
     <g transform="translate(330 60) scale(2.6)"><g fill="#ff7ad9"><ellipse cx="-5" cy="-1" rx="4" ry="2" transform="rotate(-25 -5 -1)"/><ellipse cx="5" cy="-1" rx="4" ry="2" transform="rotate(25 5 -1)"/></g><circle r="4.5" fill="#ffc2ee"/><path d="M3.5.2l3 1-3 1z" fill="#ffb000"/><circle cx="1.6" cy="-1" r="1" fill="#1a1030"/><circle r="8" cy="-.5" fill="rgba(0,229,255,.12)" stroke="#00e5ff" stroke-width=".8"/></g>`},
-  {id:'scan',name:'NEON SCAN',file:'games/scan.html',c:['#06031a','#00e5ff','#9b3dff'],art:`
+  {id:'scan',name:'SCAN',file:'games/scan.html',c:['#06031a','#00e5ff','#9b3dff'],art:`
     <defs><filter id="scglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="300" fill="#06031a"/>
     <g stroke="#ff3ec8" stroke-opacity=".25"><path d="M0 270h400M0 290h400M200 252 40 300M200 252 360 300"/></g>
     <rect x="32" y="52" width="338" height="200" rx="14" fill="#0a051e" stroke="#ff3ec8" stroke-width="3" filter="url(#scglow)"/>
     <rect x="42" y="62" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><rect x="88" y="62" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><text x="109" y="94" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="900" font-size="30" fill="#00e5ff" filter="url(#scglow)">1</text><rect x="134" y="62" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><text x="155" y="94" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="900" font-size="30" fill="#00e5ff" filter="url(#scglow)">1</text><rect x="180" y="62" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="226" y="62" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="272" y="62" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="318" y="62" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="42" y="108" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><text x="63" y="140" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="900" font-size="30" fill="#00e5ff" filter="url(#scglow)">1</text><rect x="88" y="108" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><text x="109" y="140" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="900" font-size="30" fill="#39ff14" filter="url(#scglow)">2</text><rect x="134" y="108" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="180" y="108" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="226" y="108" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="272" y="108" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="318" y="108" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="42" y="154" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><text x="63" y="186" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="900" font-size="30" fill="#00e5ff" filter="url(#scglow)">1</text><rect x="88" y="154" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="134" y="154" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="180" y="154" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="226" y="154" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="272" y="154" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><text x="293" y="186" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="900" font-size="30" fill="#00e5ff" filter="url(#scglow)">1</text><rect x="318" y="154" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><rect x="42" y="200" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="88" y="200" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="134" y="200" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="180" y="200" width="42" height="42" rx="7" fill="#1a1248" stroke="#00e5ff" stroke-opacity=".75" stroke-width="2"/><rect x="226" y="200" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><text x="247" y="232" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="900" font-size="30" fill="#ffe600" filter="url(#scglow)">3</text><rect x="272" y="200" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><text x="293" y="232" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="900" font-size="30" fill="#39ff14" filter="url(#scglow)">2</text><rect x="318" y="200" width="42" height="42" rx="6" fill="#07041a" stroke="#3a2a7a" stroke-width="1.5"/><text x="339" y="232" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="900" font-size="30" fill="#00e5ff" filter="url(#scglow)">1</text><g transform="translate(155 129)" filter="url(#scglow)"><path d="M-6 16V-16" stroke="#e8f7ff" stroke-width="3" stroke-linecap="round"/><path d="M-5-16L14-11-5-3z" fill="#ff3ec8"/></g><g transform="translate(339 83)" filter="url(#scglow)"><path d="M-6 16V-16" stroke="#e8f7ff" stroke-width="3" stroke-linecap="round"/><path d="M-5-16L14-11-5-3z" fill="#ff3ec8"/></g>
     <rect x="226" y="154" width="42" height="42" rx="6" fill="#07041a" stroke="#ff2e6a" stroke-width="2"/><g transform="translate(247 177) scale(1.9)"><g stroke="#ff9cf0" stroke-width="2" stroke-linecap="round" fill="none"><path d="M-4-9q2-6 6-6M4-9q-2-6-6-6" transform="scale(1 1)"/><path d="M-8-2h-5M-8 3h-5M-8 8l-4 3M8-2h5M8 3h5M8 8l4 3"/></g><circle cx="2" cy="-15" r="2" fill="#ffe600"/><circle cx="-2" cy="-15" r="2" fill="#ffe600"/><ellipse rx="9" ry="10" fill="#9b3dff" filter="url(#scglow)"/><circle cx="-3.3" cy="-1.5" r="2.6" fill="#fff"/><circle cx="3.3" cy="-1.5" r="2.6" fill="#fff"/><circle cx="-3" cy="-1.2" r="1.3" fill="#120530"/><circle cx="3.6" cy="-1.2" r="1.3" fill="#120530"/><path d="M-2.4 3q2.4 2.2 4.8 0" stroke="#120530" stroke-width="1.2" fill="none"/></g>`},
-  {id:'rally',name:'NEON RALLY',file:'games/rally.html',c:['#05030f','#00f0ff','#ff2ef0'],art:`
+  {id:'rally',name:'RALLY',file:'games/rally.html',c:['#05030f','#00f0ff','#ff2ef0'],art:`
     <defs><filter id="rlglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="300" fill="#05030f"/>
     <rect x="22" y="22" width="356" height="256" rx="16" fill="#080520" stroke="#7a5cff" stroke-width="4" filter="url(#rlglow)"/>
@@ -318,7 +318,7 @@ const GAMES=[
     <g fill="#00f0ff"><circle cx="96" cy="186" r="4" opacity=".25"/><circle cx="118" cy="178" r="5.5" opacity=".4"/><circle cx="140" cy="170" r="7" opacity=".55"/></g>
     <circle cx="166" cy="160" r="11" fill="#fff" filter="url(#rlglow)"/>
     <circle cx="262" cy="214" r="18" fill="#39ff1455" stroke="#39ff14" stroke-width="3" filter="url(#rlglow)"/><path d="M253 214h18M262 205v18" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`},
-  {id:'fuse',name:'NEON FUSE',file:'games/fuse.html',c:['#0a0720','#ff8a00','#00e5ff'],art:`
+  {id:'fuse',name:'FUSE',file:'games/fuse.html',c:['#0a0720','#ff8a00','#00e5ff'],art:`
     <defs><filter id="fuglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <radialGradient id="fubomb" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#5a4a90"/><stop offset="1" stop-color="#120a2a"/></radialGradient></defs>
     <rect width="400" height="300" fill="#0a0720"/>
@@ -336,7 +336,7 @@ const GAMES=[
       <rect x="-16" y="-13" width="32" height="16" rx="7" fill="#0a1a3a"/><circle cx="-6" cy="-5" r="3.5" fill="#39ffd0"/><circle cx="8" cy="-5" r="3.5" fill="#39ffd0"/>
       <circle cy="11" r="3.5" fill="#ff8a00"/></g>
     <g transform="translate(320 176)" filter="url(#fuglow)"><ellipse rx="22" ry="20" fill="#ff4fd8"/><circle cx="-7" cy="-3" r="6" fill="#fff"/><circle cx="7" cy="-3" r="6" fill="#fff"/><circle cx="-5" cy="-3" r="3" fill="#111"/><circle cx="9" cy="-3" r="3" fill="#111"/></g>`},
-  {id:'cargo',name:'NEON CARGO',file:'games/cargo.html',c:['#0b0720','#ffb000','#ff3ec8'],art:`
+  {id:'cargo',name:'CARGO',file:'games/cargo.html',c:['#0b0720','#ffb000','#ff3ec8'],art:`
     <defs><filter id="cgglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="300" fill="#0b0720"/>
     <g fill="#110c2c" stroke="#2a1f5a" stroke-width="1"><rect x="50" y="50" width="50" height="50"/><rect x="50" y="100" width="50" height="50"/><rect x="50" y="150" width="50" height="50"/><rect x="50" y="200" width="50" height="50"/><rect x="100" y="50" width="50" height="50"/><rect x="100" y="100" width="50" height="50"/><rect x="100" y="150" width="50" height="50"/><rect x="100" y="200" width="50" height="50"/><rect x="150" y="50" width="50" height="50"/><rect x="150" y="100" width="50" height="50"/><rect x="150" y="150" width="50" height="50"/><rect x="150" y="200" width="50" height="50"/><rect x="200" y="50" width="50" height="50"/><rect x="200" y="100" width="50" height="50"/><rect x="200" y="150" width="50" height="50"/><rect x="200" y="200" width="50" height="50"/><rect x="250" y="50" width="50" height="50"/><rect x="250" y="100" width="50" height="50"/><rect x="250" y="150" width="50" height="50"/><rect x="250" y="200" width="50" height="50"/><rect x="300" y="50" width="50" height="50"/><rect x="300" y="100" width="50" height="50"/><rect x="300" y="150" width="50" height="50"/><rect x="300" y="200" width="50" height="50"/></g>
@@ -357,7 +357,7 @@ const GAMES=[
       <rect x="-16" y="-5" width="32" height="30" rx="6" fill="#ffb000" filter="url(#cgglow)"/><rect x="-15" y="17" width="30" height="8" rx="3" fill="#b86a00"/>
       <rect x="-11" y="-2" width="22" height="17" rx="3" fill="#ffd27a" stroke="#2a1600" stroke-width="1.5"/><circle cy="7" r="4.5" fill="#00e5ff"/><circle cy="21" r="3" fill="#ff3ec8"/>
       <g transform="translate(0 -20)"><rect x="-13" y="-13" width="26" height="26" rx="4" fill="#2a0b3a" stroke="#ff3ec8" stroke-width="2.5"/><path d="M-8-8L8 8M8-8L-8 8" stroke="#ff3ec8" stroke-opacity=".75" stroke-width="2"/></g></g>`},
-  {id:'squad',name:'NEON SQUAD',file:'games/squad.html',c:['#0b0426','#00e5ff','#ff2e6a'],art:`
+  {id:'squad',name:'SQUAD',file:'games/squad.html',c:['#0b0426','#00e5ff','#ff2e6a'],art:`
     <defs><filter id="sqglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="300" fill="#0b0426"/>
     <path d="M10 300L128 40h44L150 300z" fill="#00e5ff" opacity=".12"/><path d="M150 300l22-260h56l22 260z" fill="#ff2e6a" opacity=".12"/><path d="M250 300L228 40h44l118 260z" fill="#ffd000" opacity=".12"/>
@@ -376,7 +376,7 @@ const GAMES=[
       <g transform="translate(176 260)"><rect x="-9" y="-26" width="18" height="22" rx="4"/><circle cy="-32" r="7"/><path d="M8-20v-18" stroke-width="4"/></g>
       <g transform="translate(200 266)"><rect x="-9" y="-26" width="18" height="22" rx="4"/><circle cy="-32" r="7"/><path d="M8-20v-18" stroke-width="4"/></g>
       <g transform="translate(224 260)"><rect x="-9" y="-26" width="18" height="22" rx="4"/><circle cy="-32" r="7"/><path d="M8-20v-18" stroke-width="4"/></g></g>`},
-  {id:'tiles',name:'NEON TILES',file:'games/tiles.html',c:['#0a0620','#8f7bff','#00e5ff'],art:`
+  {id:'tiles',name:'TILES',file:'games/tiles.html',c:['#0a0620','#8f7bff','#00e5ff'],art:`
     <defs><filter id="tlglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <rect width="400" height="300" fill="#0a0620"/>
     <rect x="27" y="197" width="56" height="74" rx="9" fill="#3a2a8a"/><rect x="20" y="190" width="56" height="74" rx="9" fill="#1e1650" stroke="#8f7bff" stroke-width="2.5"/><path transform="translate(48 227)" d="M0 16C-26 0-14-20 0-8 14-20 26 0 0 16z" fill="none" stroke="#ff3ec8" stroke-width="5" filter="url(#tlglow)"/>
@@ -397,7 +397,7 @@ const GAMES=[
     <rect x="261" y="69" width="56" height="74" rx="9" fill="#3a2a8a"/><rect x="254" y="62" width="56" height="74" rx="9" fill="#1e1650" stroke="#8f7bff" stroke-width="2.5"/><path transform="translate(282 99)" d="M0 16C-26 0-14-20 0-8 14-20 26 0 0 16z" fill="none" stroke="#ff3ec8" stroke-width="5" filter="url(#tlglow)"/>
     <rect x="133" y="29" width="56" height="74" rx="9" fill="#3a2a8a"/><rect x="126" y="22" width="56" height="74" rx="9" fill="#1e1650" stroke="#ffffff" stroke-width="4" filter="url(#tlglow)"/><path transform="translate(154 59)" d="M0-19L5.3-7.3 18-6.2 8.5 2.4 11.2 15 0 8.5-11.2 15-8.5 2.4-18-6.2-5.3-7.3z" fill="#00e5ff" filter="url(#tlglow)"/>
     <rect x="197" y="29" width="56" height="74" rx="9" fill="#3a2a8a"/><rect x="190" y="22" width="56" height="74" rx="9" fill="#1e1650" stroke="#ffffff" stroke-width="4" filter="url(#tlglow)"/><path transform="translate(218 59)" d="M0-19L5.3-7.3 18-6.2 8.5 2.4 11.2 15 0 8.5-11.2 15-8.5 2.4-18-6.2-5.3-7.3z" fill="#00e5ff" filter="url(#tlglow)"/>`},
-  {id:'go',name:'NEON GO',file:'games/go.html',c:['#07041a','#00e5ff','#ff3ec8'],art:`
+  {id:'go',name:'GO',file:'games/go.html',c:['#07041a','#00e5ff','#ff3ec8'],art:`
     <defs><filter id="goglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <radialGradient id="gob" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5a4a7a"/><stop offset=".5" stop-color="#1d1530"/><stop offset="1" stop-color="#07040f"/></radialGradient>
       <radialGradient id="gow" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#dff6ff"/><stop offset="1" stop-color="#9ccbe0"/></radialGradient></defs>
@@ -409,7 +409,7 @@ const GAMES=[
     <circle cx="270" cy="110" r="6" fill="none" stroke="#ff3ec8" stroke-width="2.5"/>
     <g fill="rgba(255,62,200,.8)"><rect x="89" y="34" width="12" height="12"/><rect x="124" y="34" width="12" height="12"/><rect x="89" y="69" width="12" height="12"/></g>
     <g fill="rgba(0,229,255,.8)"><rect x="299" y="244" width="12" height="12"/><rect x="264" y="244" width="12" height="12"/><rect x="299" y="209" width="12" height="12"/></g>`},
-  {id:'drill',name:'NEON DRILL',file:'games/drill.html',c:['#06070d','#1e9bff','#ffffff'],art:`
+  {id:'drill',name:'DRILL',file:'games/drill.html',c:['#06070d','#1e9bff','#ffffff'],art:`
     <defs><filter id="drglow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <radialGradient id="drunit" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#c8c8d0"/><stop offset=".45" stop-color="#6a6a74"/><stop offset="1" stop-color="#1c1c22"/></radialGradient></defs>
     <rect width="400" height="300" fill="#06070d"/>
@@ -542,7 +542,7 @@ function open(id){
 }
 function show(){
   stage.classList.remove('on');ask.classList.remove('on');menu.style.display='';
-  frame.src='about:blank';cur=null;document.title='FREE MINI GAMES';
+  frame.src='about:blank';cur=null;document.title='NEON';
   checkUpdate();
 }
 function route(){const id=location.hash.slice(1);id&&GAMES.some(g=>g.id===id)?open(id):show()}
