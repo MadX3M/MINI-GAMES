@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:#05030f;overflow:hidden;touch-action:n
   font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;color:#e8f7ff}
 body{--u:1}
 #game{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+body.playing #game{cursor:none}
 .corner{position:absolute;top:calc(var(--u)*8px);width:calc(var(--u)*42px);height:calc(var(--u)*42px);border-radius:calc(var(--u)*10px);
   border:calc(var(--u)*2px) solid #00f0ff;background:rgba(0,240,255,.08);color:#00f0ff;padding:0;cursor:pointer;display:grid;place-items:center;
   box-shadow:0 0 calc(var(--u)*10px) rgba(0,240,255,.45);z-index:4}
@@ -73,9 +74,9 @@ h2{margin:0;font-size:calc(var(--u)*48px);color:#fff;text-shadow:0 0 calc(var(--
   <div class="opts" id="opts"></div>
   <button class="big" id="startBtn">START</button>
   <div class="help">
-    <b>Drag</b> your paddle with a finger or the mouse. <b>2 players:</b> each drags on their own side.<br>
+    <b>Drag</b> your paddle with a finger or move the mouse. <b>2 players:</b> each drags on their own side.<br>
     <b>Air hockey:</b> move your round paddle anywhere on your half and shoot the puck into the goal.<br>
-    <b>Keys:</b> Player 1 W A S D &nbsp; Player 2 arrows &nbsp; <b>P</b> pause &nbsp; <b>M</b> sound
+    <b>Keys:</b> Player 1 W A S D &nbsp; Player 2 arrows &nbsp; <b>Space</b> or <b>P</b> pause &nbsp; <b>M</b> sound
   </div>
   <div class="rec" id="recLine"></div>
 </div>
@@ -251,6 +252,7 @@ function startGame() {
   ball = { x: FW / 2, y: FL / 2, vx: 0, vy: 0, sp: 0 };
   countdown = 3; state = 'count'; paused = false; serveTo = 1;
   showScreen(null); $('pauseBtn').hidden = false;
+  lockMouse(); setPlaying();
   snd.beep(false);
 }
 function resetBall() {
@@ -269,9 +271,10 @@ function showScreen(id) {
 function setPaused(v) {
   if (state === 'menu' || state === 'over') return;
   paused = v; showScreen(v ? 'scrPause' : null);
-  if (!v) last = performance.now();
+  if (!v) { last = performance.now(); lockMouse(); } else unlockMouse();
+  setPlaying();
 }
-function toMenu() { state = 'menu'; paused = false; $('pauseBtn').hidden = true; buildOpts(); showScreen('scrStart'); }
+function toMenu() { state = 'menu'; paused = false; $('pauseBtn').hidden = true; unlockMouse(); setPlaying(); buildOpts(); showScreen('scrStart'); }
 
 /* ---------- effects ---------- */
 function burst(x, y, color, n = 14, sp = 260) {
@@ -385,7 +388,7 @@ function pointTo(side) {
 }
 
 function endGame(winner) {
-  state = 'over'; $('pauseBtn').hidden = true; ballFx = null; orb = null; trail = [];
+  state = 'over'; $('pauseBtn').hidden = true; unlockMouse(); setPlaying(); ballFx = null; orb = null; trail = [];
   const best = +store.get(kBest(cfg.game), '0') || 0, isNew = maxRally > best;
   if (isNew) store.set(kBest(cfg.game), String(maxRally));
   let title, col;
@@ -801,8 +804,39 @@ function loop(now) {
    ========================================================= */
 const ptrs = new Map();
 function sideFor(y) { return cfg.mode === '1' ? 1 : (y > FL / 2 ? 1 : 2); }
+/* Player protection (ALEX 2026-12-14): on a computer the mouse is locked to the field while a game runs.
+   The system cursor is hidden and the paddle itself is the cursor (ALEX: "the paddle is the cursor"):
+   the mouse's own movement moves player 1's paddle, clamped to where that paddle may go, so it can never
+   leave the field. Releasing the lock (Esc, switching window) pauses the game. */
+const FINE = matchMedia('(pointer:fine)').matches;
+const vc = { x: 0, y: 0, on: false };
+const isLocked = () => document.pointerLockElement === cv;
+function lockMouse() {
+  if (!FINE || !cv.requestPointerLock || isLocked()) return;
+  if (p1) { vc.x = p1.x; vc.y = p1.y; }
+  try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+}
+function unlockMouse() { if (isLocked()) try { document.exitPointerLock(); } catch (_) {} }
+function setPlaying() { document.body.classList.toggle('playing', state !== 'menu' && state !== 'over' && !paused); }
+document.addEventListener('pointerlockchange', () => {
+  vc.on = isLocked();
+  if (!vc.on && !paused && (state === 'play' || state === 'serve' || state === 'count')) setPaused(true);
+});
+function lockedMove(e) {
+  if (state === 'menu' || state === 'over' || paused || !cfg) return;
+  const pp = p1;
+  if (cfg.game === 'hockey') {
+    const r = malR(pp);
+    vc.x = clamp(vc.x + e.movementX / S, r, FW - r); vc.y = clamp(vc.y + e.movementY / S, FL / 2 + r, FL - r);
+  } else {
+    const half = pp.cur / 2;
+    vc.x = clamp(vc.x + e.movementX / S, half, FW - half); vc.y = pp.y;
+  }
+  pp.target = vc.x; pp.tx = vc.x; pp.ty = vc.y;
+}
 function ptrMove(e, down) {
   if (state === 'menu' || state === 'over' || paused || !cfg) return;
+  if (isLocked()) { if (e.pointerType === 'mouse') { if (!down) lockedMove(e); return; } }
   const [x, y] = fromScreen(e.clientX, e.clientY);
   let side = ptrs.get(e.pointerId);
   if (down || side === undefined) {
@@ -814,7 +848,7 @@ function ptrMove(e, down) {
   const pp = side === 1 ? p1 : p2;
   pp.target = x; pp.tx = x; pp.ty = y;
 }
-cv.addEventListener('pointerdown', e => { snd.unlock(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} ptrMove(e, true); e.preventDefault(); });
+cv.addEventListener('pointerdown', e => { snd.unlock(); if (e.pointerType === 'mouse' && !isLocked() && !paused && state !== 'menu' && state !== 'over') lockMouse(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} ptrMove(e, true); e.preventDefault(); });
 cv.addEventListener('pointermove', e => ptrMove(e, false));
 const endPtr = e => ptrs.delete(e.pointerId);
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
@@ -823,7 +857,7 @@ addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true;
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (state !== 'menu' && state !== 'over') setPaused(!paused); }
+  if (e.code === 'KeyP' || e.code === 'Escape' || (e.code === 'Space' && state !== 'menu' && state !== 'over')) { if (state !== 'menu' && state !== 'over') setPaused(!paused); }
   else if (e.code === 'KeyM') snd.toggle();
   else if ((e.code === 'Enter' || e.code === 'Space') && (state === 'menu' || (state === 'over' && $('scrEnd').classList.contains('on')))) {
     if (document.activeElement && document.activeElement.tagName === 'BUTTON' && e.code !== 'Space') return;
