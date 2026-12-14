@@ -30,7 +30,7 @@ Ready-made installers are built automatically on GitHub:
 | **STAR RANGER** | A vertical space shooter with weapons, bosses, levels and a free-flight mode. |
 | **GO** | The board game Go: play against the computer (easy, normal, hard) or with two players on one device. |
 | **DRILL** | A drilling shooter seen from above: your squad fires upward and cuts through a sliding rock wall. Shoot +1 gates for more drillers and reward boxes for faster shots, stronger shots and mega blasts. Levels end with a core to destroy, plus free play. |
-| **CHESS** | Animated battle chess with a retro pixel-art look: the pieces are little characters that walk across the board, and every capture plays a short comic fight scene (each piece has its own attack, each victim its own reaction). Full chess rules, against the computer (easy, normal, hard) or with two players on one device. Fight scenes can be turned off. |
+| **CHESS** | Animated battle chess in a retro DOS VGA pixel look, blue army against red army. The pieces are little characters that walk across the board, the rook is a tower that turns into a stone golem in fights, and every capture plays a short comic fight scene (spear pokes, sword clashes, lightning, fireballs, ground pounds). A DOS-style log lists every move. Full chess rules, against the computer (easy, normal, hard) or with two players on one device. Fight scenes can be turned off. |
 
 ## Settings
 
