@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON STACK</title>
+<title>STACK</title>
 <meta name="claude:search" content="A retro neon falling-block puzzle: move and rotate the falling pieces, fill whole rows to clear them, use Hold and the ghost piece, and beat your high score. Keyboard and touch controls, 8-bit sounds and a folk-tune melody.">
 <style>
 :root{color-scheme:dark}
@@ -60,7 +60,7 @@ h2{margin:0;font-size:50px;color:#fff;text-shadow:0 0 10px var(--c,#00f0ff),0 0 
     <button class="tb" data-a="hard" aria-label="Hard drop" style="--c:#ff8a00">DROP</button>
 
     <div class="screen on" id="scrStart">
-      <h1>NEON<span>STACK</span></h1>
+      <h1><span>STACK</span></h1>
       <div class="minis"><i style="--c:#ff2ef0"></i><i style="--c:#00f0ff"></i><i style="--c:#ffe600"></i><i style="--c:#ff8a00"></i><i style="--c:#39ff14"></i><i style="--c:#7a5cff"></i><i style="--c:#ff3355"></i></div>
       <div class="help">Move and turn the falling blocks.<br>Fill a whole row to make it vanish!</div>
       <button class="big" id="playBtn">PLAY</button>
@@ -81,7 +81,7 @@ h2{margin:0;font-size:50px;color:#fff;text-shadow:0 0 10px var(--c,#00f0ff),0 0 
 
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 /* =========================================================
    CONSTANTS
    ========================================================= */
@@ -484,8 +484,7 @@ function draw(now) {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
   // title
   ctx.save(); ctx.font = `900 ${L === LAYOUTS.tall ? 18 : 22}px ${FONT}`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-  ctx.shadowBlur = 12; ctx.shadowColor = '#ff2ef0'; ctx.fillStyle = '#fff'; ctx.fillText('NEON', L.title[0], L.title[1]);
-  const nw = ctx.measureText('NEON ').width; ctx.shadowColor = '#00f0ff'; ctx.fillText('STACK', L.title[0] + nw, L.title[1]); ctx.restore();
+  ctx.shadowBlur = 12; ctx.fillStyle = '#fff'; ctx.shadowColor = '#00f0ff'; ctx.fillText('STACK', L.title[0], L.title[1]); ctx.restore();
 
   // ---- field ----
   ctx.save();

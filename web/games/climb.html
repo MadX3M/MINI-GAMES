@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON CLIMB</title>
+<title>CLIMB</title>
 <meta name="claude:search" content="A retro neon climbing platformer: help the little robot Pip climb glowing girders and ladders, jump over rolling gears thrown by grumpy Growlbot, dodge sparks and bouncing springs, ride lifts and rescue Lumi at the top. D-pad, jump button or keyboard.">
 <style>
 :root{color-scheme:dark}
@@ -67,7 +67,7 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 <button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
 
 <div class="screen on" id="scrStart">
-  <h1>NEON<span>CLIMB</span></h1>
+  <h1><span>CLIMB</span></h1>
   <div class="help">
     Grumpy <b>Growlbot</b> took little <b>Lumi</b> to the top of the tower! Help <b>Pip</b> climb the ladders,
     <b>jump</b> over rolling gears and reach Lumi.<br>
@@ -91,7 +91,7 @@ h2{margin:0;font-size:calc(var(--u)*50px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 /* logical field: 448 x 512 units (doubled in width and length, x4 area), feet coordinates (y grows down); HUD text is drawn at 2x */
 const W=224*FS,H=256*FS,G=380,JV=104,WALK=42,CLIMB=30;
 const $=id=>document.getElementById(id);
