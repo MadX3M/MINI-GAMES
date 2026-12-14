@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEON TILES</title>
+<meta name="claude:search" content="A retro neon tile-matching solitaire: tap two free matching tiles to clear them, a tile is free when nothing is on top and its left or right side is open. Twelve stacked layouts, hint, shuffle and undo, pinch to zoom.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#05030f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;color:#e8f7ff}
+body{--u:1}
+#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+.corner{position:absolute;top:calc(var(--u)*8px);width:calc(var(--u)*42px);height:calc(var(--u)*42px);border-radius:calc(var(--u)*10px);
+  border:calc(var(--u)*2px) solid var(--c,#ff3ec8);background:color-mix(in srgb,var(--c,#ff3ec8) 9%,transparent);color:var(--c,#ff3ec8);padding:0;cursor:pointer;display:none;place-items:center;
+  box-shadow:0 0 calc(var(--u)*10px) color-mix(in srgb,var(--c,#ff3ec8) 45%,transparent);z-index:3}
+.corner.on{display:grid}
+.corner svg{width:62%;height:62%}
+.corner:focus-visible{outline:2px solid #fff}
+.corner:active{transform:scale(.92)}
+#sndBtn{right:calc(var(--u)*8px);display:grid}
+#pauseBtn{right:calc(var(--u)*58px)}
+#shufBtn{right:calc(var(--u)*108px);--c:#b07bff}
+#hintBtn{right:calc(var(--u)*158px);--c:#ffe600}
+#undoBtn{right:calc(var(--u)*208px);--c:#00e5ff}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*14px);
+  background:rgba(5,3,15,.92);text-align:center;padding:calc(var(--u)*20px);z-index:4;overflow:auto}
+.screen.on{display:flex}
+h1{margin:0;font-size:calc(var(--u)*62px);line-height:1;letter-spacing:calc(var(--u)*4px);color:#fff;
+  text-shadow:0 0 calc(var(--u)*8px) #ff3ec8,0 0 calc(var(--u)*22px) #ff3ec8,0 0 calc(var(--u)*44px) #a020ff}
+h1 span{display:block;color:#fff;text-shadow:0 0 calc(var(--u)*8px) #00e5ff,0 0 calc(var(--u)*22px) #00b8ff,0 0 calc(var(--u)*44px) #2a6cff}
+h2{margin:0;font-size:calc(var(--u)*46px);color:#fff;text-shadow:0 0 calc(var(--u)*10px) var(--c,#ff3ec8),0 0 calc(var(--u)*30px) var(--c,#ff3ec8)}
+.help{font-size:calc(var(--u)*15px);line-height:1.6;color:#d6f4ff;max-width:calc(var(--u)*620px)}
+.help b{color:#fff}
+.demo{display:flex;gap:calc(var(--u)*16px);align-items:flex-start;justify-content:center;flex-wrap:wrap;font-size:calc(var(--u)*13px);color:#c9d8e8}
+.demo div{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*4px);width:calc(var(--u)*96px)}
+.demo canvas{width:calc(var(--u)*78px);height:calc(var(--u)*60px)}
+.demo b{color:var(--c)}
+.big{appearance:none;border:calc(var(--u)*3px) solid var(--c,#ff3ec8);background:rgba(255,255,255,.04);color:#fff;
+  font-family:inherit;font-weight:900;font-size:calc(var(--u)*26px);letter-spacing:calc(var(--u)*3px);padding:calc(var(--u)*10px) calc(var(--u)*28px);border-radius:calc(var(--u)*16px);cursor:pointer;
+  box-shadow:0 0 calc(var(--u)*14px) var(--c,#ff3ec8),inset 0 0 calc(var(--u)*14px) color-mix(in srgb,var(--c,#ff3ec8) 40%,transparent);text-shadow:0 0 calc(var(--u)*8px) var(--c,#ff3ec8)}
+.big:active{transform:scale(.96)}
+.big:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.row{display:flex;gap:calc(var(--u)*14px);flex-wrap:wrap;justify-content:center}
+.lvls{display:grid;grid-template-columns:repeat(4,auto);gap:calc(var(--u)*12px)}
+.lvl{appearance:none;width:calc(var(--u)*84px);height:calc(var(--u)*84px);border-radius:calc(var(--u)*16px);border:calc(var(--u)*3px) solid var(--c);background:rgba(255,255,255,.04);
+  color:#fff;font-family:inherit;font-weight:900;font-size:calc(var(--u)*28px);cursor:pointer;position:relative;
+  box-shadow:0 0 calc(var(--u)*10px) var(--c),inset 0 0 calc(var(--u)*10px) color-mix(in srgb,var(--c) 35%,transparent);text-shadow:0 0 calc(var(--u)*8px) var(--c);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.lvl small{font-size:calc(var(--u)*10px);font-weight:700;color:#cfe;text-shadow:none;margin-top:calc(var(--u)*4px)}
+.lvl.done{background:color-mix(in srgb,var(--c) 20%,transparent)}
+.lvl.done::after{content:"";position:absolute;top:calc(var(--u)*-8px);right:calc(var(--u)*-8px);width:calc(var(--u)*24px);height:calc(var(--u)*24px);border-radius:50%;
+  background:#39ff14 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23062a00' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat;box-shadow:0 0 8px #39ff14}
+.lvl.lock{opacity:.3;cursor:default;box-shadow:none}
+.lvl:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.stat{font-size:calc(var(--u)*24px);line-height:1.5}
+.stat b{color:#ffe600;text-shadow:0 0 calc(var(--u)*10px) #ffb400}
+.newhi{color:#39ff14;font-size:calc(var(--u)*22px);text-shadow:0 0 calc(var(--u)*10px) #39ff14}
+.small{font-size:calc(var(--u)*14px);color:#a8bcd0}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Neon Tiles game field"></canvas>
+<button class="corner" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7L4 11.5 9 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+<button class="corner" id="hintBtn" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.5 19h5M10.5 21.5h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button class="corner" id="shufBtn" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M3 7h4c5 0 5 10 10 10h4M3 17h4c2 0 3-1.6 4-3.5M13 9.5C14 7.6 15 7 17 7h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="corner" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/></svg></button>
+<button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
+
+<div class="screen on" id="scrStart">
+  <h1>NEON<span>TILES</span></h1>
+  <div class="help">Tap two <b>matching</b> tiles to clear them. Clear every tile to win!<br>
+  You can only take a <b>free</b> tile: nothing on top of it, and its left <b>or</b> right side is open.</div>
+  <div class="demo" id="demo"></div>
+  <button class="big" id="playBtn" style="--c:#00e5ff">PLAY</button>
+  <div class="small">Tap or click tiles &nbsp; Pinch or mouse wheel: zoom &nbsp; Hint: H &nbsp; Shuffle: S &nbsp; Undo: Z</div>
+</div>
+<div class="screen" id="scrLevels">
+  <h2 style="--c:#00e5ff">LEVELS</h2>
+  <div class="lvls" id="lvGrid"></div>
+  <button class="big" id="lvBack" style="--c:#ff3ec8">BACK</button>
+</div>
+<div class="screen" id="scrPause">
+  <h2 style="--c:#00e5ff">PAUSED</h2>
+  <button class="big" id="resumeBtn" style="--c:#00e5ff">RESUME</button>
+  <div class="row"><button class="big" id="pRestartBtn" style="--c:#ffe600">RESTART</button><button class="big" id="pLevelsBtn">LEVELS</button></div>
+  <div class="small">Press P or Esc to continue</div>
+</div>
+<div class="screen" id="scrWin">
+  <h2 style="--c:#39ff14" id="wnTitle">GREAT JOB!</h2>
+  <div class="stat"><span id="wnLvl">LEVEL 1</span><br>Time <b id="wnTime">0:00</b> &nbsp; Best <b id="wnBest">0:00</b></div>
+  <div class="newhi" id="wnNew">NEW BEST!</div>
+  <button class="big" id="nextBtn" style="--c:#39ff14">NEXT</button>
+  <div class="row"><button class="big" id="replayBtn" style="--c:#ffe600">REPLAY</button><button class="big" id="wLevelsBtn">LEVELS</button></div>
+</div>
+<script>
+'use strict';
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const $=id=>document.getElementById(id);
+const cv=$('game'),ctx=cv.getContext('2d');
+let DPR=1,VW=0,VH=0;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let soundOn=LS.get('ntiles.snd','1')==='1';
+
+/* ---------- layouts ----------
+ Each layout is a list of layers: [z, ox, oy, rows...] (z = height). '#' = tile. ox/oy shift the layer by half tiles,
+ so an upper layer can sit across the gap between two tiles below it.
+ Big field size (FS=2): the layout is laid out four times (2 x 2), twice as wide and twice as long. */
+const LAYOUTS=[
+  {n:'FIRST',L:[[0,0,0,'####','####','####']]},
+  {n:'GARDEN',L:[[0,0,0,'.####.','######','######','.####.']]},
+  {n:'CROSS',L:[[0,0,0,'..##..','..##..','######','######','..##..','..##..'],[1,4,4,'##','##']]},
+  {n:'STEPS',L:[[0,0,0,'######','######','######','######'],[1,2,2,'####','####']]},
+  {n:'FLOWER',L:[[0,0,0,'..##..','.####.','######','######','.####.','..##..'],[1,2,2,'.##.','####','####','.##.'],[2,4,4,'##','##']]},
+  {n:'PYRAMID',L:[[0,0,0,'######','######','######','######','######'],[1,2,2,'####','####','####'],[2,4,4,'##']]},
+  {n:'BRIDGE',L:[[0,0,0,'##....##','##....##','########','##....##','##....##'],[1,0,1,'##....##','##....##','##....##','##....##'],[1,4,4,'####']]},
+  {n:'TOWER',L:[[0,0,0,'####','####','####','####','####','####'],[1,1,1,'###','###','###','###','###'],[2,2,2,'##','##','##','##'],[3,3,3,'#','#','#']]},
+  {n:'BUTTERFLY',L:[[0,0,0,'###..###','########','.######.','########','###..###'],[1,1,1,'##...##','##...##','##...##','##...##'],[1,7,1,'#','#','#','#']]},
+  {n:'RING',L:[[0,0,0,'..####..','.######.','###..###','###..###','.######.','..####..'],[1,2,2,'.####.','##..##','##..##','.####.'],[2,4,4,'.##.','#..#','#..#','.##.']]},
+  {n:'CASTLE',L:[[0,0,0,'##.##.##','########','########','########','##.##.##'],[1,0,0,'##....##','........','........','........','##....##'],[1,4,2,'####','####','####'],[2,0,0,'##....##','........','........','........','##....##']]},
+  {n:'MOUNTAIN',L:[[0,0,0,'########','########','########','########','########'],[1,2,2,'######','######','######'],[2,4,4,'####'],[3,6,4,'##']]}
+];
+// layout -> list of tile positions {x,y,z} in half-tile units
+function buildPos(lay){
+  const one=[];
+  lay.L.forEach(ly=>{const [z,ox,oy,...rows]=ly;rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')one.push({x:ox+i*2,y:oy+j*2,z})})});
+  if(FS===1)return one;
+  const fw=Math.max(...one.map(p=>p.x))+2,fh=Math.max(...one.map(p=>p.y))+2,all=[];
+  for(let cy=0;cy<2;cy++)for(let cx=0;cx<2;cx++)one.forEach(p=>all.push({x:p.x+cx*(fw+1),y:p.y+cy*(fh+1),z:p.z}));
+  return all;
+}
+const COUNT=LAYOUTS.map(l=>{let n=0;l.L.forEach(ly=>ly.slice(3).forEach(r=>{for(const c of r)if(c==='#')n++}));return n*FS*FS});
+const bestOf=i=>+LS.get('ntiles.best.'+i+(FS===2?'.x2':''),0)||0;
+const unlocked=i=>i===0||bestOf(i-1)>0||bestOf(i)>0;
+
+/* ---------- tile faces: 9 shapes x 4 colors (each color also has its own fill style) ---------- */
+const COLS=['#00e5ff','#ff3ec8','#ffe600','#39ff14'];
+const SHAPES=['circle','square','triangle','star','heart','diamond','moon','plus','drop'];
+const NTYPES=36;
+
+/* ---------- audio ---------- */
+let AC=null,master=null;
+function ac(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?1:0;master.connect(AC.destination)}catch(e){return null}}
+  if(AC.state==='suspended')AC.resume();
+  return AC;
+}
+function tone(f,dur,type,vol,slide,delay){
+  const a=ac();if(!a||!soundOn)return;
+  const t0=a.currentTime+(delay||0);
+  const o=a.createOscillator(),g=a.createGain();
+  o.type=type||'square';o.frequency.setValueAtTime(f,t0);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol||0.08,t0+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+0.02);
+}
+function noise(dur,vol,fq,delay){
+  const a=ac();if(!a||!soundOn)return;
+  const t0=a.currentTime+(delay||0),n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  s.buffer=b;f.type='lowpass';f.frequency.value=fq||1200;g.gain.value=vol||0.2;
+  s.connect(f);f.connect(g);g.connect(master);s.start(t0);
+}
+const SFX={
+  pick(){tone(780,0.05,'triangle',0.06)},
+  match(){tone(660,0.08,'triangle',0.07);tone(990,0.1,'triangle',0.07,null,0.06);tone(1320,0.14,'triangle',0.05,null,0.12)},
+  other(){tone(520,0.05,'triangle',0.05)},
+  blocked(){tone(180,0.08,'square',0.045);tone(140,0.1,'square',0.04,null,0.08)},
+  hint(){tone(1200,0.06,'sine',0.06);tone(1500,0.08,'sine',0.05,null,0.07)},
+  shuffle(){noise(0.25,0.12,2400);[400,500,600,700].forEach((f,i)=>tone(f,0.05,'triangle',0.04,null,i*0.05))},
+  undo(){tone(700,0.05,'triangle',0.05,450)},
+  stuck(){[440,370,311].forEach((f,i)=>tone(f,0.12,'triangle',0.06,null,i*0.12))},
+  win(){[523,659,784,1046,784,1046,1318,1568].forEach((f,i)=>tone(f,0.14,'square',0.06,null,i*0.11))},
+  start(){[392,523,659,784].forEach((f,i)=>tone(f,0.12,'triangle',0.07,null,i*0.09))},
+  click(){tone(660,0.05,'triangle',0.05)}
+};
+function setSound(on){soundOn=on;LS.set('ntiles.snd',on?'1':'0');if(master)master.gain.value=on?1:0;drawSndIco()}
+function drawSndIco(){
+  $('sndIco').innerHTML=soundOn
+    ?'<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+    :'<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  $('sndBtn').setAttribute('aria-pressed',soundOn?'true':'false');
+}
+
+/* ---------- state ---------- */
+// state: 'menu' | 'play' | 'clear'
+let state='menu',paused=false,li=0;
+let tiles=[],order=[],sel=null,hist=[],time=0,clock=0,clearT=0,parts=[],fx=[],toast={t:0,s:''},hintPair=null,hintT=0,stuck=false;
+let FW=0,FH=0,MZ=0,TW=40,TH=52,DZ=5,BX=0,BY=0,flip=false;
+let view={s:1,x:0,y:0};
+
+const rnd=n=>Math.random()*n|0;
+function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+
+// is tile t free among the alive tiles in list?
+function isFree(t,list){
+  let L=false,R=false;
+  for(const u of list){
+    if(u===t||!u.alive)continue;
+    if(u.z===t.z+1&&Math.abs(u.x-t.x)<2&&Math.abs(u.y-t.y)<2)return false;
+    if(u.z===t.z&&Math.abs(u.y-t.y)<2){if(u.x===t.x-2)L=true;else if(u.x===t.x+2)R=true}
+  }
+  return !(L&&R);
+}
+/* Make a deal that can always be finished: take away free pairs from the full layout one by one
+   (that order is a solution), then give each pair the same face. */
+function pairOrder(list){
+  for(let tries=0;tries<400;tries++){
+    list.forEach(t=>t.alive=true);
+    const pairs=[];let left=list.length,ok=true;
+    while(left>0){
+      const fr=list.filter(t=>t.alive&&isFree(t,list));
+      if(fr.length<2){ok=false;break}
+      // prefer high tiles a little, so stacks are taken apart from the top
+      fr.sort((a,b)=>(b.z-a.z)+(Math.random()-.5)*2.2);
+      const a=fr[0],b=fr[1+rnd(fr.length-1)];   // both must be free at the same time
+      a.alive=false;b.alive=false;
+      pairs.push([a,b]);left-=2;
+    }
+    if(ok){list.forEach(t=>t.alive=true);return pairs}
+  }
+  list.forEach(t=>t.alive=true);
+  return null;
+}
+function deal(list){
+  const pairs=pairOrder(list);if(!pairs)return false;
+  const np=pairs.length,nt=Math.min(NTYPES,Math.max(1,Math.ceil(np/2)));
+  const types=shuffleArr([...Array(NTYPES).keys()]).slice(0,nt);
+  const faces=[];for(let i=0;i<np;i++)faces.push(types[i%nt]);
+  shuffleArr(faces);
+  pairs.forEach((p,i)=>{p[0].f=faces[i];p[1].f=faces[i]});
+  return true;
+}
+function loadLevel(i){
+  li=i;
+  let pos=buildPos(LAYOUTS[i]);
+  // portrait screens: turn the layout on its side when that makes the tiles bigger
+  const w0=Math.max(...pos.map(p=>p.x))+2,h0=Math.max(...pos.map(p=>p.y))+2;
+  const portrait=window.innerHeight>window.innerWidth*1.05;
+  flip=portrait?w0>h0:h0>w0*1.6;
+  if(flip)pos=pos.map(p=>({x:p.y,y:p.x,z:p.z}));
+  tiles=pos.map((p,k)=>({id:k,x:p.x,y:p.y,z:p.z,f:0,alive:true,shake:0}));
+  FW=Math.max(...tiles.map(t=>t.x))+2;FH=Math.max(...tiles.map(t=>t.y))+2;MZ=Math.max(...tiles.map(t=>t.z));
+  deal(tiles);
+  order=tiles.slice().sort((a,b)=>a.z-b.z||a.y-b.y||a.x-b.x);
+  sel=null;hist=[];time=0;parts=[];fx=[];toast.t=0;hintPair=null;hintT=0;stuck=false;
+  view={s:1,x:0,y:0};
+  state='play';paused=false;clearT=0;
+  showScreen(null);layout();
+}
+const alive=()=>tiles.filter(t=>t.alive);
+function freePairs(){
+  const fr=tiles.filter(t=>t.alive&&isFree(t,tiles)),m={};
+  for(const t of fr)(m[t.f]=m[t.f]||[]).push(t);
+  return Object.values(m).filter(a=>a.length>=2).map(a=>[a[0],a[1]]);
+}
+function say(s,t){toast.s=s;toast.t=t||1.8}
+
+function tapTile(t){
+  if(state!=='play'||paused)return;
+  if(!t){if(sel){sel=null}return}
+  if(!isFree(t,tiles)){t.shake=1;SFX.blocked();say(tiles.some(u=>u.alive&&u.z===t.z+1&&Math.abs(u.x-t.x)<2&&Math.abs(u.y-t.y)<2)?'A TILE IS ON TOP':'LEFT OR RIGHT SIDE MUST BE OPEN');return}
+  if(sel===t){sel=null;SFX.other();return}
+  if(sel&&sel.f===t.f){
+    const a=sel,b=t;a.alive=false;b.alive=false;sel=null;hintPair=null;
+    hist.push([a,b]);SFX.match();
+    for(const q of [a,b]){fx.push({t:q,l:1});burst(q,COLS[q.f/9|0],12)}
+    checkEnd();return;
+  }
+  sel=t;SFX[sel?'pick':'other']();
+}
+function checkEnd(){
+  if(!tiles.some(t=>t.alive)){
+    state='clear';clearT=0;stuck=false;
+    const old=bestOf(li),sec=Math.max(1,Math.round(time)),nb=!old||sec<old;
+    if(nb)LS.set('ntiles.best.'+li+(FS===2?'.x2':''),sec);
+    $('wnNew').style.display=nb&&old?'block':'none';
+    for(let j=0;j<40;j++)parts.push({x:FW/2*TW*Math.random(),y:FH/2*TH*Math.random(),vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*300,l:1+Math.random(),c:COLS[rnd(4)],abs:false});
+    setTimeout(()=>SFX.win(),200);
+    return;
+  }
+  stuck=!freePairs().length;
+  if(stuck){SFX.stuck();say('NO MORE PAIRS! TAP SHUFFLE',3)}
+}
+function undo(){
+  if(state!=='play'||paused)return;
+  if(!hist.length){SFX.blocked();return}
+  const [a,b]=hist.pop();a.alive=true;b.alive=true;sel=null;hintPair=null;fx=fx.filter(e=>e.t!==a&&e.t!==b);
+  stuck=!freePairs().length;SFX.undo();
+}
+function hint(){
+  if(state!=='play'||paused)return;
+  const p=freePairs();
+  if(!p.length){SFX.stuck();say('NO MORE PAIRS! TAP SHUFFLE',3);stuck=true;pulse('shufBtn');return}
+  hintPair=p[rnd(p.length)];hintT=2.6;sel=null;SFX.hint();
+}
+// shuffle the faces of the tiles that are left, again so that they can all be cleared
+function reshuffle(){
+  if(state!=='play'||paused)return;
+  const rest=alive();if(rest.length<2)return;
+  const faces=rest.map(t=>t.f);
+  let pairs=pairOrder(rest);
+  rest.forEach(t=>t.alive=true);
+  if(!pairs){
+    // the tiles that are left can't all be cleared where they lie (like one tile on top of another): lay them out flat
+    const n=rest.length,c=Math.max(2,Math.min(FW>>1,Math.ceil(Math.sqrt(n*FW/FH)))),rows=Math.ceil(n/c);
+    const x0=Math.max(0,(FW-c*2)>>1),y0=Math.max(0,(FH-rows*2)>>1);
+    shuffleArr(rest).forEach((t,i)=>{t.x=x0+(i%c)*2;t.y=y0+(i/c|0)*2;t.z=0});
+    order=tiles.slice().sort((a,b)=>a.z-b.z||a.y-b.y||a.x-b.x);
+    hist=[];pairs=pairOrder(rest);rest.forEach(t=>t.alive=true);
+    if(!pairs){SFX.blocked();return}
+  }
+  // regroup the same faces into pairs and hand them out
+  const cnt={};faces.forEach(f=>cnt[f]=(cnt[f]||0)+1);
+  const pf=[];for(const f in cnt)for(let k=0;k<cnt[f]/2;k++)pf.push(+f);
+  shuffleArr(pf);
+  pairs.forEach((p,i)=>{p[0].f=pf[i];p[1].f=pf[i];p[0].shake=.6;p[1].shake=.6});
+  sel=null;hintPair=null;stuck=false;SFX.shuffle();say('SHUFFLED!',1.2);
+}
+function pulse(id){const b=$(id);b.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:400,iterations:3})}
+function burst(t,col,n){
+  const p=tileXY(t);
+  for(let j=0;j<n;j++){const a=Math.random()*Math.PI*2,s=40+Math.random()*120;parts.push({x:p.x+TW/2,y:p.y+TH/2,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.5+Math.random()*.4,c:col})}
+}
+function showWin(){
+  const last=li>=LAYOUTS.length-1;
+  $('wnTitle').textContent=last?'ALL DONE!':['GREAT JOB!','WELL DONE!','SUPER!','AWESOME!'][li%4];
+  $('wnLvl').textContent='LEVEL '+(li+1)+' - '+LAYOUTS[li].n;
+  $('wnTime').textContent=fmt(Math.max(1,time));$('wnBest').textContent=fmt(bestOf(li));
+  $('nextBtn').style.display=last?'none':'';
+  showScreen('scrWin');
+}
+const fmt=s=>{s=Math.round(s);return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+
+/* ---------- update ---------- */
+function step(dt){
+  clock+=dt;
+  if(state==='play')time+=dt;
+  for(const t of tiles)t.shake=Math.max(0,t.shake-dt*3);
+  for(const e of fx)e.l-=dt*2.5;
+  fx=fx.filter(e=>e.l>0);
+  if(hintT>0){hintT-=dt;if(hintT<=0)hintPair=null}
+  if(toast.t>0)toast.t-=dt;
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.l-=dt}
+  parts=parts.filter(p=>p.l>0);
+  if(state==='clear'){clearT+=dt;if(clearT>1.4&&!$('scrWin').classList.contains('on'))showWin()}
+}
+
+/* ---------- drawing ---------- */
+function rr(k,x,y,w,h,r){k.beginPath();k.moveTo(x+r,y);k.arcTo(x+w,y,x+w,y+h,r);k.arcTo(x+w,y+h,x,y+h,r);k.arcTo(x,y+h,x,y,r);k.arcTo(x,y,x+w,y,r);k.closePath()}
+function shapePath(k,s,cx,cy,r){
+  k.beginPath();
+  switch(s){
+    case 'circle':k.arc(cx,cy,r,0,Math.PI*2);break;
+    case 'square':{const a=r*.86;rr(k,cx-a,cy-a,a*2,a*2,r*.18);break}
+    case 'triangle':k.moveTo(cx,cy-r*1.05);k.lineTo(cx+r*1.02,cy+r*.78);k.lineTo(cx-r*1.02,cy+r*.78);k.closePath();break;
+    case 'star':for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r*1.08;k.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}k.closePath();break;
+    case 'heart':k.moveTo(cx,cy+r*.95);k.bezierCurveTo(cx-r*1.5,cy-r*.05,cx-r*.75,cy-r*1.25,cx,cy-r*.45);k.bezierCurveTo(cx+r*.75,cy-r*1.25,cx+r*1.5,cy-r*.05,cx,cy+r*.95);k.closePath();break;
+    case 'diamond':k.moveTo(cx,cy-r*1.1);k.lineTo(cx+r*.8,cy);k.lineTo(cx,cy+r*1.1);k.lineTo(cx-r*.8,cy);k.closePath();break;
+    case 'moon':k.arc(cx,cy,r,Math.PI*.3,Math.PI*1.7);k.arc(cx+r*.55,cy-r*.05,r*.78,Math.PI*1.42,Math.PI*.58,true);k.closePath();break;
+    case 'plus':{const a=r*.36,b=r*.98;k.moveTo(cx-a,cy-b);k.lineTo(cx+a,cy-b);k.lineTo(cx+a,cy-a);k.lineTo(cx+b,cy-a);k.lineTo(cx+b,cy+a);k.lineTo(cx+a,cy+a);k.lineTo(cx+a,cy+b);k.lineTo(cx-a,cy+b);k.lineTo(cx-a,cy+a);k.lineTo(cx-b,cy+a);k.lineTo(cx-b,cy-a);k.lineTo(cx-a,cy-a);k.closePath();break}
+    case 'drop':k.moveTo(cx,cy-r*1.15);k.bezierCurveTo(cx+r*.35,cy-r*.5,cx+r*.95,cy,cx+r*.85,cy+r*.4);k.arc(cx,cy+r*.3,r*.86,Math.atan2(.1,.85),Math.PI-Math.atan2(.1,.85));k.bezierCurveTo(cx-r*.95,cy,cx-r*.35,cy-r*.5,cx,cy-r*1.15);k.closePath();break;
+  }
+}
+// draw one face symbol; style by color: 0 solid, 1 outline, 2 solid with ring, 3 stripes
+function drawFace(k,f,cx,cy,r){
+  const ci=f/9|0,s=SHAPES[f%9],c=COLS[ci];
+  k.save();k.lineJoin='round';
+  shapePath(k,s,cx,cy,r);
+  k.shadowColor=c;k.shadowBlur=r*.5;
+  if(ci===0){k.fillStyle=c;k.fill()}
+  else if(ci===1){k.lineWidth=r*.3;k.strokeStyle=c;k.stroke()}
+  else if(ci===2){k.fillStyle=c;k.fill();k.shadowBlur=0;shapePath(k,s,cx,cy,r*.5);k.fillStyle='#1a1405';k.fill()}
+  else{k.lineWidth=r*.16;k.strokeStyle=c;k.stroke();k.shadowBlur=0;k.save();shapePath(k,s,cx,cy,r);k.clip();k.strokeStyle=c;k.lineWidth=r*.2;k.beginPath();
+    for(let d=-2.4;d<=2.4;d+=.6){k.moveTo(cx+d*r-r*1.5,cy+r*1.5);k.lineTo(cx+d*r+r*1.5,cy-r*1.5)}k.stroke();k.restore()}
+  k.restore();
+}
+// a whole tile at (x,y) top-left of its face, size w x h, thickness d
+function drawTile(k,x,y,w,h,d,f,o){
+  const r=w*.14;
+  // side (thickness) to the right and bottom
+  k.fillStyle=o.dim?'#1a1240':'#3a2a8a';rr(k,x+d*.2,y+d*.2,w+d*.8,h+d*.8,r);k.fill();
+  k.fillStyle=o.dim?'#120c2c':'#241860';rr(k,x+d,y+d,w,h,r);k.fill();
+  // face
+  const g=k.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,o.dim?'#1a1438':'#2a2060');g.addColorStop(1,o.dim?'#100c24':'#140f38');
+  k.fillStyle=g;rr(k,x,y,w,h,r);k.fill();
+  k.save();
+  const bc=o.sel?'#ffffff':o.hint?'#ffe600':o.dim?'#3a3070':'#8f7bff';
+  k.strokeStyle=bc;k.lineWidth=Math.max(1,w*(o.sel||o.hint?.07:.04));
+  if(o.sel||o.hint){k.shadowColor=o.sel?'#00e5ff':'#ffe600';k.shadowBlur=w*.45}
+  rr(k,x+k.lineWidth/2,y+k.lineWidth/2,w-k.lineWidth,h-k.lineWidth,r);k.stroke();
+  k.restore();
+  drawFace(k,f,x+w/2,y+h/2,w*.3);
+  if(o.dim){k.fillStyle='rgba(5,3,15,.42)';rr(k,x,y,w,h,r);k.fill()}
+  if(o.sel){k.fillStyle='rgba(0,229,255,.16)';rr(k,x,y,w,h,r);k.fill()}
+}
+function tileXY(t){return{x:BX+t.x/2*TW-t.z*DZ+MZ*DZ,y:BY+t.y/2*TH-t.z*DZ+MZ*DZ}}
+let bgCache=null;
+function buildBg(){
+  const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const k=c.getContext('2d');
+  k.setTransform(DPR,0,0,DPR,0,0);
+  const g=k.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#090418');g.addColorStop(1,'#05030f');k.fillStyle=g;k.fillRect(0,0,VW,VH);
+  k.fillStyle='rgba(255,255,255,.5)';
+  for(let j=0;j<70;j++){const x=(j*137.5)%VW,y=(j*91.3+j*j*.7)%VH;k.fillRect(x,y,1.2,1.2)}
+  k.strokeStyle='rgba(0,229,255,.06)';k.lineWidth=1;
+  for(let x=0;x<VW;x+=40){k.beginPath();k.moveTo(x+.5,0);k.lineTo(x+.5,VH);k.stroke()}
+  for(let y=0;y<VH;y+=40){k.beginPath();k.moveTo(0,y+.5);k.lineTo(VW,y+.5);k.stroke()}
+  bgCache=c;
+}
+function render(){
+  ctx.setTransform(1,0,0,1,0,0);
+  if(!bgCache)buildBg();
+  ctx.drawImage(bgCache,0,0);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(state==='menu'||!tiles.length)return;
+  ctx.save();
+  ctx.translate(view.x,view.y);ctx.scale(view.s,view.s);
+  const free=new Set(tiles.filter(t=>t.alive&&isFree(t,tiles)));
+  for(const t of order){
+    if(!t.alive)continue;
+    const p=tileXY(t),sh=t.shake>0?Math.sin(t.shake*30)*TW*.06*t.shake:0;
+    const hi=hintPair&&(hintPair[0]===t||hintPair[1]===t)&&Math.sin(clock*10)>-0.3;
+    const lift=t===sel?-DZ*.6:0;
+    drawTile(ctx,p.x+sh+lift,p.y+lift,TW,TH,DZ,t.f,{dim:!free.has(t),sel:t===sel,hint:hi});
+  }
+  // cleared tiles fly up and fade
+  for(const e of fx){
+    const p=tileXY(e.t),a=Math.max(0,e.l),sc=1+(1-a)*.4;
+    ctx.save();ctx.globalAlpha=a;ctx.translate(p.x+TW/2,p.y+TH/2-(1-a)*TH*.6);ctx.scale(sc,sc);
+    drawTile(ctx,-TW/2,-TH/2,TW,TH,DZ,e.t.f,{sel:true});ctx.restore();
+  }
+  for(const p of parts){ctx.globalAlpha=Math.max(0,Math.min(1,p.l*2));ctx.fillStyle=p.c;const s=Math.max(2,TW*.08);ctx.fillRect(p.x-s/2+(p.abs===false?BX:0),p.y-s/2+(p.abs===false?BY:0),s,s)}
+  ctx.globalAlpha=1;
+  ctx.restore();
+  // HUD
+  const u=uiScale();
+  ctx.textBaseline='top';ctx.textAlign='left';
+  ctx.font=`900 ${Math.round(20*u)}px ui-monospace,Menlo,Consolas,monospace`;
+  ctx.save();ctx.shadowColor='#00e5ff';ctx.shadowBlur=10*u;ctx.fillStyle='#fff';
+  ctx.fillText(`LEVEL ${li+1}`,12*u,10*u);ctx.restore();
+  ctx.font=`700 ${Math.round(15*u)}px ui-monospace,Menlo,Consolas,monospace`;ctx.fillStyle='#ffe600';
+  ctx.fillText(`TILES ${alive().length}   ${fmt(time)}`,12*u,36*u);
+  if(toast.t>0){
+    const a=Math.min(1,toast.t*3);ctx.globalAlpha=a;
+    ctx.font=`900 ${Math.round(Math.max(13,18*u))}px ui-monospace,Menlo,Consolas,monospace`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const tw=ctx.measureText(toast.s).width+28*u,ty=VH-34*u;
+    ctx.fillStyle='rgba(20,5,25,.88)';rr(ctx,VW/2-tw/2,ty-18*u,tw,36*u,18*u);ctx.fill();
+    ctx.strokeStyle=stuck?'#b07bff':'#ff3ec8';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.fillText(toast.s,VW/2,ty);ctx.globalAlpha=1;
+  }
+}
+
+/* ---------- layout ---------- */
+function uiScale(){return Math.max(.6,Math.min(1.25,Math.min(VW/620,VH/760)))}
+function layout(){
+  VW=window.innerWidth;VH=window.innerHeight;DPR=Math.min(window.devicePixelRatio||1,2.5);
+  cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
+  const u=uiScale();document.body.style.setProperty('--u',u.toFixed(3));
+  const inGame=state!=='menu'&&tiles.length>0;
+  ['undoBtn','hintBtn','shufBtn','pauseBtn'].forEach(id=>$(id).classList.toggle('on',inGame));
+  bgCache=null;
+  if(!inGame)return;
+  const top=62*u,aw=VW-16,ah=VH-top-56*u;
+  // tile width w: board width = w*(FW/2 + (MZ+1)*.12), height = w*(1.3*FH/2 + (MZ+1)*.12)
+  const kz=(MZ+1)*.12;
+  TW=Math.min(aw/(FW/2+kz),ah/(1.3*FH/2+kz),110);TW=Math.max(8,TW);
+  TH=TW*1.3;DZ=TW*.12;
+  const bw=TW*(FW/2+kz),bh=TW*(1.3*FH/2+kz);
+  BX=(VW-bw)/2;BY=top+(ah-bh)/2;
+  clampView();
+}
+function clampView(){
+  if(view.s<=1){view={s:1,x:0,y:0};return}
+  view.x=Math.min(0,Math.max(VW-VW*view.s,view.x));view.y=Math.min(0,Math.max(VH-VH*view.s,view.y));
+}
+
+/* ---------- screens & input ---------- */
+function showScreen(id){['scrStart','scrLevels','scrPause','scrWin'].forEach(s=>$(s).classList.toggle('on',s===id))}
+function toMenu(){state='menu';paused=false;tiles=[];showScreen('scrStart');layout()}
+function openLevels(){
+  state='menu';paused=false;tiles=[];layout();
+  $('lvGrid').innerHTML=LAYOUTS.map((l,i)=>{const b=bestOf(i),u=unlocked(i),c=['#00e5ff','#ff3ec8','#ffe600','#39ff14'][i/3|0];
+    return `<button class="lvl${b?' done':''}${u?'':' lock'}" style="--c:${c}" data-i="${i}" aria-label="Level ${i+1}${u?'':' locked'}">${u?i+1:'<svg viewBox="0 0 24 24" width="40%"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'}<small>${l.n}<br>${COUNT[i]} tiles${b?'<br>'+fmt(b):''}</small></button>`}).join('');
+  showScreen('scrLevels');
+}
+$('lvGrid').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b||b.classList.contains('lock'))return;ac();SFX.start();loadLevel(+b.dataset.i)});
+function setPaused(on){
+  if(on&&state!=='play')return;
+  paused=on;showScreen(on?'scrPause':null);
+}
+function restart(){if(state==='menu')return;SFX.start();loadLevel(li)}
+$('playBtn').onclick=()=>{ac();SFX.click();openLevels()};
+$('lvBack').onclick=()=>{SFX.click();toMenu()};
+$('resumeBtn').onclick=()=>setPaused(false);
+$('pRestartBtn').onclick=()=>restart();
+$('pLevelsBtn').onclick=()=>openLevels();
+$('nextBtn').onclick=()=>{SFX.start();loadLevel(li+1)};
+$('replayBtn').onclick=()=>{SFX.start();loadLevel(li)};
+$('wLevelsBtn').onclick=()=>openLevels();
+$('pauseBtn').onclick=()=>{if(state==='play')setPaused(!paused)};
+$('undoBtn').onclick=()=>{ac();undo()};
+$('hintBtn').onclick=()=>{ac();hint()};
+$('shufBtn').onclick=()=>{ac();reshuffle()};
+$('sndBtn').onclick=()=>{ac();setSound(!soundOn)};
+addEventListener('keydown',e=>{
+  if(e.code==='KeyP'||e.code==='Escape'){if(state==='play')setPaused(!paused);return}
+  if(e.code==='KeyM'){ac();setSound(!soundOn);return}
+  if(paused){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();setPaused(false)}return}
+  if(state==='play'){
+    if(e.code==='KeyZ'||e.code==='KeyU'||e.code==='Backspace'){e.preventDefault();ac();undo();return}
+    if(e.code==='KeyH'){ac();hint();return}
+    if(e.code==='KeyS'){ac();reshuffle();return}
+    if(e.code==='KeyR'){restart();return}
+  }
+  if(state==='clear'&&$('scrWin').classList.contains('on')&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();
+    if(li<LAYOUTS.length-1)$('nextBtn').click();else $('wLevelsBtn').click()}
+});
+// pick the top tile under a screen point
+function tileAt(px,py){
+  const x=(px-view.x)/view.s,y=(py-view.y)/view.s;
+  for(let i=order.length-1;i>=0;i--){const t=order[i];if(!t.alive)continue;const p=tileXY(t);if(x>=p.x&&x<=p.x+TW&&y>=p.y&&y<=p.y+TH)return t}
+  return null;
+}
+// pointers: tap = take a tile; drag = move the zoomed board; two fingers = pinch zoom
+const pts=new Map();let tap=null,pinch=null;
+function zoomAt(cx,cy,ns){
+  ns=Math.max(1,Math.min(4,ns));
+  view.x=cx-(cx-view.x)*ns/view.s;view.y=cy-(cy-view.y)*ns/view.s;view.s=ns;clampView();
+}
+cv.addEventListener('pointerdown',e=>{
+  ac();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===1)tap={x:e.clientX,y:e.clientY,moved:false};
+  else{tap=null;const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:view.s}}
+});
+cv.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(pts.size>=2&&pinch){const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt((a.x+b.x)/2,(a.y+b.y)/2,pinch.s*d/pinch.d);return}
+  if(tap&&(Math.abs(e.clientX-tap.x)>10||Math.abs(e.clientY-tap.y)>10))tap.moved=true;
+  if(tap&&tap.moved&&view.s>1){view.x+=dx;view.y+=dy;clampView()}
+});
+function up(e){
+  pts.delete(e.pointerId);
+  if(pts.size<2)pinch=null;
+  if(tap&&!tap.moved&&pts.size===0&&state==='play'&&!paused)tapTile(tileAt(e.clientX,e.clientY));
+  if(pts.size===0)tap=null;
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);tap=null;pinch=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(state!=='play')return;zoomAt(e.clientX,e.clientY,view.s*(e.deltaY<0?1.15:1/1.15))},{passive:false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&state==='play')setPaused(true)});
+addEventListener('resize',()=>{layout()});
+
+/* ---------- start-screen pictures ---------- */
+const DEMO=[
+  {c:'#00e5ff',n:'MATCH',t:'two the same',d:(k,w,h)=>{drawTile(k,6,8,26,34,4,3,{sel:true});drawTile(k,44,8,26,34,4,3,{})}},
+  {c:'#39ff14',n:'FREE',t:'side is open',d:(k,w,h)=>{drawTile(k,4,10,24,32,3,13,{dim:true});drawTile(k,28,10,24,32,3,4,{dim:true});drawTile(k,52,10,24,32,3,22,{hint:Math.sin(clock*6)>0})}},
+  {c:'#ff3ec8',n:'BLOCKED',t:'tile on top',d:(k,w,h)=>{drawTile(k,20,16,26,34,4,0,{dim:true});drawTile(k,34,6,26,34,4,28,{})}}
+];
+$('demo').innerHTML=DEMO.map((b,i)=>`<div style="--c:${b.c}"><canvas id="dm${i}" width="156" height="120"></canvas><span><b>${b.n}</b><br>${b.t}</span></div>`).join('');
+function drawDemo(){DEMO.forEach((b,i)=>{const k=$('dm'+i).getContext('2d');k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,156,120);k.setTransform(2,0,0,2,0,0);b.d(k,78,60)})}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(!paused){if(state==='menu')clock+=dt;else step(dt)}
+  render();
+  if(state==='menu'&&$('scrStart').classList.contains('on'))drawDemo();
+  requestAnimationFrame(frame);
+}
+drawSndIco();layout();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
