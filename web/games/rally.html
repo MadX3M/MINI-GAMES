@@ -100,8 +100,8 @@ h2{margin:0;font-size:calc(var(--u)*48px);color:#fff;text-shadow:0 0 calc(var(--
 const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 /* =========================================================
    CONSTANTS  (logical field: X across 0..FW, Y along 0..FL)
-   Player 1 sits at Y = FL (bottom in portrait, left in landscape)
-   Player 2 / CPU sits at Y = 0 (top in portrait, right in landscape)
+   Player 1 sits at Y = FL (bottom)
+   Player 2 / CPU sits at Y = 0 (top)
    ========================================================= */
 const FW = 600 * FS, FL = 1000 * FS;   // big size (FS 2): field doubled in width and length (x4 area); paddles, ball and puck keep their size
 const PAD_T = 18, PAD_OFF = 46, BALL_R = 12, MAX_ANGLE = Math.PI / 3;
@@ -204,7 +204,7 @@ function updateRec() {
 }
 
 /* =========================================================
-   LAYOUT  (logical field -> screen, rotates with orientation)
+   LAYOUT  (logical field -> screen, always vertical)
    ========================================================= */
 const cv = $('game'), ctx = cv.getContext('2d');
 let DPR = 1, VW = 0, VH = 0, U = 1, land = false, S = 1, OX = 0, OY = 0;
@@ -213,7 +213,7 @@ function resize() {
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   U = clamp(Math.min(VW / 520, VH / 600), 0.58, 1.6);
   document.body.style.setProperty('--u', U);
-  land = VW > VH;
+  land = false;   // field is always vertical (ALEX 2026-12-14): P1 bottom, P2 top, also on wide screens
   const top = 56 * U, pad = 10 * U;
   const aw = VW - pad * 2, ah = VH - top - pad;
   const sw = land ? FL : FW, sh = land ? FW : FL;   // field size on screen axes
