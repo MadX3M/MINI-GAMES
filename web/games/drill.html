@@ -202,7 +202,7 @@ let contour=[],gateN=0,boxN=0,wiped=false,bannerT=0,bannerTxt='',bannerCol='#fff
 let keyDir=0,ptrX=null,touchUI=false,demo=false;
 
 const START_N=3;
-function newSquad(){return{over:0,x:FW/2,n:START_N,fire:[0,0.1,0.2],fl:0,fireLv:0,powLv:0}}
+function newSquad(){return{fireX:1,powX:1,over:0,x:FW/2,n:START_N,fire:[0,0.1,0.2],fl:0,fireLv:0,powLv:0}}
 function prog(){return mode==='free'?0:clamp((camY-R0)/goal,0,1)}
 function rowProg(r){return mode==='free'?0:clamp((r-R0)/goal,0,1)}
 function speed(){return baseSpeed()*(demo?1:(1+0.1*Math.max(0,sq.n-START_N))*(1+0.01*sq.over))}   // ALEX: at max drillers each +1 gate adds only +1% rock speed (and +1% fire rate)   // ALEX 2026-12-14: rock +10% faster for every new driller
@@ -211,7 +211,7 @@ function baseSpeed(){
   return (0.5+0.02*level)*(1+0.3*prog());
 }
 function hpAt(r){
-  if(mode==='free'){const d=Math.max(0,r-R0);return 1.3*(1+d/45+Math.pow(d/220,2))}
+  if(mode==='free'){const d=Math.max(0,r-R0);return 1.3*(1+d/70)}
   return (1.2+0.12*level)*(1+1.8*rowProg(r));
 }
 
@@ -295,8 +295,8 @@ function hitObj(o,d){
     state='won';endT=1.4;SFX.clear();say('Core destroyed!');
   }else{
     const B=BOXES[o.type];if(!demo)score+=o.val;SFX.power();burst(cx,cy,B.c,30,4);ring(cx,cy,B.c,2);
-    if(o.type==='fire'){if(sq.fireLv<RATE.length-1){sq.fireLv++;pop('FIRE '+(sq.fireLv+1),cx,cy,B.c);if(!demo)say('Faster shots!')}else pop('+'+o.val,cx,cy,B.c)}
-    else if(o.type==='crystal'){if(sq.powLv<DMG.length-1){sq.powLv++;pop('POWER '+(sq.powLv+1),cx,cy,B.c);if(!demo)say('Stronger shots!')}else pop('+'+o.val,cx,cy,B.c)}
+    if(o.type==='fire'){if(sq.fireLv<RATE.length-1){sq.fireLv++;pop('FIRE '+(sq.fireLv+1),cx,cy,B.c);if(!demo)say('Faster shots!')}else{sq.fireX+=0.1;pop('FIRE +10%',cx,cy,B.c)}}
+    else if(o.type==='crystal'){if(sq.powLv<DMG.length-1){sq.powLv++;pop('POWER '+(sq.powLv+1),cx,cy,B.c);if(!demo)say('Stronger shots!')}else{sq.powX+=0.1;pop('POWER +10%',cx,cy,B.c)}}
     else megaBlast();
   }
 }
@@ -353,7 +353,7 @@ function step(dt){
   const mv=10*FS*dt;sq.x+=clamp(tx-sq.x,-mv,mv);
   if(state==='play'||demo){
     camY+=speed()*dt;tPlay+=dt;
-    const rate=RATE[sq.fireLv]*(1+0.01*sq.over),d=DMG[sq.powLv];
+    const rate=RATE[sq.fireLv]*sq.fireX*(1+0.01*sq.over),d=DMG[sq.powLv]*sq.powX;
     for(let i=0;i<sq.n;i++){
       sq.fire[i]-=dt;
       if(sq.fire[i]<=0){sq.fire[i]+=1/rate*rnd(0.9,1.1);const [ux,uy]=unitPos(i),a=rnd(-0.1,0.1),sp=30*FS;
@@ -582,7 +582,7 @@ function drawHUD(){
   }else bar(bx,10*u,bw,bh,1,'#9dff3c','DEPTH '+depthM()+' m');
   bar(bx,30*u,bw,bh,shield/100,shield>35?'#00e5ff':'#ff2e6a','SHIELD');
   const y=VH-14*u;
-  const items=[[sq.n+' DRILLER'+(sq.n===1?'':'S')+(sq.over?' MAX +'+sq.over+'%':''),'#ffffff'],['FIRE '+(sq.fireLv+1),BOXES.fire.c],['POWER '+(sq.powLv+1),BOXES.crystal.c]];
+  const items=[[sq.n+' DRILLER'+(sq.n===1?'':'S')+(sq.over?' MAX +'+sq.over+'%':''),'#ffffff'],['FIRE '+(sq.fireLv+1)+(sq.fireX>1.001?' +'+Math.round((sq.fireX-1)*100)+'%':''),BOXES.fire.c],['POWER '+(sq.powLv+1)+(sq.powX>1.001?' +'+Math.round((sq.powX-1)*100)+'%':''),BOXES.crystal.c]];
   const fsz=Math.min(13*u,VW/(items.reduce((a,p)=>a+p[0].length,0)+items.length*2)*1.6);
   ctx.font=`900 ${fsz}px ui-monospace,Menlo,Consolas,monospace`;
   const widths=items.map(p=>ctx.measureText(p[0]).width),gap=fsz*1.4,tot=widths.reduce((a,b)=>a+b,0)+gap*(items.length-1);
