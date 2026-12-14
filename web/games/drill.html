@@ -295,8 +295,8 @@ function hitObj(o,d){
     state='won';endT=1.4;SFX.clear();say('Core destroyed!');
   }else{
     const B=BOXES[o.type];if(!demo)score+=o.val;SFX.power();burst(cx,cy,B.c,30,4);ring(cx,cy,B.c,2);
-    if(o.type==='fire'){if(sq.fireLv<RATE.length-1){sq.fireLv++;pop('FIRE '+(sq.fireLv+1),cx,cy,B.c);if(!demo)say('Faster shots!')}else{sq.fireX+=0.1;pop('FIRE +10%',cx,cy,B.c)}}
-    else if(o.type==='crystal'){if(sq.powLv<DMG.length-1){sq.powLv++;pop('POWER '+(sq.powLv+1),cx,cy,B.c);if(!demo)say('Stronger shots!')}else{sq.powX+=0.1;pop('POWER +10%',cx,cy,B.c)}}
+    if(o.type==='fire'){if(sq.fireLv<RATE.length-1){sq.fireLv++;pop('FIRE '+(sq.fireLv+1),cx,cy,B.c);if(!demo)say('Faster shots!')}else{const inc=sq.fireX>=1.999?0.01:0.1;sq.fireX+=inc;pop('FIRE +'+Math.round(inc*100)+'%',cx,cy,B.c)}}
+    else if(o.type==='crystal'){if(sq.powLv<DMG.length-1){sq.powLv++;pop('POWER '+(sq.powLv+1),cx,cy,B.c);if(!demo)say('Stronger shots!')}else{const inc=sq.powX>=1.999?0.01:0.1;sq.powX+=inc;pop('POWER +'+Math.round(inc*100)+'%',cx,cy,B.c)}}
     else megaBlast();
   }
 }
