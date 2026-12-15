@@ -549,7 +549,7 @@ function drawParts(g,list){
     else if(q.eye){const x=Math.round(q.x),y=Math.round(q.y);g.fillStyle=INK;g.fillRect(x-1,y-1,5,5);g.fillStyle='#fff';g.fillRect(x,y,3,3);g.fillStyle=q.c;g.fillRect(x+((Math.floor(q.t*8)&1)?0:2),y+1,1,1)}
     else if(q.limb){drawLimb(g,q)}
     else if(q.brick){drawBrick(g,q.x,q.y)}
-    else{g.fillStyle=INK;g.fillRect(Math.round(q.x)-1,Math.round(q.y)-1,q.w+2,q.h+2);g.fillStyle=q.c;g.fillRect(Math.round(q.x),Math.round(q.y),q.w,q.h)}}
+    else{g.fillStyle=INK;g.fillRect(Math.round(q.x)-1,Math.round(q.y)-1,q.w+2,q.h+2);g.fillStyle=q.rb?RAINBOW[Math.floor(q.t*20)%7]:q.c;g.fillRect(Math.round(q.x),Math.round(q.y),q.w,q.h)}}
   g.globalAlpha=1;
 }
 function drawLimb(g,q){ // a severed bit spinning in quarter turns: list of [x,y,w,h,col] around its centre
@@ -701,7 +701,7 @@ async function animateMove(m,info,gen){
       a.hidden=0;
       if(gen!==animGen)return;
       if(lastFight){const L=lastFight;a.x=V.x+dir*(L.ax-180)/63;a.z=V.z;faceTo(a,V.x);
-        for(const d of L.decals){if(d.k!=='pool'&&d.k!=='poop'&&d.k!=='brick')continue;stains.push({k:d.k,gray:d.gray,x:V.x+dir*(d.x-180)/63,z:V.z+(d.k==='brick'?.15:(d.y-GY-3)/40),y:d.y,r:d.k==='pool'?d.r/63:0})}
+        for(const d of L.decals){if(d.k!=='pool'&&d.k!=='poop'&&d.k!=='brick')continue;stains.push({k:d.k,gray:d.gray,rainbow:d.rainbow,x:V.x+dir*(d.x-180)/63,z:V.z+(d.k==='brick'?.15:(d.y-GY-3)/40),y:d.y,r:d.k==='pool'?d.r/63:0})}
         if(stains.length>60)stains.splice(0,stains.length-60)}
       actors=actors.filter(x=>x!==victim);
     }else{
@@ -788,9 +788,10 @@ function brick(x,dir){if(!cfg.gore)return;
   SFX.fart()}
 function drawBrick(k,x,y){x=Math.round(x);y=Math.round(y);k.fillStyle='#e8dcc0';k.fillRect(x-2,y-2,16,10);k.fillStyle=INK;k.fillRect(x-1,y-1,14,8);k.fillStyle='#b8442a';k.fillRect(x,y,12,6);
   k.fillStyle='#e07a50';k.fillRect(x,y,12,1);k.fillRect(x,y,1,6);k.fillStyle='#7a2614';k.fillRect(x,y+5,12,1);k.fillRect(x+11,y,1,6);k.fillStyle='#8e3220';k.fillRect(x+3,y+2,1,1);k.fillRect(x+7,y+3,1,1);k.fillRect(x+9,y+1,1,1);k.fillRect(x+5,y+4,1,1)}
-function poop(x,dir,gray){if(!cfg.gore)return;
-  cut.fx.push({x,y:GY-14,w:4,h:3,c:gray?'#8f8a96':'#6b3e1e',vx:dir*25,vy:-10,g:420,floor:GY+3,bounce:1,t:0,l:4,onLand:q=>{decal({k:'poop',x:Math.round(q.x+2),y:GY+3,gray,t:0});q.l=0;SFX.plop()}});
-  SFX.fart();txt(gray?'PLINK...':'PFFFT!',x+dir*10,GY-40,'#b8a040')}
+const RAINBOW=['#ff3040','#ff9020','#ffe600','#39ff14','#00b4ff','#7a4dff','#ff3ec8'];
+function poop(x,dir,gray,rainbow){if(!cfg.gore)return;
+  cut.fx.push({x,y:GY-14,w:4,h:3,c:gray?'#8f8a96':rainbow?'#ff3ec8':'#6b3e1e',rb:rainbow,vx:dir*25,vy:-10,g:420,floor:GY+3,bounce:1,t:0,l:4,onLand:q=>{decal({k:'poop',x:Math.round(q.x+2),y:GY+3,gray,rainbow,t:0});q.l=0;SFX.plop();if(rainbow){SFX.magic();sparks(q.x,GY-4,10,'#ffe600')}}});
+  SFX.fart();if(rainbow)SFX.twinkle();txt(gray?'PLINK...':rainbow?'PFFFT~ *SPARKLE*':'PFFFT!',x+dir*10,GY-40,rainbow?'#ff8ad8':'#b8a040')}
 /* --- attacks --- */
 const ATK={
   1(t,A,V){ // pawn: war cry, sprint, two jabs, a skewering lunge
@@ -1000,7 +1001,7 @@ function stepCut(dt){
   const tr=t-IMP[c.at];
   if(tr<0&&tr>-.55&&V.t!==4){V.x+=Math.sin(t*70)*.7;if(cfg.gore)V.p.mouth=1;
     if(Math.random()<.12)c.fx.push({x:V.x+(Math.random()-.5)*14,y:headY(V)+4,w:1,h:2,c:'#9ee8ff',vx:(Math.random()-.5)*40,vy:-30,g:300,t:0,l:.5})}
-  if(c.fear&&tr>-.42&&c.vt!==4)once('fear',()=>poop(V.x+14,1,false));
+  if(c.fear&&tr>-.42&&c.vt!==4)once('fear',()=>poop(V.x+(c.vt===5?24:14),1,false,c.vt===5));
   if(cfg.gore&&c.vt===4&&tr>-.5){once('fear',()=>txt('PLOP! PLOP! PLOP!',V.x+24,GY-46,'#d8704a',1.3));for(let i=0;i<4;i++)if(tr>-.5+i*.11)once('fb'+i,()=>brick(V.x+16,1))}
   if(tr>=0)(cfg.gore?REACT:SOFT)[KIND[c.at]](tr,V,c.vt,A);
   if(!c.duel&&tr>1.35&&tr<2)A.y-=Math.abs(Math.sin((tr-1.35)*12))*6;
@@ -1054,12 +1055,22 @@ function drawDecal(k,d){
   else if(d.k==='scorch'){k.globalAlpha=.75;k.fillStyle='#1a1010';fillEll(k,d.x,d.y,d.r,d.r*.25);k.globalAlpha=.6;k.fillStyle='#3a2a20';fillEll(k,d.x,d.y,d.r*.6,d.r*.15);k.globalAlpha=1}
   else if(d.k==='crack'){const r=rng(d.seed);k.fillStyle=INK;for(let b=0;b<6;b++){let x=d.x,y=d.y;const dir=b<3?-1:1;for(let s=0;s<9;s++){x+=dir*(2+r()*3);y+=(r()-.5)*2.4;k.fillRect(Math.round(x),Math.round(y),2,1)}}}
   else if(d.k==='brick')drawBrick(k,d.x-6,d.y-7);
-  else if(d.k==='poop'){const x=d.x,y=d.y,C=d.gray?['#6c7488','#aab2c2']:['#5a3012','#8a5226'];
-    k.fillStyle=INK;k.fillRect(x-7,y-4,14,5);k.fillRect(x-5,y-7,10,4);k.fillRect(x-3,y-10,6,4);k.fillRect(x-1,y-12,3,3);
-    k.fillStyle=C[0];k.fillRect(x-6,y-3,12,3);k.fillRect(x-4,y-6,8,3);k.fillRect(x-2,y-9,4,3);k.fillRect(x,y-11,1,2);
-    k.fillStyle=C[1];k.fillRect(x-5,y-3,3,1);k.fillRect(x-3,y-6,3,1);k.fillRect(x-1,y-9,2,1);
-    if(!d.gray){k.fillStyle='#8fd050';for(let j=0;j<3;j++){const ph=(d.t*1.2+j*.33)%1,sx=x-5+j*5,sy=y-14-ph*14;k.globalAlpha=1-ph;for(let q=0;q<4;q++)k.fillRect(Math.round(sx+Math.sin(ph*12+q)*1.5),Math.round(sy-q*2),1,1)}k.globalAlpha=1;
-      k.fillStyle=INK;for(let j=0;j<2;j++){const a=d.t*(7+j*3)+j*2;k.fillRect(Math.round(x+Math.cos(a)*9),Math.round(y-13+Math.sin(a*1.3)*4),2,1)}}}
+  else if(d.k==='poop'&&!d.rainbow)drawPoop(k,d.x,d.y,d.gray,0,d.t);
+}
+function drawPoop(k,x,y,gray,rainbow,t){
+  const C=gray?['#6c7488','#aab2c2']:['#5a3012','#8a5226'],tiers=[[x-6,y-3,12,3],[x-4,y-6,8,3],[x-2,y-9,4,3],[x,y-11,1,2]];
+  k.fillStyle=INK;k.fillRect(x-7,y-4,14,5);k.fillRect(x-5,y-7,10,4);k.fillRect(x-3,y-10,6,4);k.fillRect(x-1,y-12,3,3);
+  if(rainbow){const o=Math.floor(t*6);tiers.forEach((r,i)=>{for(let j=0;j<r[2];j++){k.fillStyle=RAINBOW[(i+j+o)%7];k.fillRect(r[0]+j,r[1],1,r[3])}});
+    k.fillStyle='#fff';k.fillRect(x-4,y-3,2,1);k.fillRect(x-2,y-6,2,1);if(Math.floor(t*4)%2){k.fillRect(x+3,y-8,1,1);k.fillRect(x-6,y-6,1,1)}
+    // butterflies flutter around the pile
+    for(let j=0;j<3;j++){const a=t*(1.6+j*.5)+j*2.1,bx=Math.round(x+Math.cos(a)*(10+j*3)),by=Math.round(y-16-j*5+Math.sin(a*1.7)*5),up=Math.floor(t*12+j*3)%2,c1=RAINBOW[(j*2+1)%7],c2=RAINBOW[(j*2+4)%7];
+      k.fillStyle=INK;k.fillRect(bx,by-1,1,4);k.fillStyle=c1;if(up){k.fillRect(bx-3,by-3,3,3);k.fillRect(bx+1,by-3,3,3)}else{k.fillRect(bx-3,by,3,2);k.fillRect(bx+1,by,3,2)}
+      k.fillStyle=c2;k.fillRect(bx-2,by+2-(up?3:0),2,1);k.fillRect(bx+2,by+2-(up?3:0),2,1)}
+    return}
+  k.fillStyle=C[0];tiers.forEach(r=>k.fillRect(r[0],r[1],r[2],r[3]));
+  k.fillStyle=C[1];k.fillRect(x-5,y-3,3,1);k.fillRect(x-3,y-6,3,1);k.fillRect(x-1,y-9,2,1);
+  if(!gray){k.fillStyle='#8fd050';for(let j=0;j<3;j++){const ph=(t*1.2+j*.33)%1,sx=x-5+j*5,sy=y-14-ph*14;k.globalAlpha=1-ph;for(let q=0;q<4;q++)k.fillRect(Math.round(sx+Math.sin(ph*12+q)*1.5),Math.round(sy-q*2),1,1)}k.globalAlpha=1;
+    k.fillStyle=INK;for(let j=0;j<2;j++){const a=t*(7+j*3)+j*2;k.fillRect(Math.round(x+Math.cos(a)*9),Math.round(y-13+Math.sin(a*1.3)*4),2,1)}}
 }
 function drawCircle(k,C){
   const sy=C.flat?.28:1,r=C.r*C.k;k.globalAlpha=Math.min(1,C.k);
@@ -1106,6 +1117,7 @@ function drawStage(){
     k.fillStyle='#fff6a0';fillEll(k,x,y,6,6);k.fillStyle='#fff';fillEll(k,x,y,3,3)}
   if(c.extra.frog){const f=c.extra.frog,x=Math.round(f.x),y=Math.round(f.y);k.fillStyle=INK;k.fillRect(x-9,y-10,18,10);k.fillStyle='#3fbf3a';k.fillRect(x-8,y-9,16,8)}
   if(c.extra.dizzy){const D=c.extra.dizzy,hy=headY(D);for(let i=0;i<3;i++){const a=clock*6+i*2.1,x=Math.round(D.x+Math.cos(a)*14),y=Math.round(hy+Math.sin(a)*4);k.fillStyle='#ffe600';k.fillRect(x-2,y,5,1);k.fillRect(x,y-2,1,5)}}
+  for(const d of c.decals)if(d.rainbow){k.save();k.translate(d.x,d.y);k.scale(1.8,1.8);drawPoop(k,0,0,0,1,d.t);k.restore()}
   drawParts(k,c.fx);
   for(const g of c.rings){const f=g.t/g.l,r=g.R*(.2+.8*ease(f));k.globalAlpha=1-f;k.fillStyle=g.c;pixEll(k,g.x,g.y,r,g.flat?r*.25:r,1);if(!g.flat){k.fillStyle='#fff';pixEll(k,g.x,g.y,r*.8,r*.8,2)}}
   k.globalAlpha=1;
@@ -1241,6 +1253,7 @@ function sqQuad(s,inset){const p=sqXZ(s),h=.5-(inset||0);quad(bctx,p.x-h,p.z-h,p
 let stains=[];
 function drawStains(){const k=bctx;for(const d of stains){const P=proj(d.x,d.z,0),r=d.r*P.s,ry=Math.max(1,r*.32);
   if(d.k==='brick'){const s=P.s/40;k.save();k.translate(Math.round(P.x),Math.round(P.y-(GY+4-d.y)*s));k.scale(s,s);drawBrick(k,-6,-7);k.restore();continue}
+  if(d.k==='poop'&&d.rainbow){const s=P.s/26;k.save();k.translate(Math.round(P.x),Math.round(P.y));k.scale(s,s);drawPoop(k,0,0,0,1,clock);k.restore();continue}
   if(d.k==='poop'){const s=Math.max(1,Math.round(P.s/21));k.fillStyle=INK;k.fillRect(Math.round(P.x-3*s),Math.round(P.y-3*s),6*s,3*s);k.fillStyle=d.gray?'#6c7488':'#5a3012';k.fillRect(Math.round(P.x-2*s),Math.round(P.y-3*s),4*s,2*s);k.fillRect(Math.round(P.x-1*s),Math.round(P.y-4*s),2*s,1*s);continue}
   k.fillStyle='rgba(106,0,16,.85)';k.beginPath();k.ellipse(Math.round(P.x),Math.round(P.y),r+1,ry+1,0,0,6.283);k.fill();k.fillStyle='rgba(168,12,28,.9)';k.beginPath();k.ellipse(Math.round(P.x),Math.round(P.y),r,ry,0,0,6.283);k.fill()}}
 function drawMarks(){
