@@ -621,9 +621,10 @@ const colName=s=>s===1?'BLUE':'RED';
 function say(s,c,t){toast.s=s;toast.c=c||'#fff';toast.t=t||1.6}
 let aid=0;
 function makeActors(){actors=[];for(let s=0;s<64;s++){const pc=G.pos.b[s];if(pc)actors.push(newActor(pc,s))}}
-function newActor(pc,s){const p=sqXZ(s);return{id:++aid,pc,sq:s,x:p.x,z:p.z,lift:0,face:pc>0?1:-1,ang:pc>0?0:Math.PI,angT:pc>0?0:Math.PI,p:{},phase:Math.random()*6.28,blink:Math.random()*4,hopT:0,shakeT:0}}
+const homeAng=pc=>(pc>0)!==flip?Math.PI/2:-Math.PI/2;
+function newActor(pc,s){const p=sqXZ(s);return{id:++aid,pc,sq:s,x:p.x,z:p.z,lift:0,face:pc>0?1:-1,ang:homeAng(pc),angT:homeAng(pc),morph:1,p:{},phase:Math.random()*6.28,blink:Math.random()*4,hopT:0,shakeT:0}}
 const actorAt=s=>actors.find(a=>a.sq===s);
-function placeActors(){actors.forEach(a=>{const p=sqXZ(a.sq);a.x=p.x;a.z=p.z;a.lift=0;a.p={}})}
+function placeActors(){actors.forEach(a=>{const p=sqXZ(a.sq);a.x=p.x;a.z=p.z;a.lift=0;a.p={};a.morph=1;a.ang=a.angT=homeAng(a.pc)})}
 
 function newGame(c,moves){
   cancelAll();
@@ -696,9 +697,17 @@ function tween(dur,fn,gen){return new Promise(res=>tweens.push({t:0,dur,fn,res,g
 const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const cl=v=>Math.max(0,Math.min(1,v)),seg=(t,a,b)=>cl((t-a)/(b-a)),pulse=(t,c,w)=>Math.max(0,1-Math.abs(t-c)/w);
 function faceTo(a,x1,z1){if(z1===undefined)z1=a.z;const d=rotX(x1,z1)-rotX(a.x,a.z);if(Math.abs(d)>.05)a.face=d>0?1:-1;if(Math.hypot(x1-a.x,z1-a.z)>.05)a.angT=Math.atan2(z1-a.z,x1-a.x)}
+/* the rook is a square tower on the board; when it acts it turns into a stone golem (1 second), and back after */
+async function morphRook(a,target,gen){
+  if(Math.abs(a.pc)!==4)return;const m0=a.morph===undefined?1:a.morph;if(Math.abs(m0-target)<.01)return;
+  SFX.rumble();puffAt(a.x,a.z,6,'#a8a8b8');
+  await tween(1,k=>{a.morph=m0+(target-m0)*k;a.shakeT=.04;if(Math.random()<.25)puffAt(a.x+(Math.random()-.5)*.5,a.z+(Math.random()-.5)*.5,1,'#a8a8b8')},gen);
+  a.morph=target;SFX.transform();puffAt(a.x,a.z,10,'#cfc8d8');shake=Math.max(shake,.25);
+}
 async function walk(a,x1,z1,gen,opt){
   opt=opt||{};const x0=a.x,z0=a.z,dist=Math.hypot(x1-x0,z1-z0);if(dist<.01)return;
   faceTo(a,x1,z1);
+  if(Math.abs(a.pc)===4&&a.morph>0){await morphRook(a,0,gen);if(gen!==animGen)return}
   const dur=opt.hop?0.42+0.08*dist:0.25+0.33*dist,steps=Math.max(2,Math.round(dist*2.4));let last=-1;
   if(opt.hop)SFX.hop();
   await tween(dur,k=>{
@@ -758,6 +767,9 @@ async function animateMove(m,info,gen){
     for(let i=0;i<4;i++){await tween(.1,k=>{a.p.flash=1},gen);await tween(.1,k=>{a.p.flash=0},gen)}
     a.pc=pr*Math.sign(a.pc);a.p={};puffAt(a.x,a.z,10,'#ffe600');
   }
+  // the army faces the enemy again; rooks turn back into towers
+  for(const x of actors)x.angT=homeAng(x.pc);
+  const gol=actors.filter(x=>Math.abs(x.pc)===4&&x.morph<1);if(gol.length)await Promise.all(gol.map(x=>morphRook(x,1,gen)));
 }
 function crumbleOnBoard(v,by){
   const g=proj(v.x,v.z,0),k=g.s/21;
@@ -867,14 +879,13 @@ const ATK={
     cut.extra.bolt=t>=1.15&&t<1.6&&Math.random()<.85;
     if(t>=1.15)once('z',()=>{SFX.zap();impact(V.x,midY(V),1.2,SIDE[A.c].a);decal({k:'scorch',x:Math.round(V.x),y:GY+2,r:14})})},
   4(t,A,V){ // rook: the tower cracks and bursts into a golem, stomps over, leaps and slams the ground
-    A.p.tower=t<.5?1:0;
+    A.p.tower=0;
     if(t<.5){A.x=60+Math.sin(t*70)*1.2*seg(t,0,.3);if(every('db',t,.07)){cut.fx.push({x:A.x+(Math.random()-.5)*30,y:GY-75,w:2+(Math.random()*3|0),h:2,c:SIDE[A.c].st,vx:(Math.random()-.5)*40,vy:-20,g:400,floor:GY+Math.random()*6,bounce:0,t:0,l:1.2})}}
     if(t<.02)once('rb',()=>SFX.rumble());
     cut.extra.dim=.45*seg(t,0,.3)*(1-seg(t,.5,.8));
-    if(t>=.3&&t<.5)A.p.flash=Math.floor(t*30)%2;
     if(t>=.5)once('tf',()=>{SFX.transform();smoke(cut.fx,A.x,GY-30,14,FK,'#a8a8b8');ring(A.x,GY-35,36,'#fff',false);cut.flash=.25;
       for(let i=0;i<14;i++)cut.fx.push({x:A.x+(Math.random()-.5)*24,y:GY-30-Math.random()*40,w:2+(Math.random()*4|0),h:2+(Math.random()*3|0),c:Math.random()<.5?SIDE[A.c].st:SIDE[A.c].st2,vx:(Math.random()-.5)*220,vy:-60-Math.random()*140,g:420,floor:GY+Math.random()*8,bounce:0,t:0,l:1.6});
-      txt('TRANSFORM!',A.x,GY-98,'#ffe600');cut.shake=.6});
+      txt('ROAR!',A.x,GY-98,'#ffe600');cut.shake=.6});
     const k=seg(t,.55,1.05);if(t>=.5)A.x=60+58*k;if(t>=.55&&k<1){A.p.ph=t*11;const n=Math.floor(t*11/Math.PI);once('s'+n,()=>{SFX.stomp();dust(A.x,3);cut.shake=Math.max(cut.shake,.3)})}
     if(t>=1.05){A.x=118+10*seg(t,1.08,1.5);A.y-=Math.sin(seg(t,1.08,1.5)*Math.PI)*30}
     if(t>=1.08)once('jp',()=>{SFX.hop();dust(A.x,4)});
@@ -1044,7 +1055,7 @@ function stepCut(dt){
   if(tr>=0)(cfg.gore?REACT:SOFT)[KIND[c.at]](tr,V,c.vt,A);
   if(!c.duel&&tr>1.35&&tr<2)A.y-=Math.abs(Math.sin((tr-1.35)*12))*6;
   if(c.fl.cr||c.fl.pf||c.fl.vp||(cfg.gore&&c.fl.ex))V.hide=1;
-  if(V.t===4&&!(V.p.flash))V.p.tower=1;
+  if(V.t===4){V.p.morph=1-seg(t,0,1);if(t<.02)once('vm',()=>{SFX.rumble();txt('TRANSFORM!',V.x,GY-98,'#ffe600',1)});if(t>=1)once('vm2',()=>{SFX.transform();smoke(cut.fx,V.x,GY-30,12,FK,'#a8a8b8');cut.shake=Math.max(cut.shake,.4)})}
   // ghost trail when moving fast, sword arc while swinging
   const sp=Math.abs(A.x-c.lastAx)/Math.max(dt,1e-3);c.lastAx=A.x;
   if(sp>140&&every('tr',t,.035))c.trail.push({x:A.x,y:A.y,p:{...A.p,tint:SIDE[A.c].a,blink:0,cast:0},face:A.face,t:0});
@@ -1204,6 +1215,7 @@ function drawFight3D(T,F){
       items.push({m:charModel(V.t,V.c,V.p,{...o,mod:rs=>rs.filter(r=>r.y<cq).map(r=>{const h=Math.min(r.y+r.h,cq)-r.y;let q={...r,y:r.y-cq,h,gore:r.y+r.h>cq?'-y':0};
         if(S.rot){q=fc>0?{...q,x:-(q.y+q.h),y:q.x,w:q.h,h:q.w,gore:q.gore?'-x':0}:{...q,x:q.y,y:-(q.x+q.w),w:q.h,h:q.w,gore:q.gore?'+x':0}}
         return{...q,x:q.x+fc*S.dx/FK*Q,y:q.y+(S.cy+S.dy-V.y)/FK*Q}})},vn),X:x,Z:z,Y:y,ang:an})}
+    else if(V.t===4&&V.p.morph>0)items.push({m:towerModel(V.c,V.p,vn),m2:charModel(4,V.c,{...V.p,tower:0},o,vn),mk:1-V.p.morph,glow:SIDE[V.c].a,X:x,Z:z,Y:y,ang:an});
     else items.push({m:charModel(V.t,V.c,V.p,o,vn),X:x,Z:z,Y:y,ang:an})}
   {const[x,z,y]=pos(A);items.push({m:charModel(A.t,A.c,A.p,{wside:ws(A)},vn),X:x,Z:z,Y:y,ang:angOf(A)})}
   // gore on the floor (bricks, poop piles) and flying (drops, guts, eyes, bones, limbs, chunks), all real 3D
@@ -1401,13 +1413,19 @@ function actorItem(a,k,vn){
   const lift=a.lift+hop+(isSel?.05+.03*Math.sin(clock*6):0);
   const g=proj(x,a.z,0);
   const F0=FWD(),ry=Math.max(.5,(proj(x-F0.x*.3,a.z-F0.z*.3).y-proj(x+F0.x*.3,a.z+F0.z*.3).y)/2);
-  k.fillStyle=`rgba(0,0,0,${.45/(1+lift*2)})`;k.beginPath();k.ellipse(g.x,g.y,g.s*.3,ry,0,0,6.283);k.fill();
+  k.fillStyle=`rgba(0,0,0,${.4/(1+lift*2)})`;k.beginPath();k.ellipse(g.x,g.y,g.s*.34,ry*1.1,0,0,6.283);k.fill();
+  if(lift<.05){k.fillStyle='rgba(0,0,0,.35)';k.beginPath();k.ellipse(g.x,g.y,g.s*.2,ry*.62,0,0,6.283);k.fill()}
   // idle: breathe and look around now and then
   const pose=Object.assign({},a.p);if(Math.abs(a.pc)===4)pose.tower=1;pose.blink=(clock+a.blink)%4.3<.12;
   if(!pose.ph&&!busy&&!pose.rot&&(clock*.4+a.phase)%5<.6)pose.mouth=0;
   if(pose.rot)pose.pvy=-DH[Math.abs(a.pc)]/2;
   const bob=pose.ph||pose.rot?0:Math.max(0,Math.sin(clock*2+a.phase))*.6/21,look=(!busy&&!a.p.rot&&state==='play'&&((clock*.25+a.phase)%7<.8))?Math.sin(clock*3)*.6:0;
-  return{m:charModel(Math.abs(a.pc),Math.sign(a.pc),pose,null,vn),X:x,Z:a.z,Y:lift+bob,ang:a.ang+look,a};
+  const ground=!pose.rot&&lift<.001,ang=a.ang+look;
+  if(Math.abs(a.pc)===4){const mk=a.morph===undefined?1:a.morph;pose.tower=0;
+    if(mk>=.999)return{m:towerModel(Math.sign(a.pc),pose,vn),X:x,Z:a.z,Y:lift,ang,a};
+    const g=charModel(4,Math.sign(a.pc),pose,{ground},vn);if(mk<=.001)return{m:g,X:x,Z:a.z,Y:lift,ang,a};
+    return{m:towerModel(Math.sign(a.pc),pose,vn),m2:g,mk:1-mk,glow:SIDE[Math.sign(a.pc)].a,X:x,Z:a.z,Y:lift,ang,a}}
+  return{m:charModel(Math.abs(a.pc),Math.sign(a.pc),pose,{ground},vn),X:x,Z:a.z,Y:lift,ang,a};
 }
 function actorStars(a,k){if(!a.dizzy||a.hidden)return;const p=proj(a.x,a.z,a.lift),sc=p.s/21;
   for(let i=0;i<3;i++){const an=clock*6+i*2.1;k.fillStyle='#ffe600';k.beginPath();k.arc(p.x+Math.cos(an)*6*sc,p.y-HGT[Math.abs(a.pc)]*p.s*PC-2*sc+Math.sin(an)*2*sc,Math.max(.8,sc*.7),0,6.283);k.fill()}}
@@ -1436,13 +1454,14 @@ const VCACHE=new Map(),HEXI={};
 function hexInt(c){let v=HEXI[c];if(v===undefined){const n=parseInt(c.slice(1),16);v=HEXI[c]=n}return v}
 function voxModel(key,build){let m=VCACHE.get(key);if(!m){m=build();VCACHE.set(key,m);if(VCACHE.size>900)VCACHE.delete(VCACHE.keys().next().value)}return m}
 /* boxes: {cx,cy,cz,hx,hy,hz,r,c}; sticks: {a:[x,y,z],b:[x,y,z],rad,c}; paints: {x0,x1,y0,y1,z0,z1,c} or {fn(x,y,z)->colour|0} */
-function voxBuild(boxes,sticks,paints,vn){
+function voxBuild(boxes,sticks,paints,vn,ground){
+  if(ground)boxes=boxes.map(b=>{if(b.cy-b.hy>.05)return b;const top=b.cy+b.hy,bot=-Math.min(b.r,b.hy);return{...b,cy:(top+bot)/2,hy:(top-bot)/2}});
   let X0=1e9,Y0=1e9,Z0=1e9,X1=-1e9,Y1=-1e9,Z1=-1e9;
   const ext=(x,y,z,r)=>{X0=Math.min(X0,x-r);X1=Math.max(X1,x+r);Y0=Math.min(Y0,y-r);Y1=Math.max(Y1,y+r);Z0=Math.min(Z0,z-r);Z1=Math.max(Z1,z+r)};
   for(const b of boxes){ext(b.cx-b.hx,b.cy-b.hy,b.cz-b.hz,0);ext(b.cx+b.hx,b.cy+b.hy,b.cz+b.hz,0)}
   for(const s of sticks){ext(s.a[0],s.a[1],s.a[2],s.rad);ext(s.b[0],s.b[1],s.b[2],s.rad)}
   if(X0>X1)return{n:0};
-  const iv=1/vn;X0-=iv;Y0-=iv;Z0-=iv;
+  const iv=1/vn;X0-=iv;Y0-=iv;Z0-=iv;if(ground)Y0=Math.max(Y0,0);
   const nx=Math.ceil((X1-X0)*vn)+2,ny=Math.ceil((Y1-Y0)*vn)+2,nz=Math.ceil((Z1-Z0)*vn)+2,G=new Int32Array(nx*ny*nz);
   const id=(i,j,k)=>i+nx*(j+ny*k);
   for(const b of boxes){const col=hexInt(b.c)|0x1000000,r=Math.min(b.r,b.hx,b.hy,b.hz);
@@ -1477,7 +1496,7 @@ function charModel(t,c,p,o,vn){
   const segs=stick?dF.segs.map(s=>[s[0][0]/Q,-s[0][1]/Q,s[1][0]/Q,-s[1][1]/Q,partCol({c:s[2],tag:'px'},p,t)]):[];
   const R=rects.map(r=>({x0:r.x/Q,x1:(r.x+r.w)/Q,y0:-(r.y+r.h)/Q,y1:-r.y/Q,c:partCol(r,p,t),tag:r.tag,gore:r.gore||0,par:-1}));
   const side=o.wside||-1;
-  let key=vn+'|'+side+'|';for(const q of R)key+=q.x0+','+q.y0+','+q.x1+','+q.y1+q.c+(q.tag||'')+q.gore+';';
+  let key=vn+'|'+side+(o.ground?'g':'')+'|';for(const q of R)key+=q.x0+','+q.y0+','+q.x1+','+q.y1+q.c+(q.tag||'')+q.gore+';';
   for(const s of segs)key+=s[0].toFixed(1)+','+s[1].toFixed(1)+','+s[2].toFixed(1)+','+s[3].toFixed(1)+s[4]+';';
   return voxModel(key,()=>{
     const held=q=>q.tag==='ln'||q.tag==='hand'||q.tag==='glow'||q.tag==='px';
@@ -1505,8 +1524,25 @@ function charModel(t,c,p,o,vn){
         for(const zz of[-s,s])paints.push({x0:P.x1-1.4,x1:P.x1+1,y0:d.y0,y1:d.y1,z0:zz-ew,z1:zz+ew,c:d.c})}}
     const sticks=segs.map(s=>{const L=Math.hypot(s[2]-s[0],s[3]-s[1])||1,ux=(s[2]-s[0])/L,uy=(s[3]-s[1])/L;
       return{a:[s[0]-ux*.35,s[1]-uy*.35,off],b:[s[2]+ux*.35,s[3]+uy*.35,off],rad:.55,c:s[4]}});
-    return voxBuild(boxes,sticks,paints,vn)});
+    return voxBuild(boxes,sticks,paints,vn,o.ground)});
 }
+/* the rook on the board: a square, symmetric castle tower (front = +x, towards the enemy) */
+function towerModel(c,p,vn){p=p||{};const S=SIDE[c],col=x=>p.flash?'#ffffff':p.tint||x,bl=!!p.blink;
+  return voxModel('T'+c+vn+(p.flash?1:0)+(p.tint||'')+bl,()=>{
+    const st=col(S.st),st2=col(S.st2),B=[];
+    B.push({cx:0,cy:1.5,cz:0,hx:7.2,hy:1.5,hz:7.2,r:.5,c:st2});
+    B.push({cx:0,cy:11.5,cz:0,hx:6,hy:8.6,hz:6,r:.7,c:st});
+    B.push({cx:0,cy:21,cz:0,hx:7,hy:1.1,hz:7,r:.45,c:st2});
+    for(const[x,z]of[[-5.6,-5.6],[0,-5.6],[5.6,-5.6],[-5.6,0],[5.6,0],[-5.6,5.6],[0,5.6],[5.6,5.6]])B.push({cx:x,cy:23.6,cz:z,hx:1.4,hy:1.6,hz:1.4,r:.35,c:st});
+    const sticks=[{a:[0,21,0],b:[0,31.5,0],rad:.4,c:col(WOOD)}];
+    B.push({cx:2.4,cy:29.6,cz:0,hx:2.2,hy:1.5,hz:.3,r:.15,c:col(S.m)});
+    const P=[{fn:(x,y,z)=>{if(y<=3.2||y>=19.9)return 0;const u=Math.abs(x)>5.5?z:x,row=Math.floor((y-3.2)/2.4);
+        if((y-3.2)%2.4<.42)return st2;if(((u+row*1.6)%3.2+3.2)%3.2<.38)return st2;return 0}},
+      {fn:(x,y,z)=>{const u=Math.abs(x)>5.5?z:Math.abs(z)>5.5?x:9;return y>14&&y<17.6&&Math.abs(u)<.65?INK:0}},
+      {x0:5,x1:8,y0:13.8,y1:17.6,z0:-2.4,z1:2.4,c:INK},
+      {x0:5,x1:8,y0:3.2,y1:9.6,z0:-1.7,z1:1.7,c:col('#5a3418')},{x0:5,x1:8,y0:6,y1:6.8,z0:.6,z1:1.2,c:col(S.t)}];
+    if(!bl)P.push({x0:5,x1:8,y0:15.2,y1:16.4,z0:-1.6,z1:-.6,c:col(S.a)},{x0:5,x1:8,y0:15.2,y1:16.4,z0:.6,z1:1.6,c:col(S.a)});
+    return voxBuild(B,sticks,P,vn,true)})}
 /* gore and junk as small voxel models (sizes in design pixels) */
 function blobModel(w,h,c,d){const vn=4;return voxModel('b'+w.toFixed(2)+h.toFixed(2)+c+(d||0),()=>{const hz=(d||Math.min(w,h))/2;
   return voxBuild([{cx:0,cy:0,cz:0,hx:w/2,hy:h/2,hz,r:Math.min(w,h,hz*2)*.45,c}],[],[],vn)})}
@@ -1535,7 +1571,9 @@ function voxRender(items,res,maxPix,clip){
   let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;const prep=[];
   for(const it of items){
     if(it.ball){const P=proj(it.X,it.Z,it.Y),r=it.ball*P.s;if(clip&&(P.x+r<clip[0]||P.x-r>clip[2]||P.y+r<clip[1]||P.y-r>clip[3]))continue;prep.push({it,P,r,d:camDepth(it.X,it.Z,it.Y)});bx0=Math.min(bx0,P.x-r);bx1=Math.max(bx1,P.x+r);by0=Math.min(by0,P.y-r);by1=Math.max(by1,P.y+r);continue}
+    if(it.m2){const a={...it,m2:null,flt:0},b={...it,m:it.m2,m2:null,flt:1};items.push(a,b);continue}
     const m=it.m;if(!m||!m.n)continue;
+    if(it.flt!==undefined&&!m.H){const H=m.H=new Float32Array(m.n),y0=m.bb[2],yr=(m.bb[3]-m.bb[2])||1;for(let n=0;n<m.n;n++){const r=Math.sin(n*12.9898+m.n*.37)*43758.5453;H[n]=.6*(m.P[n*6+1]-y0)/yr+.4*(r-Math.floor(r))}}
     const sc=(it.sc||1)/21,ca=Math.cos(it.ang||0),sa=Math.sin(it.ang||0),cr=Math.cos(it.roll||0),sr=Math.sin(it.roll||0);
     const ym=it.Y+(m.bb[2]+m.bb[3])/2*sc,P0=proj(it.X,it.Z,ym),e=.01,Px=proj(it.X+e,it.Z,ym),Pz=proj(it.X,it.Z+e,ym),Py=proj(it.X,it.Z,ym+e);
     const J=[(Px.x-P0.x)/e,(Px.y-P0.y)/e,(Pz.x-P0.x)/e,(Pz.y-P0.y)/e,(Py.x-P0.x)/e,(Py.y-P0.y)/e];
@@ -1548,7 +1586,7 @@ function voxRender(items,res,maxPix,clip){
     const L=Math.max(Math.hypot(sx[0],sx[1]),Math.hypot(sy[0],sy[1]),Math.hypot(sz[0],sz[1]));
     // view direction (towards camera) in world, for shine and back-face skipping
     let vx=camX-it.X,vy=camY-ym,vz=camZ-it.Z;const vl=Math.hypot(vx,vy,vz);vx/=vl;vy/=vl;vz/=vl;
-    const q={it,m,base,sx,sy,sz,d0,dx,dy,dz,L,ca,sa,cr,sr,v:[vx,vy,vz]};
+    const q={it,m,base,sx,sy,sz,d0,dx,dy,dz,L,ca,sa,cr,sr,v:[vx,vy,vz],flt:it.flt,mk:it.mk,glow:it.glow?hexInt(it.glow):0};
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const B=m.bb;for(const X of[B[0],B[1]])for(const Y of[B[2],B[3]])for(const Z of[B[4],B[5]]){const px=base[0]+sx[0]*X+sy[0]*Y+sz[0]*Z,py=base[1]+sx[1]*X+sy[1]*Y+sz[1]*Z;
       x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
     if(clip&&(x1<clip[0]||x0>clip[2]||y1<clip[1]||y0>clip[3]))continue;
@@ -1579,13 +1617,15 @@ function voxRender(items,res,maxPix,clip){
     const s=Math.max(1,Math.ceil(q.L/m.vn*res*1.12)),hs=s/2,tint=it.tint?hexInt(it.tint):-1;
     const bX=base[0]*res-X0,bY=base[1]*res-Y0,a0=sx[0]*res,a1=sx[1]*res,b0=sy[0]*res,b1=sy[1]*res,c0=sz[0]*res,c1=sz[1]*res;
     const hx=(LX+v[0]),hy=(LY+v[1]),hz=(LZ+v[2]),hl=Math.hypot(hx,hy,hz),HX=hx/hl,HY=hy/hl,HZ=hz/hl;
-    for(let n=0,o6=0;n<m.n;n++,o6+=6){const lx=P[o6],ly=P[o6+1],lz=P[o6+2];
+    const flt=q.flt,mk=q.mk,HH=m.H;
+    for(let n=0,o6=0;n<m.n;n++,o6+=6){let lx=P[o6],ly=P[o6+1],lz=P[o6+2],gl=0;
+      if(flt!==undefined){const h=HH[n];if(flt===0?h<mk:h>=mk)continue;const e=Math.abs(h-mk);if(e<.08){gl=1-e/.08;const bu=gl*1.2;lx+=P[o6+3]*bu;ly+=P[o6+4]*bu;lz+=P[o6+5]*bu}}
       // normal into world (x,y,z with y up)
       const n0=P[o6+3],n1=P[o6+4],n2=P[o6+5],rx=n0*cr-n1*sr,ry=n0*sr+n1*cr,wx=rx*ca-n2*sa,wz=rx*sa+n2*ca;
       const vd=wx*v[0]+ry*v[1]+wz*v[2];if(vd<-.35)continue;
       const X=bX+a0*lx+b0*ly+c0*lz,Y=bY+a1*lx+b1*ly+c1*lz,dep=d0+dx*lx+dy*ly+dz*lz;
       const df=Math.max(0,wx*LX+ry*LY+wz*LZ),sp=Math.pow(Math.max(0,wx*HX+ry*HY+wz*HZ),14)*.3,li=.46+.66*df+.1*ry+.08*(1-Math.abs(vd));
-      const col=tint>=0?tint:C[n];
+      let col=tint>=0?tint:C[n];if(gl>0){const G2=q.glow||0xffffff,f=gl*.85;col=(((col>>16&255)*(1-f)+(G2>>16&255)*f)<<16)|(((col>>8&255)*(1-f)+(G2>>8&255)*f)<<8)|((col&255)*(1-f)+(G2&255)*f)}
       put(Math.round(X-hs),Math.round(Y-hs),s,dep,((col>>16&255)*li+255*sp)|0,((col>>8&255)*li+255*sp)|0,((col&255)*li+255*sp)|0)}}
   // outlines: around the silhouette, and darker seams where one surface is far in front of the one next to it
   const thr=2.4/21,ol=(20)|(12<<8)|(28<<16)|(235<<24);const pz=zb;
