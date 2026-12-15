@@ -575,15 +575,22 @@ function drawLimb(g,q){ // a severed bit spinning in quarter turns: list of [x,y
 let PF=100,PCX=0,PCY=0,flip=false,PX=2,BW=200,BH=200;
 const buf=document.createElement('canvas'),bctx=buf.getContext('2d');
 /* the view can be turned to any angle (YAW, around the board centre) and tilted (TILT scales camera height) */
-let YAW=0,TILT=1,YC=1,YS=0;
-function setView(yaw,tilt){YAW=yaw;TILT=tilt;YC=Math.cos(yaw);YS=Math.sin(yaw)}
+// a real orbit camera: it looks at the board centre from distance CD at elevation PHI (TILT scales the default elevation)
+let YAW=0,TILT=1,YC=1,YS=0,PHI=.6,PS=Math.sin(.6),PC=Math.cos(.6),CD=14;
+const PHI0=()=>Math.atan2(CAM.h,CAM.back+4),PHIMAX=1.5,PHIMIN=.22;
+function setView(yaw,tilt){YAW=yaw;TILT=tilt;YC=Math.cos(yaw);YS=Math.sin(yaw);
+  PHI=Math.max(PHIMIN,Math.min(PHIMAX,PHI0()*tilt));PS=Math.sin(PHI);PC=Math.cos(PHI);CD=Math.hypot(CAM.h,CAM.back+4)}
+const tiltRange=()=>[PHIMIN/PHI0(),PHIMAX/PHI0()];
+const camDepth=(x,z,y)=>CD+rotZ(x,z)*PC-(y||0)*PS;
 const rotX=(x,z)=>YC*(x-4)-YS*(z-4),rotZ=(x,z)=>YS*(x-4)+YC*(z-4);
-function proj(x,z,y){const xr=rotX(x,z),d=CAM.back+4+rotZ(x,z),s=PF/d;return{x:PCX+xr*s,y:PCY+(CAM.h*TILT-(y||0))*s,s}}
+function proj(x,z,y){const xr=rotX(x,z),zr=rotZ(x,z),yy=y||0,d=Math.max(.05,CD+zr*PC-yy*PS),s=PF/d;return{x:PCX+xr*s,y:PCY-(yy*PC+zr*PS)*s,s}}
 const depth=a=>rotZ(a.x,a.z);
 const RIGHT=()=>({x:YC,z:-YS}),FWD=()=>({x:YS,z:YC});
 function sqXZ(sq){const f=sq&7,r=sq>>3;return flip?{x:7.5-f,z:7.5-r}:{x:f+.5,z:r+.5}}
 function screenToSq(sx,sy){
-  if(sy<=PCY+1)return -1;const d=CAM.h*TILT*PF/(sy-PCY),zr=d-CAM.back-4,xr=(sx-PCX)*d/PF;
+  // cast a ray from the camera through the screen point onto the board plane (y=0)
+  const u=(sx-PCX)/PF,v=-(sy-PCY)/PF,dy=v*PC-PS,dz=v*PS+PC,cy=CD*PS,cz=-CD*PC;if(dy>=-1e-6)return -1;
+  const t=-cy/dy,xr=u*t,zr=cz+dz*t;
   const x=4+YC*xr+YS*zr,z=4-YS*xr+YC*zr;
   if(x<0||x>=8||z<0||z>=8)return -1;let f=Math.floor(x),r=Math.floor(z);if(flip){f=7-f;r=7-r}return r*8+f;
 }
@@ -607,7 +614,7 @@ const colName=s=>s===1?'BLUE':'RED';
 function say(s,c,t){toast.s=s;toast.c=c||'#fff';toast.t=t||1.6}
 let aid=0;
 function makeActors(){actors=[];for(let s=0;s<64;s++){const pc=G.pos.b[s];if(pc)actors.push(newActor(pc,s))}}
-function newActor(pc,s){const p=sqXZ(s);return{id:++aid,pc,sq:s,x:p.x,z:p.z,lift:0,face:pc>0?1:-1,p:{},phase:Math.random()*6.28,blink:Math.random()*4,hopT:0,shakeT:0}}
+function newActor(pc,s){const p=sqXZ(s);return{id:++aid,pc,sq:s,x:p.x,z:p.z,lift:0,face:pc>0?1:-1,ang:pc>0?0:Math.PI,angT:pc>0?0:Math.PI,p:{},phase:Math.random()*6.28,blink:Math.random()*4,hopT:0,shakeT:0}}
 const actorAt=s=>actors.find(a=>a.sq===s);
 function placeActors(){actors.forEach(a=>{const p=sqXZ(a.sq);a.x=p.x;a.z=p.z;a.lift=0;a.p={}})}
 
@@ -681,7 +688,7 @@ function syncActors(){
 function tween(dur,fn,gen){return new Promise(res=>tweens.push({t:0,dur,fn,res,gen}))}
 const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const cl=v=>Math.max(0,Math.min(1,v)),seg=(t,a,b)=>cl((t-a)/(b-a)),pulse=(t,c,w)=>Math.max(0,1-Math.abs(t-c)/w);
-function faceTo(a,x1,z1){const d=rotX(x1,z1===undefined?a.z:z1)-rotX(a.x,a.z);if(Math.abs(d)>.05)a.face=d>0?1:-1}
+function faceTo(a,x1,z1){if(z1===undefined)z1=a.z;const d=rotX(x1,z1)-rotX(a.x,a.z);if(Math.abs(d)>.05)a.face=d>0?1:-1;if(Math.hypot(x1-a.x,z1-a.z)>.05)a.angT=Math.atan2(z1-a.z,x1-a.x)}
 async function walk(a,x1,z1,gen,opt){
   opt=opt||{};const x0=a.x,z0=a.z,dist=Math.hypot(x1-x0,z1-z0);if(dist<.01)return;
   faceTo(a,x1,z1);
@@ -1256,7 +1263,7 @@ function buildBg(){
   // VGA-style hall: banded dark blue sky, flagstone floor, a wooden table and a stone board
   const c=document.createElement('canvas');c.width=BW;c.height=BH;const k=c.getContext('2d');
   const bands=['#000020','#00002c','#000038','#080848','#101058','#000038','#000020'];const bh=Math.ceil(BH/bands.length);bands.forEach((col,i)=>{k.fillStyle=col;k.fillRect(0,i*bh,BW,bh)});
-  const hz=PCY;// horizon
+  const hz=PCY-PF*Math.tan(PHI);// horizon
   if(hz>4){k.fillStyle='#545454';const r0=rng(3);for(let i=0;i<BW*hz/700;i++){const y=r0()*hz;k.fillRect(r0()*BW|0,y|0,1,1)}}
   if(hz>0&&hz<BH){k.fillStyle='#202040';k.fillRect(0,Math.round(hz),BW,BH)}
   k.lineWidth=1;
@@ -1264,8 +1271,9 @@ function buildBg(){
   // the hall floor does NOT turn: draw it with the view angle at zero
   const yaw0=YAW;setView(0,TILT);
   k.strokeStyle='#14142c';k.beginPath();
-  for(let v=-40;v<=48;v+=1.5){let a=proj(-40,v,FLOOR),b=proj(48,v,FLOOR);if(CAM.back+v>.8){k.moveTo(a.x,a.y);k.lineTo(b.x,b.y)}
-    a=proj(v,Math.max(-CAM.back+1,-40),FLOOR);b=proj(v,60,FLOOR);k.moveTo(a.x,a.y);k.lineTo(b.x,b.y)}k.stroke();
+  const seg=(x0,z0,x1,z1)=>{const n=30;for(let i=0;i<n;i++){const xa=x0+(x1-x0)*i/n,za=z0+(z1-z0)*i/n,xb=x0+(x1-x0)*(i+1)/n,zb=z0+(z1-z0)*(i+1)/n;
+    if(camDepth(xa,za,FLOOR)<.6||camDepth(xb,zb,FLOOR)<.6)continue;const a=proj(xa,za,FLOOR),b=proj(xb,zb,FLOOR);k.moveTo(a.x,a.y);k.lineTo(b.x,b.y)}};
+  for(let v=-40;v<=48;v+=1.5){seg(-40,v,48,v);seg(v,-40,v,60)}k.stroke();
   // shadow of the table and its pedestal (they stand in the middle of the hall)
   k.fillStyle='rgba(0,0,0,.45)';disc(k,4,4,3.2,FLOOR);k.fill();
   setView(yaw0,TILT);
@@ -1332,8 +1340,45 @@ function drawActor(a){
   if(!pose.ph&&!busy&&!pose.rot&&(clock*.4+a.phase)%5<.6)pose.mouth=0;
   const face=(!busy&&!a.p.rot&&state==='play'&&((clock*.25+a.phase)%7<.8))?-a.face:a.face;
   const by=Math.round(p.y-(pose.ph||pose.rot?0:Math.max(0,Math.sin(clock*2+a.phase))*sc*.6));
-  drawFighter(k,Math.abs(a.pc),Math.sign(a.pc),Math.round(p.x),by,sc,pose,face);
+  if(pose.rot)pose.pvy=-DH[Math.abs(a.pc)]/2;
+  const bob=pose.ph||pose.rot?0:Math.max(0,Math.sin(clock*2+a.phase))*.6/21,look=(!busy&&!a.p.rot&&state==='play'&&((clock*.25+a.phase)%7<.8))?Math.sin(clock*3)*.6:0;
+  drawFighter3D(k,Math.abs(a.pc),Math.sign(a.pc),x,a.z,lift+bob,a.ang+look,pose);
   if(a.dizzy){for(let i=0;i<3;i++){const an=clock*6+i*2.1;k.fillStyle='#ffe600';k.fillRect(Math.round(p.x+Math.cos(an)*6*sc),Math.round(p.y-6*sc+Math.sin(an)*2*sc),Math.max(1,Math.round(sc)),Math.max(1,Math.round(sc)))}}
+}
+/* ---------- 3D pieces ----------
+ Each part of the pixel character becomes a box (voxel-style): width and height from the design, a depth that
+ depends on the part. The boxes are placed in the world at the piece's square, turned to its heading, and
+ drawn with painter's sorting, light from a fixed direction and a dark outline. */
+const SHADE={};function shade(c,f){const key=c+f;let v=SHADE[key];if(v)return v;const n=parseInt(c.slice(1),16);
+  const ch=i=>Math.max(0,Math.min(255,Math.round(((n>>i)&255)*f)));v='#'+((1<<24)|(ch(16)<<16)|(ch(8)<<8)|ch(0)).toString(16).slice(1);SHADE[key]=v;return v}
+const LIGHT=(()=>{const v=[-.45,.8,-.4],l=Math.hypot(...v);return v.map(q=>q/l)})();
+function partCol(r,p,t){let col=r.c;
+  if(p.flash)col='#ffffff';else if(p.skel)col=r.tag==='eye'?INK:'#f4f4ea';else if(p.tint&&r.tag!=='eye')col=p.tint;
+  if(r.tag==='eye'&&p.dead)col=RED;if(r.tag==='eye'&&p.blink&&!p.dead&&t!==4)col=r.c===INK?SKIN:col;return col}
+function drawFighter3D(g,t,c,X,Z,Y,ang,p){
+  const Q=4,d=drawFighter(null,t,c,0,0,Q,p,1),U=1/21,ca=Math.cos(ang),sa=Math.sin(ang);
+  const camX=4+YS*(-CD*PC),camY=CD*PS,camZ=4+YC*(-CD*PC);
+  const W=(lx,ly,lz)=>{const x=X+(lx*ca-lz*sa)*U,z=Z+(lx*sa+lz*ca)*U,y=Y+ly*U;return proj(x,z,y)};
+  const faces=[];
+  const big=Math.max(...d.rects.map(r=>Math.min(r.w,r.h)))/Q;
+  for(const r of d.rects){const x0=r.x/Q,x1=(r.x+r.w)/Q,y1=-r.y/Q,y0=-(r.y+r.h)/Q,w=x1-x0,h=y1-y0;
+    let dz=r.tag==='eye'?Math.min(big+.6,9):(w>=2.5&&h>=2.5)?Math.max(3,Math.min(8,Math.min(w,h)+1.5)):Math.max(1,Math.min(w,h));
+    const z0=-dz/2,z1=dz/2,col=partCol(r,p,t);
+    // 6 faces: [normal in local coords, 4 corners]
+    const F=[[[0,0,-1],[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]]],[[0,0,1],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]]],
+      [[1,0,0],[[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]]],[[-1,0,0],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]],
+      [[0,1,0],[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]]],[[0,-1,0],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]]];
+    const cx=(x0+x1)/2,cy=(y0+y1)/2,cz=0;
+    for(const[n,P]of F){const nx=n[0]*ca-n[2]*sa,nz=n[0]*sa+n[2]*ca,ny=n[1];
+      const fx=X+((cx+n[0]*w/2)*ca-(cz+n[2]*dz/2)*sa)*U,fz=Z+((cx+n[0]*w/2)*sa+(cz+n[2]*dz/2)*ca)*U,fy=Y+(cy+n[1]*h/2)*U;
+      if(nx*(camX-fx)+ny*(camY-fy)+nz*(camZ-fz)<=0)continue;
+      const li=nx*LIGHT[0]+ny*LIGHT[1]+nz*LIGHT[2];
+      faces.push({dep:camDepth(fx,fz,fy),pts:P.map(q=>W(q[0],q[1],q[2])),col:shade(col,.62+.5*Math.max(0,li)),eye:r.tag==='eye'})}}
+  faces.sort((a,b)=>b.dep-a.dep);
+  g.lineJoin='round';const lw=Math.max(.6,proj(X,Z,Y).s/21*.35);g.lineWidth=lw;g.strokeStyle='rgba(20,12,28,.85)';
+  const a0=g.globalAlpha;if(p.alpha!==undefined)g.globalAlpha=a0*p.alpha;
+  for(const f of faces){g.beginPath();g.moveTo(f.pts[0].x,f.pts[0].y);for(let i=1;i<4;i++)g.lineTo(f.pts[i].x,f.pts[i].y);g.closePath();g.fillStyle=f.col;g.fill();g.stroke()}
+  g.globalAlpha=a0;
 }
 function drawTray(y,list,x0){
   if(!list.length)return;const kk=Math.max(.6,Math.min(1.4,BW/260)),gap=11*kk;
@@ -1396,7 +1441,7 @@ function step(dt){
   const live=tweens.slice();
   for(const tw of live){if(tw.gen!==undefined&&tw.gen!==animGen){tweens.splice(tweens.indexOf(tw),1);continue}
     tw.t+=dt;const k=Math.min(1,tw.t/tw.dur);tw.fn(k);if(k>=1){tweens.splice(tweens.indexOf(tw),1);tw.res()}}
-  for(const a of actors){if(a.hopT>0)a.hopT-=dt;if(a.shakeT>0)a.shakeT-=dt}
+  for(const a of actors){if(a.hopT>0)a.hopT-=dt;if(a.shakeT>0)a.shakeT-=dt;if(a.angT!==undefined){let d=a.angT-a.ang;d=Math.atan2(Math.sin(d),Math.cos(d));a.ang+=d*Math.min(1,dt*9)}}
   bparts=stepParts(bparts,dt);
 }
 
@@ -1492,7 +1537,7 @@ cv.addEventListener('pointermove',e=>{
   if(!drag.moved&&Math.hypot(dx,dy)<12)return;drag.moved=true;
   // drag sideways = turn the board to any angle; drag up/down = tilt the view
   const ny=drag.yaw+dx*.008,now=performance.now(),dt=Math.max(1,now-(drag.t||now-16))/1000;spinV=spinV*.5+.5*(ny-YAW)/dt;drag.t=now;
-  setView(ny,Math.max(.45,Math.min(1.9,drag.tilt*Math.pow(1.004,dy))));viewChanged();
+  const tr=tiltRange();setView(ny,Math.max(tr[0],Math.min(tr[1],drag.tilt*Math.pow(1.004,-dy))));viewChanged();
 });
 cv.addEventListener('pointercancel',()=>{drag=null});
 cv.addEventListener('pointerup',e=>{
