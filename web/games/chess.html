@@ -555,8 +555,8 @@ function stepParts(list,dt){
       if(q.bounce<1&&q.vy>60){q.vy*=-.35;q.vx*=.6;q.bounce++}else{q.vy=0;q.vx*=.8;q.g=0;q.spin=0}}}
   return list.filter(q=>q.t<q.l);
 }
-function drawParts(g,list){
-  for(const q of list){const f=Math.min(1,(q.l-q.t)/.4);g.globalAlpha=Math.max(0,f);
+function drawParts(g,list,only2d){
+  for(const q of list){if(only2d&&!(q.puff||q.star||q.ember||q.spark))continue;const f=Math.min(1,(q.l-q.t)/.4);g.globalAlpha=Math.max(0,f);
     if(q.puff){g.globalAlpha=Math.max(0,f)*.55;g.fillStyle=q.c;const r=q.r*(1+q.t*1.2);g.beginPath();g.ellipse(q.x,q.y,r,r*.8,0,0,6.283);g.fill()}
     else if(q.star){g.fillStyle=q.c;const s=Math.max(1,Math.round(q.s));g.fillRect(Math.round(q.x-s),Math.round(q.y),s*2+1,1);g.fillRect(Math.round(q.x),Math.round(q.y-s),1,s*2+1)}
     else if(q.ember){g.fillStyle=Math.random()<.5?q.c:'#fff6a0';g.fillRect(Math.round(q.x),Math.round(q.y),1,1)}
@@ -737,8 +737,8 @@ async function animateMove(m,info,gen){
       a.hidden=0;
       if(gen!==animGen)return;
       if(lastFight){const L=lastFight,F=FWD(),o=dir*(L.ax-180)/63;a.x=V.x+o*R.x;a.z=V.z+o*R.z;faceTo(a,V.x,V.z);
-        for(const d of L.decals){if(d.k!=='pool'&&d.k!=='poop'&&d.k!=='brick')continue;const ox=dir*(d.x-180)/63,oz=d.k==='brick'?-.15:-(d.y-GY-3)/40;
-          stains.push({k:d.k,gray:d.gray,rainbow:d.rainbow,x:V.x+ox*R.x+oz*F.x,z:V.z+ox*R.z+oz*F.z,y:d.y,r:d.k==='pool'?d.r/63:0})}
+        for(const d of L.decals){if(d.k!=='pool'&&d.k!=='poop'&&d.k!=='brick')continue;const ox=dir*(d.x-180)/63,oz=d.k==='brick'?0:-Math.max(0,d.y-GY-3)/40;
+          stains.push({k:d.k,gray:d.gray,rainbow:d.rainbow,a:Math.atan2(R.z*dir,R.x*dir),x:V.x+ox*R.x+oz*F.x,z:V.z+ox*R.z+oz*F.z,y:d.y,r:d.k==='pool'?d.r/63:0})}
         if(stains.length>60)stains.splice(0,stains.length-60)}
       actors=actors.filter(x=>x!==victim);
     }else{
@@ -815,7 +815,7 @@ function gibs(x,y,n,dir,charred){if(!cfg.gore)return;
     floor:GY-1+Math.random()*12,bounce:0,t:0,l:2.6+Math.random(),onLand:q=>splat(q.x+1,q.y+q.h,1.5)})}}
 function guts(x,y,n,dir){if(!cfg.gore)return;for(let i=0;i<n;i++)cut.fx.push({pts:[],x,y,h:0,vx:(dir||1)*(40+Math.random()*90),vy:-90-Math.random()*90,g:380,floor:GY+2+Math.random()*9,bounce:0,c:'#e8789a',c2:'#ffb6c8',t:0,l:3.4,onLand:q=>splat(q.x,q.y,2)})}
 function eyes(x,y){if(!cfg.gore)return;for(const d of[-1,1])cut.fx.push({eye:1,x,y,h:4,vx:d*(40+Math.random()*60),vy:-130-Math.random()*60,g:400,floor:GY+5,bounce:0,c:INK,t:0,l:3.5})}
-function bones(x,y,n){if(!cfg.gore)return;for(let i=0;i<n;i++)cut.fx.push({x,y,w:i%2?5:2,h:i%2?2:5,c:'#f4f4ea',vx:(Math.random()-.5)*150,vy:-80-Math.random()*120,g:400,floor:GY+Math.random()*9,bounce:0,t:0,l:3})}
+function bones(x,y,n){if(!cfg.gore)return;for(let i=0;i<n;i++)cut.fx.push({bone:1,x,y,w:i%2?5:2,h:i%2?2:5,c:'#f4f4ea',vx:(Math.random()-.5)*150,vy:-80-Math.random()*120,g:400,floor:GY+Math.random()*9,bounce:0,t:0,l:3})}
 function teeth(x,y,n){for(let i=0;i<n;i++)cut.fx.push({x,y,w:2,h:2,c:'#fffff0',vx:30+Math.random()*90,vy:-120-Math.random()*80,g:420,floor:GY+Math.random()*8,bounce:0,t:0,l:2.5})}
 function spurt(fn,vx,vy,l){if(cfg.gore)cut.spurts.push({fn,vx,vy,t:0,l})}
 function limb(x,y,rects,vx,vy,spin,onLand){const q={limb:1,x,y,h:6,rects,vx,vy,g:420,spin,a:0,floor:GY+4,bounce:0,t:0,l:6,onLand:q=>{splat(q.x,q.y+6,3);SFX.splat();onLand&&onLand(q)}};cut.fx.push(q);return q}
@@ -1095,6 +1095,15 @@ function drawDecal(k,d){
   else if(d.k==='brick')drawBrick(k,d.x-6,d.y-7);
   else if(d.k==='poop'&&!d.rainbow)drawPoop(k,d.x,d.y,d.gray,0,d.t);
 }
+/* what goes on around a 3D poop pile: stink lines and flies, or (the queen's) butterflies */
+function drawPoopFx(k,x,y,rainbow,t){
+  if(rainbow){for(let j=0;j<3;j++){const a=t*(1.6+j*.5)+j*2.1,bx=Math.round(x+Math.cos(a)*(10+j*3)),by=Math.round(y-16-j*5+Math.sin(a*1.7)*5),up=Math.floor(t*12+j*3)%2,c1=RAINBOW[(j*2+1)%7],c2=RAINBOW[(j*2+4)%7];
+      k.fillStyle=INK;k.fillRect(bx,by-1,1,4);k.fillStyle=c1;if(up){fillEll(k,bx-1.5,by-1.5,1.8,1.8);fillEll(k,bx+2.5,by-1.5,1.8,1.8)}else{fillEll(k,bx-1.5,by+1,1.8,1.1);fillEll(k,bx+2.5,by+1,1.8,1.1)}
+      k.fillStyle=c2;k.fillRect(bx-2,by+2-(up?3:0),2,1);k.fillRect(bx+2,by+2-(up?3:0),2,1)}
+    if(Math.floor(t*4)%2){k.fillStyle='#fff';k.fillRect(x+5,y-9,1,1);k.fillRect(x-7,y-6,1,1)}return}
+  k.fillStyle='#8fd050';for(let j=0;j<3;j++){const ph=(t*1.2+j*.33)%1,sx=x-5+j*5,sy=y-14-ph*14;k.globalAlpha=1-ph;for(let q=0;q<4;q++)k.fillRect(Math.round(sx+Math.sin(ph*12+q)*1.5),Math.round(sy-q*2),1,1)}k.globalAlpha=1;
+  k.fillStyle=INK;for(let j=0;j<2;j++){const a=t*(7+j*3)+j*2;k.fillRect(Math.round(x+Math.cos(a)*9),Math.round(y-13+Math.sin(a*1.3)*4),2,1)}
+}
 function drawPoop(k,x,y,gray,rainbow,t){
   const C=gray?['#6c7488','#aab2c2']:['#5a3012','#8a5226'],tiers=[[x-6,y-3,12,3],[x-4,y-6,8,3],[x-2,y-9,4,3],[x,y-11,1,2]];
   k.fillStyle=INK;rrFill(k,x-7,y-4,14,5,2.5);rrFill(k,x-5,y-7,10,4,2);rrFill(k,x-3,y-10,6,4,2);rrFill(k,x-1,y-12,3,3,1.5);
@@ -1136,7 +1145,7 @@ function drawStage(){
   if(!A)return;
   c.sh=[c.shake>0?Math.round((Math.random()-.5)*c.shake*8):0,c.shake>0?Math.round((Math.random()-.5)*c.shake*6):0];
   let k=sctx0;k.setTransform(SS,0,0,SS,0,0);k.translate(OX+c.sh[0],OY+c.sh[1]);
-  for(const d of c.decals)if(!d.rainbow)drawDecal(k,d);
+  c.l0=!!(c.extra.circle||c.extra.ash!==undefined);for(const d of c.decals)if(d.k!=='pool'&&d.k!=='splat'&&d.k!=='poop'&&d.k!=='brick'){drawDecal(k,d);c.l0=true}
   if(c.extra.circle)drawCircle(k,c.extra.circle);
   if(c.extra.ash!==undefined){const x=Math.round(c.extra.ash);k.fillStyle=INK;k.fillRect(x-16,GY-9,32,9);k.fillStyle='#6b6470';k.fillRect(x-15,GY-8,30,8);k.fillStyle='#8a8390';k.fillRect(x-9,GY-12,18,5);k.fillStyle=INK;k.fillRect(x-10,GY-13,20,1);
     if((clock*1.5)%2>.15){k.fillStyle='#fff';k.fillRect(x-4,GY-9,2,2);k.fillRect(x+2,GY-9,2,2)}}
@@ -1154,8 +1163,8 @@ function drawStage(){
     k.fillStyle='#fff6a0';fillEll(k,x,y,6,6);k.fillStyle='#fff';fillEll(k,x,y,3,3)}
   if(c.extra.frog){const f=c.extra.frog,x=Math.round(f.x),y=Math.round(f.y);k.fillStyle=INK;k.fillRect(x-9,y-10,18,10);k.fillStyle='#3fbf3a';k.fillRect(x-8,y-9,16,8)}
   if(c.extra.dizzy){const D=c.extra.dizzy,hy=headY(D);for(let i=0;i<3;i++){const a=clock*6+i*2.1,x=Math.round(D.x+Math.cos(a)*14),y=Math.round(hy+Math.sin(a)*4);k.fillStyle='#ffe600';k.fillRect(x-2,y,5,1);k.fillRect(x,y-2,1,5)}}
-  for(const d of c.decals)if(d.rainbow){k.save();k.translate(d.x,d.y);k.scale(1.8,1.8);drawPoop(k,0,0,0,1,d.t);k.restore()}
-  drawParts(k,c.fx);
+  for(const d of c.decals)if(d.k==='poop'&&!d.gray){k.save();k.translate(d.x,d.y);if(d.rainbow)k.scale(1.8,1.8);drawPoopFx(k,0,0,d.rainbow,d.t);k.restore()}
+  drawParts(k,c.fx,1);
   for(const g of c.rings){const f=g.t/g.l,r=g.R*(.2+.8*ease(f));k.globalAlpha=1-f;k.fillStyle=g.c;pixEll(k,g.x,g.y,r,g.flat?r*.25:r,1);if(!g.flat){k.fillStyle='#fff';pixEll(k,g.x,g.y,r*.8,r*.8,2)}}
   k.globalAlpha=1;
   k.restore();
@@ -1173,32 +1182,55 @@ function st2scr(x,y){const F=fightAnchor(),T=camT();return[(F.x+F.dir*(x-180)*F.
 /* the two fighters as real 3D figures standing on the board: a stage point (x,y) is the board point beside the
  victim's square along the camera's right axis, y = height. Both are sorted together so blades and bodies overlap right. */
 function drawFight3D(T,F){
-  const c=cut,{A,V}=c,w=c.wh,R=RIGHT(),dir=w.dir,sh=c.sh||[0,0];
+  const c=cut,{A,V}=c,w=c.wh,R=RIGHT(),Fw=FWD(),dir=w.dir,sh=c.sh||[0,0];
+  // stage point -> board point: x along the camera's right axis, y = height; below the floor line = a bit towards the viewer
+  const at=(x,y,zo)=>{const o=dir*(x+sh[0]-180)/63,f=(zo||0)-Math.max(0,y-GY-3)/40;return[w.x+o*R.x+f*Fw.x,w.z+o*R.z+f*Fw.z,Math.max(0,(GY-y-sh[1])/63)]};
   const pos=f=>{const o=dir*(f.x+sh[0]-180)/63;return[w.x+o*R.x,w.z+o*R.z,(GY-f.y-sh[1])/63]};
-  const angOf=f=>{const s=dir*f.face;return Math.atan2(R.z*s,R.x*s)};
+  const angOf=f=>{const s=dir*f.face;return Math.atan2(R.z*s,R.x*s)},side=Math.atan2(R.z*dir,R.x*dir);
   const ws=f=>{const a=angOf(f);return Math.sin(a)*YS-Math.cos(a)*YC>0?1:-1};
-  ctx.save();ctx.setTransform(DPR*T.z*PX,0,0,DPR*T.z*PX,DPR*T.ox,DPR*T.oy);
-  // soft shadows on the board under the fighters
-  for(const f of[A,V]){if(f.hide)continue;const[x,z,y]=pos(f);if(y>2)continue;const g=proj(x,z,0),Fw=FWD(),ry=Math.max(1,(proj(x-Fw.x*.3,z-Fw.z*.3).y-proj(x+Fw.x*.3,z+Fw.z*.3).y)/2);
+  const res=DPR*T.z*PX,vn=proj(w.x,w.z,0).s/21*res>5?3:2;
+  ctx.save();ctx.setTransform(res,0,0,res,DPR*T.ox,DPR*T.oy);
+  // on the floor: blood pools and splats (real ellipses on the board), fighters' shadows
+  for(const d of c.decals){
+    if(d.k==='pool'){const[x,z]=at(d.x,d.y),r=d.r/63;groundBlob(ctx,x,z,r+.02,'#5a000e');groundBlob(ctx,x,z,r,'#a80c1c');groundBlob(ctx,x-r*.25*R.x,z-r*.25*R.z,r*.3,'rgba(255,110,120,.45)')}
+    else if(d.k==='splat'){for(const q of d.rs){const[x,z]=at(d.x+q[0]+q[2]/2,d.y+q[1]);groundBlob(ctx,x,z,(q[2]/2+.6)/63,'#8a0016')}}}
+  for(const f of[A,V]){if(f.hide)continue;const[x,z,y]=pos(f);if(y>2)continue;const g=proj(x,z,0),ry=Math.max(.5,(proj(x-Fw.x*.3,z-Fw.z*.3).y-proj(x+Fw.x*.3,z+Fw.z*.3).y)/2);
     ctx.fillStyle=`rgba(0,0,0,${.45/(1+y*2)})`;ctx.beginPath();ctx.ellipse(g.x,g.y,g.s*(f.t===2?.42:.3),ry*(f.t===2?1.3:1),0,0,6.283);ctx.fill()}
-  const faces=[];
-  for(const g of c.trail){const[x,z,y]=pos(g);fighterFaces(faces,A.t,A.c,x,z,y,angOf(g),{...g.p,alpha:.4*(1-g.t/.2)},{wside:ws(g)})}
+  const items=[];
+  // the two fighters
   if(!V.hide){const[x,z,y]=pos(V),an=angOf(V),o={wside:ws(V)};
     if(V.slice){const S=V.slice,Q=4,cq=(S.cy-V.y)/FK*Q,fc=V.face;
-      fighterFaces(faces,V.t,V.c,x,z,y,an,V.p,{...o,mod:rs=>rs.filter(r=>r.y+r.h>cq).map(r=>{const y0=Math.max(r.y,cq);return{...r,y:y0,h:r.y+r.h-y0,gore:r.y<cq?'+y':0}})});
-      fighterFaces(faces,V.t,V.c,x,z,y,an,V.p,{...o,mod:rs=>rs.filter(r=>r.y<cq).map(r=>{const h=Math.min(r.y+r.h,cq)-r.y;let q={...r,y:r.y-cq,h,gore:r.y+r.h>cq?'-y':0};
+      items.push({m:charModel(V.t,V.c,V.p,{...o,mod:rs=>rs.filter(r=>r.y+r.h>cq).map(r=>{const y0=Math.max(r.y,cq);return{...r,y:y0,h:r.y+r.h-y0,gore:r.y<cq?'+y':0}})},vn),X:x,Z:z,Y:y,ang:an});
+      items.push({m:charModel(V.t,V.c,V.p,{...o,mod:rs=>rs.filter(r=>r.y<cq).map(r=>{const h=Math.min(r.y+r.h,cq)-r.y;let q={...r,y:r.y-cq,h,gore:r.y+r.h>cq?'-y':0};
         if(S.rot){q=fc>0?{...q,x:-(q.y+q.h),y:q.x,w:q.h,h:q.w,gore:q.gore?'-x':0}:{...q,x:q.y,y:-(q.x+q.w),w:q.h,h:q.w,gore:q.gore?'+x':0}}
-        return{...q,x:q.x+fc*S.dx/FK*Q,y:q.y+(S.cy+S.dy-V.y)/FK*Q}})})}
-    else fighterFaces(faces,V.t,V.c,x,z,y,an,V.p,o)}
-  {const[x,z,y]=pos(A);fighterFaces(faces,A.t,A.c,x,z,y,angOf(A),A.p,{wside:ws(A)})}
-  drawFaces(ctx,faces);ctx.restore();
+        return{...q,x:q.x+fc*S.dx/FK*Q,y:q.y+(S.cy+S.dy-V.y)/FK*Q}})},vn),X:x,Z:z,Y:y,ang:an})}
+    else items.push({m:charModel(V.t,V.c,V.p,o,vn),X:x,Z:z,Y:y,ang:an})}
+  {const[x,z,y]=pos(A);items.push({m:charModel(A.t,A.c,A.p,{wside:ws(A)},vn),X:x,Z:z,Y:y,ang:angOf(A)})}
+  // gore on the floor (bricks, poop piles) and flying (drops, guts, eyes, bones, limbs, chunks), all real 3D
+  for(const d of c.decals){
+    if(d.k==='brick'){const[x,z]=at(d.x,GY+3);items.push({m:brickModel(),X:x,Z:z,Y:Math.max(0,(GY+4-d.y)/63)+1.1/21,ang:side+(d.x%3)*.2})}
+    else if(d.k==='poop'){const[x,z]=at(d.x,d.y);items.push({m:poopModel(d.gray,d.rainbow,d.rainbow?Math.floor(d.t*6)%7:0),X:x,Z:z,Y:0,ang:side,sc:d.rainbow?1.8:1})}}
+  for(const q of c.fx){if(q.puff||q.star||q.ember||q.spark)continue;
+    if(q.zo===undefined){q.zo=(Math.random()-.5)*.5;q.ra=Math.random()*6.283;q.rl=(Math.random()-.5)*2}
+    if(q.drop){const[x,z,y]=at(q.x,q.y,q.zo);items.push({ball:q.w*.75/63,X:x,Z:z,Y:y,c:q.c})}
+    else if(q.pts){const P=[[q.x,q.y],...q.pts];P.forEach((p,i)=>{if(i%2)return;const[x,z,y]=at(p[0],p[1],q.zo);items.push({ball:(1.9-i*.06)/63,X:x,Z:z,Y:y,c:i%4?q.c:'#d0607e'})})}
+    else if(q.eye){const[x,z,y]=at(q.x+1.5,q.y+1.5,q.zo);items.push({ball:2.6/63,X:x,Z:z,Y:y,c:'#f4f4f0',eye:1,pu:Math.cos(q.t*9)*.35,pv:.1})}
+    else if(q.limb){const[x,z,y]=at(q.x,q.y,q.zo);items.push({m:limbModel(q.rects),X:x,Z:z,Y:y,ang:side,roll:-(q.a||0)*Math.PI/2})}
+    else if(q.brick){const[x,z,y]=at(q.x+6,q.y+3,q.zo);items.push({m:brickModel(),X:x,Z:z,Y:y,ang:q.ra,roll:q.rl+q.t*4})}
+    else if(q.bone){const[x,z,y]=at(q.x+q.w/2,q.y+q.h/2,q.zo);items.push({m:boneModel(),X:x,Z:z,Y:y+.5/21,ang:q.ra,roll:q.rl+(q.g?q.t*9:0)})}
+    else{const[x,z,y]=at(q.x+q.w/2,q.y+q.h/2,q.zo);items.push({m:blobModel(q.w/3,q.h/3,q.rb?RAINBOW[Math.floor(q.t*20)%7]:q.c),X:x,Z:z,Y:y+q.h/6/21,ang:q.ra,roll:q.g?q.rl+q.t*7:q.rl})}}
+  voxDraw(ctx,items,res,2.6e6);
+  // ghost trail of a fast attacker
+  if(c.trail.length){const tr=[];for(const g of c.trail){const[x,z,y]=pos(g);tr.push({m:charModel(A.t,A.c,{...g.p,tint:0},{wside:ws(g)},vn),X:x,Z:z,Y:y,ang:angOf(g),tint:SIDE[A.c].a})}
+    voxDraw(ctx,tr,res,1.2e6,.35)}
+  ctx.restore();
 }
 function renderCutWorld(T){
   drawStage();const F=fightAnchor();
   if(cut.extra.dim){ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=`rgba(4,0,16,${cut.extra.dim})`;ctx.fillRect(0,0,VW,VH);ctx.restore()}
   const blit=cv=>{ctx.save();ctx.setTransform(DPR*T.z,0,0,DPR*T.z,DPR*T.ox,DPR*T.oy);ctx.translate(F.x,F.y);ctx.scale(F.dir*F.m,F.m*PC);
     ctx.imageSmoothingEnabled=true;ctx.drawImage(cv,-180-OX,-GY-OY,stage.width/SS,stage.height/SS);ctx.imageSmoothingEnabled=false;ctx.restore()};
-  blit(stage0);drawFight3D(T,F);blit(stage);
+  if(cut.l0)blit(stage0);drawFight3D(T,F);blit(stage);
 }
 function renderCutUI(){
   const u=uiScale(),F=fightAnchor(),T=camT();ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -1345,11 +1377,12 @@ function buildBg(){
 }
 function sqQuad(s,inset){const p=sqXZ(s),h=.5-(inset||0);quad(bctx,p.x-h,p.z-h,p.x+h,p.z+h,0)}
 let stains=[];
-function drawStains(){const k=bctx;for(const d of stains){const P=proj(d.x,d.z,0),r=d.r*P.s,ry=Math.max(1,r*.32);
-  if(d.k==='brick'){const s=P.s/40;k.save();k.translate(Math.round(P.x),Math.round(P.y-(GY+4-d.y)*s));k.scale(s,s);drawBrick(k,-6,-7);k.restore();continue}
-  if(d.k==='poop'&&d.rainbow){const s=P.s/26;k.save();k.translate(Math.round(P.x),Math.round(P.y));k.scale(s,s);drawPoop(k,0,0,0,1,clock);k.restore();continue}
-  if(d.k==='poop'){const s=Math.max(1,Math.round(P.s/21));k.fillStyle=INK;k.fillRect(Math.round(P.x-3*s),Math.round(P.y-3*s),6*s,3*s);k.fillStyle=d.gray?'#6c7488':'#5a3012';k.fillRect(Math.round(P.x-2*s),Math.round(P.y-3*s),4*s,2*s);k.fillRect(Math.round(P.x-1*s),Math.round(P.y-4*s),2*s,1*s);continue}
-  k.fillStyle='rgba(106,0,16,.85)';k.beginPath();k.ellipse(Math.round(P.x),Math.round(P.y),r+1,ry+1,0,0,6.283);k.fill();k.fillStyle='rgba(168,12,28,.9)';k.beginPath();k.ellipse(Math.round(P.x),Math.round(P.y),r,ry,0,0,6.283);k.fill()}}
+function drawStains(){const k=bctx;for(const d of stains){if(d.k!=='pool')continue;const r=d.r;
+  groundBlob(k,d.x,d.z,r+.03,'rgba(90,0,14,.9)');groundBlob(k,d.x,d.z,r,'rgba(168,12,28,.92)');groundBlob(k,d.x-r*.2,d.z+r*.15,r*.28,'rgba(255,120,130,.35)')}}
+function stainItems(items){for(const d of stains){
+  if(d.k==='brick')items.push({m:brickModel(),X:d.x,Z:d.z,Y:Math.max(0,(GY+4-d.y)/63)+1.1/21,ang:d.a||0,sc:1});
+  else if(d.k==='poop')items.push({m:poopModel(d.gray,d.rainbow,d.rainbow?Math.floor(clock*6)%7:0),X:d.x,Z:d.z,Y:0,ang:d.a||0,sc:d.rainbow?1.8:1})}}
+function stainFx(k){for(const d of stains)if(d.k==='poop'&&!d.gray){const P=proj(d.x,d.z,0),s=P.s/63*(d.rainbow?1.8:1);k.save();k.translate(P.x,P.y);k.scale(s,s*PC);drawPoopFx(k,0,0,d.rainbow,clock);k.restore()}}
 function drawMarks(){
   const p=G.pos,k=bctx;
   if(G.last){[G.last&63,(G.last>>6)&63].forEach(s=>{sqQuad(s,.02);k.fillStyle='rgba(255,230,0,.25)';k.fill()})}
@@ -1360,94 +1393,214 @@ function drawMarks(){
       else{sqQuad(t,.36);k.fillStyle='#39ff14';k.fill()}}}
   if(hintT>0&&hintMv){const a=.35+.3*Math.sin(clock*8);[hintMv&63,(hintMv>>6)&63].forEach(s=>{sqQuad(s,.04);k.fillStyle=`rgba(255,230,0,${a})`;k.fill();k.strokeStyle='#ffe600';k.lineWidth=1;k.stroke()})}
 }
-function drawActor(a,k){
-  if(a.hidden)return;
-  k=k||bctx;let x=a.x;if(a.shakeT>0)x+=Math.sin(clock*60)*.025;
+/* a piece on the board: its shadow is painted at once, the figure is returned as a voxel item (drawn together later) */
+function actorItem(a,k,vn){
+  if(a.hidden)return null;
+  let x=a.x;if(a.shakeT>0)x+=Math.sin(clock*60)*.025;
   const hop=a.hopT>0?Math.sin((1-a.hopT/.3)*Math.PI)*.18:0,isSel=a.sq===sel&&sel>=0;
   const lift=a.lift+hop+(isSel?.05+.03*Math.sin(clock*6):0);
-  const g=proj(x,a.z,0),p=proj(x,a.z,lift),sc=g.s/21;
-  const F0=FWD(),ry=Math.max(1,(proj(x-F0.x*.3,a.z-F0.z*.3).y-proj(x+F0.x*.3,a.z+F0.z*.3).y)/2);
+  const g=proj(x,a.z,0);
+  const F0=FWD(),ry=Math.max(.5,(proj(x-F0.x*.3,a.z-F0.z*.3).y-proj(x+F0.x*.3,a.z+F0.z*.3).y)/2);
   k.fillStyle=`rgba(0,0,0,${.45/(1+lift*2)})`;k.beginPath();k.ellipse(g.x,g.y,g.s*.3,ry,0,0,6.283);k.fill();
   // idle: breathe and look around now and then
   const pose=Object.assign({},a.p);if(Math.abs(a.pc)===4)pose.tower=1;pose.blink=(clock+a.blink)%4.3<.12;
   if(!pose.ph&&!busy&&!pose.rot&&(clock*.4+a.phase)%5<.6)pose.mouth=0;
-  const face=(!busy&&!a.p.rot&&state==='play'&&((clock*.25+a.phase)%7<.8))?-a.face:a.face;
-  const by=Math.round(p.y-(pose.ph||pose.rot?0:Math.max(0,Math.sin(clock*2+a.phase))*sc*.6));
   if(pose.rot)pose.pvy=-DH[Math.abs(a.pc)]/2;
   const bob=pose.ph||pose.rot?0:Math.max(0,Math.sin(clock*2+a.phase))*.6/21,look=(!busy&&!a.p.rot&&state==='play'&&((clock*.25+a.phase)%7<.8))?Math.sin(clock*3)*.6:0;
-  drawFighter3D(k,Math.abs(a.pc),Math.sign(a.pc),x,a.z,lift+bob,a.ang+look,pose);
-  if(a.dizzy){for(let i=0;i<3;i++){const an=clock*6+i*2.1;k.fillStyle='#ffe600';k.fillRect(Math.round(p.x+Math.cos(an)*6*sc),Math.round(p.y-6*sc+Math.sin(an)*2*sc),Math.max(1,Math.round(sc)),Math.max(1,Math.round(sc)))}}
+  return{m:charModel(Math.abs(a.pc),Math.sign(a.pc),pose,null,vn),X:x,Z:a.z,Y:lift+bob,ang:a.ang+look,a};
 }
-/* ---------- 3D pieces ----------
- Each part of the pixel character becomes a box (voxel-style): width and height from the design, a depth that
- depends on the part. The boxes are placed in the world at the piece's square, turned to its heading, and
- drawn with painter's sorting, light from a fixed direction and a dark outline. */
+function actorStars(a,k){if(!a.dizzy||a.hidden)return;const p=proj(a.x,a.z,a.lift),sc=p.s/21;
+  for(let i=0;i<3;i++){const an=clock*6+i*2.1;k.fillStyle='#ffe600';k.beginPath();k.arc(p.x+Math.cos(an)*6*sc,p.y-HGT[Math.abs(a.pc)]*p.s*PC-2*sc+Math.sin(an)*2*sc,Math.max(.8,sc*.7),0,6.283);k.fill()}}
+/* all pieces of the board, drawn sharp on the screen: k is in board-projection units, res = device pixels per unit */
+function drawActors(k,res,skipStains){
+  const vn=!cut&&proj(4,4,0).s/21*res>5?3:2,items=[];
+  if(!skipStains)stainItems(items,k);
+  for(const a of actors){const it=actorItem(a,k,vn);if(it)items.push(it)}
+  voxDraw(k,items,res,cut?.5e6:1.6e6);
+  for(const a of actors)actorStars(a,k);
+  if(!skipStains)stainFx(k);
+}
 const SHADE={};function shade(c,f){const key=c+f;let v=SHADE[key];if(v)return v;const n=parseInt(c.slice(1),16);
   const ch=i=>Math.max(0,Math.min(255,Math.round(((n>>i)&255)*f)));v='#'+((1<<24)|(ch(16)<<16)|(ch(8)<<8)|ch(0)).toString(16).slice(1);SHADE[key]=v;return v}
 const LIGHT=(()=>{const v=[-.45,.8,-.4],l=Math.hypot(...v);return v.map(q=>q/l)})();
 function partCol(r,p,t){let col=r.c;
   if(p.flash)col='#ffffff';else if(p.skel)col=r.tag==='eye'?INK:'#f4f4ea';else if(p.tint&&r.tag!=='eye')col=p.tint;
   if(r.tag==='eye'&&p.dead)col=RED;if(r.tag==='eye'&&p.blink&&!p.dead&&t!==4)col=r.c===INK?SKIN:col;return col}
-/* Build the 3D faces of one character into `out` (painter-sorted later together with other characters).
- Boxes: every part of the design. Decals: a part lying fully inside an earlier, bigger part (a belt, an emblem,
- an eye, a beard) is painted flat on that part's surfaces instead of becoming a box that would hide inside it;
- a decal touching the front edge wraps onto the front face, a head gets two eyes on its face.
- Weapons, hands and spell glows are held at the side (o.wside). o.mod can cut/shift the rectangles (sliced victim). */
-function fighterFaces(out,t,c,X,Z,Y,ang,p,o){
-  o=o||{};const Q=4,U=1/21,ca=Math.cos(ang),sa=Math.sin(ang);
-  const dF=drawFighter(null,t,c,0,0,Q,p,1);let rects=dF.rects;const sticks=!o.mod;
-  if(o.mod)rects=o.mod(rects);else rects=rects.filter(r=>r.tag!=='px');
+/* ---------- micro-voxel 3D ----------
+ Every figure (and every bit of gore) is a little voxel sculpture made of many small cubes: each part of the
+ pixel design becomes a ROUNDED volume (rounded box), weapons become round rods, belts/emblems/eyes are painted
+ on the surface. Models are built once per pose and cached. They are drawn by a tiny software renderer:
+ every surface cube is splatted into a pixel buffer with a depth buffer, lit with smooth normals (diffuse +
+ shine), and outlined where the depth jumps, so figures overlap, cut and bleed on each other correctly. */
+const VCACHE=new Map(),HEXI={};
+function hexInt(c){let v=HEXI[c];if(v===undefined){const n=parseInt(c.slice(1),16);v=HEXI[c]=n}return v}
+function voxModel(key,build){let m=VCACHE.get(key);if(!m){m=build();VCACHE.set(key,m);if(VCACHE.size>900)VCACHE.delete(VCACHE.keys().next().value)}return m}
+/* boxes: {cx,cy,cz,hx,hy,hz,r,c}; sticks: {a:[x,y,z],b:[x,y,z],rad,c}; paints: {x0,x1,y0,y1,z0,z1,c} or {fn(x,y,z)->colour|0} */
+function voxBuild(boxes,sticks,paints,vn){
+  let X0=1e9,Y0=1e9,Z0=1e9,X1=-1e9,Y1=-1e9,Z1=-1e9;
+  const ext=(x,y,z,r)=>{X0=Math.min(X0,x-r);X1=Math.max(X1,x+r);Y0=Math.min(Y0,y-r);Y1=Math.max(Y1,y+r);Z0=Math.min(Z0,z-r);Z1=Math.max(Z1,z+r)};
+  for(const b of boxes){ext(b.cx-b.hx,b.cy-b.hy,b.cz-b.hz,0);ext(b.cx+b.hx,b.cy+b.hy,b.cz+b.hz,0)}
+  for(const s of sticks){ext(s.a[0],s.a[1],s.a[2],s.rad);ext(s.b[0],s.b[1],s.b[2],s.rad)}
+  if(X0>X1)return{n:0};
+  const iv=1/vn;X0-=iv;Y0-=iv;Z0-=iv;
+  const nx=Math.ceil((X1-X0)*vn)+2,ny=Math.ceil((Y1-Y0)*vn)+2,nz=Math.ceil((Z1-Z0)*vn)+2,G=new Int32Array(nx*ny*nz);
+  const id=(i,j,k)=>i+nx*(j+ny*k);
+  for(const b of boxes){const col=hexInt(b.c)|0x1000000,r=Math.min(b.r,b.hx,b.hy,b.hz);
+    const i0=Math.max(0,Math.floor((b.cx-b.hx-X0)*vn)),i1=Math.min(nx-1,Math.ceil((b.cx+b.hx-X0)*vn));
+    const j0=Math.max(0,Math.floor((b.cy-b.hy-Y0)*vn)),j1=Math.min(ny-1,Math.ceil((b.cy+b.hy-Y0)*vn));
+    const k0=Math.max(0,Math.floor((b.cz-b.hz-Z0)*vn)),k1=Math.min(nz-1,Math.ceil((b.cz+b.hz-Z0)*vn));
+    const ex=b.hx-r,ey=b.hy-r,ez=b.hz-r;
+    for(let k=k0;k<=k1;k++){const qz=Math.abs(Z0+(k+.5)*iv-b.cz)-ez;
+      for(let j=j0;j<=j1;j++){const qy=Math.abs(Y0+(j+.5)*iv-b.cy)-ey;
+        for(let i=i0;i<=i1;i++){const qx=Math.abs(X0+(i+.5)*iv-b.cx)-ex;
+          const ox=Math.max(qx,0),oy=Math.max(qy,0),oz=Math.max(qz,0);
+          if(Math.sqrt(ox*ox+oy*oy+oz*oz)+Math.min(Math.max(qx,qy,qz),0)-r<=.02)G[id(i,j,k)]=col}}}}
+  for(const s of sticks){const col=hexInt(s.c)|0x1000000,L=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]),n=Math.max(1,Math.ceil(L*vn*2)),R=s.rad,R2=R*R;
+    for(let t=0;t<=n;t++){const px=s.a[0]+(s.b[0]-s.a[0])*t/n,py=s.a[1]+(s.b[1]-s.a[1])*t/n,pz=s.a[2]+(s.b[2]-s.a[2])*t/n;
+      const i0=Math.max(0,Math.floor((px-R-X0)*vn)),i1=Math.min(nx-1,Math.ceil((px+R-X0)*vn)),j0=Math.max(0,Math.floor((py-R-Y0)*vn)),j1=Math.min(ny-1,Math.ceil((py+R-Y0)*vn)),k0=Math.max(0,Math.floor((pz-R-Z0)*vn)),k1=Math.min(nz-1,Math.ceil((pz+R-Z0)*vn));
+      for(let k=k0;k<=k1;k++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=X0+(i+.5)*iv-px,dy=Y0+(j+.5)*iv-py,dz=Z0+(k+.5)*iv-pz;if(dx*dx+dy*dy+dz*dz<=R2)G[id(i,j,k)]=col}}}
+  const occ=(i,j,k)=>i>=0&&j>=0&&k>=0&&i<nx&&j<ny&&k<nz&&G[id(i,j,k)]!==0;
+  const out=[],cols=[];
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const v=G[id(i,j,k)];if(!v)continue;
+    if(occ(i-1,j,k)&&occ(i+1,j,k)&&occ(i,j-1,k)&&occ(i,j+1,k)&&occ(i,j,k-1)&&occ(i,j,k+1))continue;
+    let sx=0,sy=0,sz=0;for(let c=-1;c<=1;c++)for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(!occ(i+a,j+b,k+c)){sx+=a;sy+=b;sz+=c}
+    for(let c=-2;c<=2;c+=4)for(let b=-2;b<=2;b+=4)for(let a=-2;a<=2;a+=4)if(!occ(i+a,j+b,k+c)){sx+=a*.3;sy+=b*.3;sz+=c*.3}
+    const l=Math.hypot(sx,sy,sz)||1,x=X0+(i+.5)*iv,y=Y0+(j+.5)*iv,z=Z0+(k+.5)*iv;let col=v&0xffffff;
+    for(const p of paints){if(p.fn){const c2=p.fn(x,y,z);if(c2)col=hexInt(c2)}else if(x>=p.x0&&x<=p.x1&&y>=p.y0&&y<=p.y1&&z>=p.z0&&z<=p.z1)col=hexInt(p.c)}
+    out.push(x,y,z,sx/l,sy/l,sz/l);cols.push(col)}
+  return{n:cols.length,P:new Float32Array(out),C:new Int32Array(cols),vn,bb:[X0,X1+iv,Y0,Y1+iv,Z0,Z1+iv]};
+}
+/* a chess character in its current pose -> cached voxel model. o.mod cuts the design (sliced victim), o.wside = side the weapon is held at */
+function charModel(t,c,p,o,vn){
+  o=o||{};const Q=4,dF=drawFighter(null,t,c,0,0,Q,p,1);let rects=dF.rects;const stick=!o.mod;
+  rects=o.mod?o.mod(rects):rects.filter(r=>r.tag!=='px');
+  const segs=stick?dF.segs.map(s=>[s[0][0]/Q,-s[0][1]/Q,s[1][0]/Q,-s[1][1]/Q,partCol({c:s[2],tag:'px'},p,t)]):[];
+  const R=rects.map(r=>({x0:r.x/Q,x1:(r.x+r.w)/Q,y0:-(r.y+r.h)/Q,y1:-r.y/Q,c:partCol(r,p,t),tag:r.tag,gore:r.gore||0,par:-1}));
+  const side=o.wside||-1;
+  let key=vn+'|'+side+'|';for(const q of R)key+=q.x0+','+q.y0+','+q.x1+','+q.y1+q.c+(q.tag||'')+q.gore+';';
+  for(const s of segs)key+=s[0].toFixed(1)+','+s[1].toFixed(1)+','+s[2].toFixed(1)+','+s[3].toFixed(1)+s[4]+';';
+  return voxModel(key,()=>{
+    const held=q=>q.tag==='ln'||q.tag==='hand'||q.tag==='glow'||q.tag==='px';
+    for(let i=0;i<R.length;i++){const q=R[i];if(held(q))continue;
+      for(let j=i-1;j>=0;j--){const P=R[j];if(held(P)||P.par>=0)continue;
+        if(q.x0>=P.x0-.01&&q.x1<=P.x1+.01&&q.y0>=P.y0-.01&&q.y1<=P.y1+.01&&(P.x1-P.x0)*(P.y1-P.y0)>(q.x1-q.x0)*(q.y1-q.y0)+.01){q.par=j;break}}}
+    // merge touching same-colour parts (the horse's body is three blocks) so they round as one
+    const B=R.filter(q=>q.par<0&&!held(q)&&!q.gore);let merged=true;
+    while(merged){merged=false;for(let i=0;i<B.length&&!merged;i++)for(let j=0;j<B.length&&!merged;j++){if(i===j)continue;const a=B[i],b=B[j];if(a.c!==b.c||a.tag!==b.tag)continue;
+      if(Math.abs(a.y0-b.y0)<.01&&Math.abs(a.y1-b.y1)<.01&&Math.abs(a.x1-b.x0)<.01){a.x1=b.x1;b.dead=1;B.splice(j,1);merged=true}
+      else if(Math.abs(a.x0-b.x0)<.01&&Math.abs(a.x1-b.x1)<.01&&Math.abs(a.y1-b.y0)<.01){a.y1=b.y1;b.dead=1;B.splice(j,1);merged=true}}}
+    let bodyD=1;
+    for(const q of R){if(q.par>=0||q.dead)continue;const w=q.x1-q.x0,h=q.y1-q.y0;
+      q.dz=q.tag==='flag'?.7:(w>=2.5&&h>=2.5)?Math.max(3,Math.min(8,Math.min(w,h)+1.5)):Math.max(1,Math.min(w,h));if(!held(q))bodyD=Math.max(bodyD,q.dz)}
+    const off=side*(bodyD/2+.6),boxes=[],paints=[];
+    for(const q of R){if(q.par>=0||q.dead)continue;const hx=(q.x1-q.x0)/2,hy=(q.y1-q.y0)/2,hz=q.dz/2,zc=held(q)?off:0;
+      q.cz=zc;q.hz=hz;
+      boxes.push({cx:(q.x0+q.x1)/2,cy:(q.y0+q.y1)/2,cz:zc,hx,hy,hz,r:q.tag==='flag'?.2:Math.min(hx,hy,hz)*(hx<1||hy<1?.95:.72),c:q.c});
+      if(q.gore){const e=.8,g=q.gore,P={x0:q.x0-1,x1:q.x1+1,y0:q.y0-1,y1:q.y1+1,z0:zc-hz-1,z1:zc+hz+1,c:GORE};
+        if(g==='+y')P.y0=q.y1-e;else if(g==='-y')P.y1=q.y0+e;else if(g==='+x')P.x0=q.x1-e;else P.x1=q.x0+e;paints.push(P)}}
+    for(const d of R){if(d.par<0)continue;let P=R[d.par];while(P.dead){P=R.find(x=>!x.dead&&x.par<0&&x.c===P.c&&x.y0<=P.y0+.01&&x.y1>=P.y1-.01&&x.x0<=P.x0+.01&&x.x1>=P.x1-.01)||P;if(P.dead)break}
+      const head=P.c===SKIN,cx=(P.x0+P.x1)/2,hx=(P.x1-P.x0)/2,zc=P.cz||0,hz=P.hz||2;
+      paints.push({x0:head&&d.tag!=='eye'?Math.max(d.x0,cx-hx*.35):d.x0,x1:d.x1,y0:d.y0,y1:d.y1,z0:zc-hz-1,z1:zc+hz+1,c:d.c});
+      if(head&&d.tag==='eye'){const ew=Math.max(.7,d.x1-d.x0)*.5,s=Math.min(hz*.45+.15,hz-ew);
+        for(const zz of[-s,s])paints.push({x0:P.x1-1.4,x1:P.x1+1,y0:d.y0,y1:d.y1,z0:zz-ew,z1:zz+ew,c:d.c})}}
+    const sticks=segs.map(s=>{const L=Math.hypot(s[2]-s[0],s[3]-s[1])||1,ux=(s[2]-s[0])/L,uy=(s[3]-s[1])/L;
+      return{a:[s[0]-ux*.35,s[1]-uy*.35,off],b:[s[2]+ux*.35,s[3]+uy*.35,off],rad:.55,c:s[4]}});
+    return voxBuild(boxes,sticks,paints,vn)});
+}
+/* gore and junk as small voxel models (sizes in design pixels) */
+function blobModel(w,h,c,d){const vn=4;return voxModel('b'+w.toFixed(2)+h.toFixed(2)+c+(d||0),()=>{const hz=(d||Math.min(w,h))/2;
+  return voxBuild([{cx:0,cy:0,cz:0,hx:w/2,hy:h/2,hz,r:Math.min(w,h,hz*2)*.45,c}],[],[],vn)})}
+function boneModel(){return voxModel('bone',()=>voxBuild([{cx:-1,cy:.32,cz:0,hx:.4,hy:.4,hz:.4,r:.4,c:'#f4f4ea'},{cx:-1,cy:-.32,cz:0,hx:.4,hy:.4,hz:.4,r:.4,c:'#f4f4ea'},
+  {cx:1,cy:.32,cz:0,hx:.4,hy:.4,hz:.4,r:.4,c:'#f4f4ea'},{cx:1,cy:-.32,cz:0,hx:.4,hy:.4,hz:.4,r:.4,c:'#f4f4ea'}],[{a:[-1,0,0],b:[1,0,0],rad:.28,c:'#e8e4d0'}],[],6))}
+function brickModel(){return voxModel('brick',()=>voxBuild([{cx:0,cy:0,cz:0,hx:2.1,hy:1.05,hz:1.05,r:.35,c:'#e8dcc0'},{cx:0,cy:0,cz:0,hx:2,hy:1.12,hz:1.12,r:.3,c:'#b8442a'}],[],
+  [{fn:(x,y,z)=>{const h=Math.abs(Math.sin(x*7.1+y*3.3+z*5.7));return h>.97?'#7a2614':h<.05?'#e07a50':0}}],6))}
+function poopModel(gray,rainbow,ph){return voxModel('poop'+(gray?1:0)+(rainbow?1:0)+(rainbow?ph:0),()=>{
+  const c=gray?'#6c7488':'#5a3012',T=[[0,.5,2.1],[0,1.45,1.5],[.15,2.3,.95],[.35,3,.45]];
+  const boxes=T.map(([x,y,r])=>({cx:x,cy:y,cz:0,hx:r,hy:Math.max(.42,r*.5),hz:r,r:r,c}));
+  boxes.push({cx:.55,cy:3.45,cz:0,hx:.3,hy:.3,hz:.3,r:.3,c});
+  const paints=rainbow?[{fn:(x,y,z)=>RAINBOW[((Math.floor(y*2.2+x*.4)+ph)%7+7)%7]}]:[{fn:(x,y,z)=>Math.sin(x*4+y*6+z*3)>.85?(gray?'#aab2c2':'#8a5226'):0}];
+  return voxBuild(boxes,[],paints,6)})}
+function limbModel(rects){return voxModel('L'+rects.map(r=>r.join(',')).join(';'),()=>voxBuild(rects.map(([x,y,w,h,c])=>{const hx=w/6,hy=h/6,hz=Math.max(.5,Math.min(hx,hy,2.2));
+  return{cx:x/3+hx,cy:-(y/3+hy),cz:0,hx,hy,hz,r:Math.min(hx,hy,hz)*.8,c}}),[],[],4))}
+
+/* the renderer. items: {m,X,Z,Y,ang,roll,sc,tint} (model, feet at world X,Z,Y, heading, roll in the screen plane, scale)
+ or {ball:r,X,Z,Y,c,eye,pu,pv} (a shiny sphere: blood drop, gut segment, eyeball). Returns a canvas region in proj units. */
+const VR={pool:[],i:0};
+function voxCanvas(){let c=VR.pool[VR.i];if(!c){c=document.createElement('canvas');VR.pool[VR.i]=c}VR.i=(VR.i+1)%6;return c}
+const LSB=(()=>{const v=[-.45,.62,.64],l=Math.hypot(...v);return v.map(q=>q/l)})();
+function voxRender(items,res,maxPix,clip){
+  if(!items.length)return null;
   const camX=4+YS*(-CD*PC),camY=CD*PS,camZ=4+YC*(-CD*PC);
-  const al=p.alpha===undefined?1:p.alpha,lw=Math.max(.6,proj(X,Z,Y).s/21*.32);
-  const W=(lx,ly,lz)=>proj(X+(lx*ca-lz*sa)*U,Z+(lx*sa+lz*ca)*U,Y+ly*U);
-  const R=rects.map(r=>({x0:r.x/Q,x1:(r.x+r.w)/Q,y0:-(r.y+r.h)/Q,y1:-r.y/Q,c:partCol(r,p,t),tag:r.tag,gore:r.gore,par:-1,dec:[]}));
-  const held=q=>q.tag==='ln'||q.tag==='hand'||q.tag==='glow'||q.tag==='px';
-  for(let i=0;i<R.length;i++){const q=R[i];if(held(q))continue;
-    for(let j=i-1;j>=0;j--){const P=R[j];if(held(P)||P.par>=0)continue;
-      if(q.x0>=P.x0-.01&&q.x1<=P.x1+.01&&q.y0>=P.y0-.01&&q.y1<=P.y1+.01&&(P.x1-P.x0)*(P.y1-P.y0)>(q.x1-q.x0)*(q.y1-q.y0)+.01){q.par=j;P.dec.push(q);break}}}
-  let bodyD=1;
-  for(const q of R){if(q.par>=0)continue;const w=q.x1-q.x0,h=q.y1-q.y0;
-    q.dz=q.tag==='flag'?.6:(w>=2.5&&h>=2.5)?Math.max(3,Math.min(8,Math.min(w,h)+1.5)):Math.max(1,Math.min(w,h));if(!held(q))bodyD=Math.max(bodyD,q.dz)}
-  const off=(o.wside||-1)*(bodyD/2+.6);
-  // one face: local normal n, local centre m, 4 local corners P
-  const add=(n,m,P,col,dec)=>{const nx=n[0]*ca-n[2]*sa,nz=n[0]*sa+n[2]*ca,ny=n[1];
-    const fx=X+(m[0]*ca-m[2]*sa)*U,fz=Z+(m[0]*sa+m[2]*ca)*U,fy=Y+m[1]*U;
-    if(nx*(camX-fx)+ny*(camY-fy)+nz*(camZ-fz)<=0)return null;
-    const li=.62+.5*Math.max(0,nx*LIGHT[0]+ny*LIGHT[1]+nz*LIGHT[2]);
-    const f={dep:camDepth(fx,fz,fy),pts:P.map(v=>W(v[0],v[1],v[2])),col:shade(col,li),li,al,lw,dec:null};out.push(f);return f};
-  for(const q of R){if(q.par>=0)continue;
-    const {x0,x1,y0,y1}=q,w=x1-x0,h=y1-y0,dz=q.dz,zc=held(q)?off:0,z0=zc-dz/2,z1=zc+dz/2,cx=(x0+x1)/2,cy=(y0+y1)/2;
-    const F=[['-z',[0,0,-1],[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]]],['+z',[0,0,1],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]]],
-      ['+x',[1,0,0],[[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]]],['-x',[-1,0,0],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]],
-      ['+y',[0,1,0],[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]]],['-y',[0,-1,0],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]]];
-    for(const[key,n,P]of F){
-      const face=add(n,[cx+n[0]*w/2,cy+n[1]*h/2,zc+n[2]*dz/2],P,q.gore===key?GORE:q.c);if(!face)continue;
-      // decals painted on this face
-      if(q.dec.length&&(key==='-z'||key==='+z'||key==='+x'||key==='-x')){const D=[],e=.06,isHead=q.c===SKIN,li=face.li;
-        for(const d of q.dec){const col=shade(d.c,li);
-          if(key==='-z'||key==='+z'){const z=key==='+z'?z1+e:z0-e;D.push({col,pts:[W(d.x0,d.y0,z),W(d.x1,d.y0,z),W(d.x1,d.y1,z),W(d.x0,d.y1,z)]})}
-          else if(key==='+x'){if(d.tag==='eye'&&isHead){const ew=Math.max(.8,d.x1-d.x0),s=Math.min(dz*.22+.2,dz/2-ew);
-              for(const zz of[-s,s])D.push({col,pts:[W(x1+e,d.y0,zz-ew/2),W(x1+e,d.y0,zz+ew/2),W(x1+e,d.y1,zz+ew/2),W(x1+e,d.y1,zz-ew/2)]})}
-            else if(d.x1>=x1-.01)D.push({col,pts:[W(x1+e,d.y0,z0),W(x1+e,d.y0,z1),W(x1+e,d.y1,z1),W(x1+e,d.y1,z0)]})}
-          else if(d.x0<=x0+.01&&!isHead)D.push({col,pts:[W(x0-e,d.y0,z0),W(x0-e,d.y0,z1),W(x0-e,d.y1,z1),W(x0-e,d.y1,z0)]})}
-        if(D.length)face.dec=D}}}
-  // weapon shafts and blades as straight sticks (square section) instead of pixel stairs
-  if(sticks)for(const[A,B,col0]of dF.segs){const ax=A[0]/Q,ay=-A[1]/Q,bx=B[0]/Q,by=-B[1]/Q,L=Math.hypot(bx-ax,by-ay);if(L<.01)continue;
-    const dx=(bx-ax)/L,dy=(by-ay)/L,nx=-dy,ny=dx,hw=.5,col=partCol({c:col0,tag:'px'},p,t),ex=.5;
-    const P=(s,u,v)=>[ax+dx*(s?L+ex:-ex)+nx*u*hw,ay+dy*(s?L+ex:-ex)+ny*u*hw,off+v*hw];
-    const mx=(ax+bx)/2,my=(ay+by)/2;
-    add([0,0,1],[mx,my,off+hw],[P(0,-1,1),P(1,-1,1),P(1,1,1),P(0,1,1)],col);add([0,0,-1],[mx,my,off-hw],[P(0,-1,-1),P(1,-1,-1),P(1,1,-1),P(0,1,-1)],col);
-    add([nx,ny,0],[mx+nx*hw,my+ny*hw,off],[P(0,1,-1),P(1,1,-1),P(1,1,1),P(0,1,1)],col);add([-nx,-ny,0],[mx-nx*hw,my-ny*hw,off],[P(0,-1,-1),P(1,-1,-1),P(1,-1,1),P(0,-1,1)],col);
-    add([dx,dy,0],[bx+dx*ex,by+dy*ex,off],[P(1,-1,-1),P(1,1,-1),P(1,1,1),P(1,-1,1)],col);add([-dx,-dy,0],[ax-dx*ex,ay-dy*ex,off],[P(0,-1,-1),P(0,1,-1),P(0,1,1),P(0,-1,1)],col)}
-  return out;
+  // per item: affine projection, bounds
+  let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;const prep=[];
+  for(const it of items){
+    if(it.ball){const P=proj(it.X,it.Z,it.Y),r=it.ball*P.s;if(clip&&(P.x+r<clip[0]||P.x-r>clip[2]||P.y+r<clip[1]||P.y-r>clip[3]))continue;prep.push({it,P,r,d:camDepth(it.X,it.Z,it.Y)});bx0=Math.min(bx0,P.x-r);bx1=Math.max(bx1,P.x+r);by0=Math.min(by0,P.y-r);by1=Math.max(by1,P.y+r);continue}
+    const m=it.m;if(!m||!m.n)continue;
+    const sc=(it.sc||1)/21,ca=Math.cos(it.ang||0),sa=Math.sin(it.ang||0),cr=Math.cos(it.roll||0),sr=Math.sin(it.roll||0);
+    const ym=it.Y+(m.bb[2]+m.bb[3])/2*sc,P0=proj(it.X,it.Z,ym),e=.01,Px=proj(it.X+e,it.Z,ym),Pz=proj(it.X,it.Z+e,ym),Py=proj(it.X,it.Z,ym+e);
+    const J=[(Px.x-P0.x)/e,(Px.y-P0.y)/e,(Pz.x-P0.x)/e,(Pz.y-P0.y)/e,(Py.x-P0.x)/e,(Py.y-P0.y)/e];
+    // local (x,y,z) -> screen: rolled, turned, scaled
+    const ax=[(cr*ca)*sc,(cr*sa)*sc,sr*sc],ay=[(-sr*ca)*sc,(-sr*sa)*sc,cr*sc],az=[(-sa)*sc,ca*sc,0];// world (x,z,y) of each local axis
+    const S=v=>[J[0]*v[0]+J[2]*v[1]+J[4]*v[2],J[1]*v[0]+J[3]*v[1]+J[5]*v[2]];
+    const sx=S(ax),sy=S(ay),sz=S(az),D=v=>(YS*v[0]+YC*v[1])*PC-v[2]*PS;
+    const base=[P0.x-((m.bb[2]+m.bb[3])/2)*sc*J[4],P0.y-((m.bb[2]+m.bb[3])/2)*sc*J[5]];
+    const d0=camDepth(it.X,it.Z,it.Y),dx=D(ax),dy=D(ay),dz=D(az);
+    const L=Math.max(Math.hypot(sx[0],sx[1]),Math.hypot(sy[0],sy[1]),Math.hypot(sz[0],sz[1]));
+    // view direction (towards camera) in world, for shine and back-face skipping
+    let vx=camX-it.X,vy=camY-ym,vz=camZ-it.Z;const vl=Math.hypot(vx,vy,vz);vx/=vl;vy/=vl;vz/=vl;
+    const q={it,m,base,sx,sy,sz,d0,dx,dy,dz,L,ca,sa,cr,sr,v:[vx,vy,vz]};
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const B=m.bb;for(const X of[B[0],B[1]])for(const Y of[B[2],B[3]])for(const Z of[B[4],B[5]]){const px=base[0]+sx[0]*X+sy[0]*Y+sz[0]*Z,py=base[1]+sx[1]*X+sy[1]*Y+sz[1]*Z;
+      x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
+    if(clip&&(x1<clip[0]||x0>clip[2]||y1<clip[1]||y0>clip[3]))continue;
+    prep.push(q);bx0=Math.min(bx0,x0);bx1=Math.max(bx1,x1);by0=Math.min(by0,y0);by1=Math.max(by1,y1)}
+  if(clip){bx0=Math.max(bx0,clip[0]);by0=Math.max(by0,clip[1]);bx1=Math.min(bx1,clip[2]);by1=Math.min(by1,clip[3])}
+  if(bx0>bx1)return null;
+  const area=(bx1-bx0)*(by1-by0)*res*res;if(maxPix&&area>maxPix)res*=Math.sqrt(maxPix/area);
+  const X0=Math.floor(bx0*res)-3,Y0=Math.floor(by0*res)-3,W=Math.ceil(bx1*res)-X0+4,H=Math.ceil(by1*res)-Y0+4;
+  if(W<=0||H<=0||W*H>9e6)return null;
+  const cv=voxCanvas();if(cv.width<W||cv.height<H){cv.width=Math.max(W,cv.width);cv.height=Math.max(H,cv.height)}
+  const g=cv.getContext('2d');
+  if(!cv._img||cv._img.width!==W||cv._img.height!==H){cv._img=g.createImageData(W,H);cv._px=new Uint32Array(cv._img.data.buffer);cv._zb=new Float32Array(W*H)}
+  const img=cv._img,px=cv._px,zb=cv._zb;px.fill(0);zb.fill(1e9);
+  const put=(x,y,s,dep,r,gc,b)=>{const xa=Math.max(0,x),ya=Math.max(0,y),xb=Math.min(W,x+s),yb=Math.min(H,y+s);if(xa>=xb||ya>=yb)return;
+    const v=(255<<24)|(Math.min(255,b)<<16)|(Math.min(255,gc)<<8)|Math.min(255,r);
+    for(let yy=ya;yy<yb;yy++){let o=yy*W+xa;for(let xx=xa;xx<xb;xx++,o++)if(dep<zb[o]){zb[o]=dep;px[o]=v}}};
+  const LX=LIGHT[0],LY=LIGHT[1],LZ=LIGHT[2];
+  for(const q of prep){
+    if(q.it&&q.it.ball){const it=q.it,cx=q.P.x*res-X0,cy=q.P.y*res-Y0,R=Math.max(.8,q.r*res),R2=R*R,col=hexInt(it.c),cr0=col>>16&255,cg0=col>>8&255,cb0=col&255;
+      const x0=Math.floor(cx-R),x1=Math.ceil(cx+R),y0=Math.floor(cy-R),y1=Math.ceil(cy+R),wr=it.ball;
+      for(let yy=Math.max(0,y0);yy<Math.min(H,y1);yy++)for(let xx=Math.max(0,x0);xx<Math.min(W,x1);xx++){const u=(xx+.5-cx)/R,v=(yy+.5-cy)/R,s2=u*u+v*v;if(s2>1)continue;
+        const w=Math.sqrt(1-s2),dep=q.d-w*wr,o=yy*W+xx;if(dep>=zb[o])continue;
+        const li=.45+.7*Math.max(0,u*LSB[0]-v*LSB[1]+w*LSB[2]),sp=Math.pow(Math.max(0,-.3*u-.55*v+.78*w),24)*1.1;
+        let r=cr0,gg=cg0,b=cb0;if(it.eye){const du=u-(it.pu||0),dv=v-(it.pv||0);if(du*du+dv*dv<.16){r=20;gg=12;b=28}else if(du*du+dv*dv<.24){r=gg=b=90}}
+        zb[o]=dep;px[o]=(255<<24)|(Math.min(255,b*li+255*sp)<<16)|(Math.min(255,gg*li+255*sp)<<8)|Math.min(255,r*li+255*sp)}
+      continue}
+    const {m,base,sx,sy,sz,d0,dx,dy,dz,ca,sa,cr,sr,v}=q,P=m.P,C=m.C,it=q.it;
+    const s=Math.max(1,Math.ceil(q.L/m.vn*res*1.12)),hs=s/2,tint=it.tint?hexInt(it.tint):-1;
+    const bX=base[0]*res-X0,bY=base[1]*res-Y0,a0=sx[0]*res,a1=sx[1]*res,b0=sy[0]*res,b1=sy[1]*res,c0=sz[0]*res,c1=sz[1]*res;
+    const hx=(LX+v[0]),hy=(LY+v[1]),hz=(LZ+v[2]),hl=Math.hypot(hx,hy,hz),HX=hx/hl,HY=hy/hl,HZ=hz/hl;
+    for(let n=0,o6=0;n<m.n;n++,o6+=6){const lx=P[o6],ly=P[o6+1],lz=P[o6+2];
+      // normal into world (x,y,z with y up)
+      const n0=P[o6+3],n1=P[o6+4],n2=P[o6+5],rx=n0*cr-n1*sr,ry=n0*sr+n1*cr,wx=rx*ca-n2*sa,wz=rx*sa+n2*ca;
+      const vd=wx*v[0]+ry*v[1]+wz*v[2];if(vd<-.35)continue;
+      const X=bX+a0*lx+b0*ly+c0*lz,Y=bY+a1*lx+b1*ly+c1*lz,dep=d0+dx*lx+dy*ly+dz*lz;
+      const df=Math.max(0,wx*LX+ry*LY+wz*LZ),sp=Math.pow(Math.max(0,wx*HX+ry*HY+wz*HZ),14)*.3,li=.46+.66*df+.1*ry+.08*(1-Math.abs(vd));
+      const col=tint>=0?tint:C[n];
+      put(Math.round(X-hs),Math.round(Y-hs),s,dep,((col>>16&255)*li+255*sp)|0,((col>>8&255)*li+255*sp)|0,((col&255)*li+255*sp)|0)}}
+  // outlines: around the silhouette, and darker seams where one surface is far in front of the one next to it
+  const thr=2.4/21,ol=(20)|(12<<8)|(28<<16)|(235<<24);const pz=zb;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const o=y*W+x,z=pz[o];
+    if(z>=1e9){if(pz[o-1]<1e9||pz[o+1]<1e9||pz[o-W]<1e9||pz[o+W]<1e9)px[o]=ol}
+    else if(pz[o-1]-z>thr||pz[o+1]-z>thr||pz[o-W]-z>thr||pz[o+W]-z>thr){}
+    else if(z-pz[o-1]>thr||z-pz[o+1]>thr||z-pz[o-W]>thr||z-pz[o+W]>thr){const c=px[o];px[o]=(c&0xff000000)|(((c>>16&255)*.45)<<16)|(((c>>8&255)*.45)<<8)|((c&255)*.45)}}
+  g.putImageData(img,0,0);
+  return{cv,x:X0/res,y:Y0/res,w:W/res,h:H/res,W,H};
 }
-function drawFaces(g,faces){
-  faces.sort((a,b)=>b.dep-a.dep);g.lineJoin='round';g.strokeStyle='rgba(20,12,28,.85)';const a0=g.globalAlpha;
-  for(const f of faces){g.globalAlpha=a0*f.al;g.lineWidth=f.lw;g.beginPath();g.moveTo(f.pts[0].x,f.pts[0].y);for(let i=1;i<4;i++)g.lineTo(f.pts[i].x,f.pts[i].y);g.closePath();g.fillStyle=f.col;g.fill();g.stroke();
-    if(f.dec)for(const d of f.dec){g.beginPath();g.moveTo(d.pts[0].x,d.pts[0].y);for(let i=1;i<4;i++)g.lineTo(d.pts[i].x,d.pts[i].y);g.closePath();g.fillStyle=d.col;g.fill()}}
-  g.globalAlpha=a0;
-}
-function drawFighter3D(g,t,c,X,Z,Y,ang,p,o){drawFaces(g,fighterFaces([],t,c,X,Z,Y,ang,p,o))}
+function voxDraw(k,items,res,maxPix,alpha){const t=k.getTransform(),cw=k.canvas.width,ch=k.canvas.height,clip=[-t.e/t.a,-t.f/t.d,(cw-t.e)/t.a,(ch-t.f)/t.d];const R=voxRender(items,res,maxPix,clip);if(!R)return;const a0=k.globalAlpha;if(alpha!==undefined)k.globalAlpha=a0*alpha;
+  const sm=k.imageSmoothingEnabled;k.imageSmoothingEnabled=true;k.drawImage(R.cv,0,0,R.W,R.H,R.x,R.y,R.w,R.h);k.imageSmoothingEnabled=sm;k.globalAlpha=a0}
+/* flat things lying on the board (blood pools, splats) as real ellipses in the floor plane */
+function groundBlob(k,x,z,r,col,sq){const F=FWD(),Rt=RIGHT();k.fillStyle=col;k.beginPath();
+  for(let i=0;i<=16;i++){const a=i/16*6.283,u=Math.cos(a)*r,v=Math.sin(a)*r*(sq||1),P=proj(x+u*Rt.x+v*F.x,z+u*Rt.z+v*F.z,.004);i?k.lineTo(P.x,P.y):k.moveTo(P.x,P.y)}k.fill()}
 function drawTray(y,list,x0){
   if(!list.length)return;const kk=Math.max(.6,Math.min(1.4,BW/260)),gap=11*kk;
   const sorted=list.slice().sort((a,b)=>Math.abs(b)-Math.abs(a));let x=x0;
@@ -1468,7 +1621,6 @@ function render(){
   if(G){
     const sh=shake>0?Math.round(shake*3):0;bctx.save();if(sh)bctx.translate(Math.round((Math.random()-.5)*sh*2),Math.round((Math.random()-.5)*sh*2));
     drawMarks();drawStains();
-    if(cam.k<=0)actors.slice().sort((a,b)=>depth(b)-depth(a)).forEach(a=>drawActor(a));
     drawParts(bctx,bparts);
     bctx.restore();
     const u=uiScale(),near=flip?-1:1;
@@ -1480,9 +1632,9 @@ function render(){
   if(cut&&cut.A)aimCam();
   if(cam.k>0){const T=camT();ctx.fillStyle='#05030c';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(DPR*T.z,0,0,DPR*T.z,DPR*T.ox,DPR*T.oy);ctx.imageSmoothingEnabled=true;ctx.drawImage(buf,0,0,BW*PX,BH*PX);ctx.imageSmoothingEnabled=false;
     // while zoomed in, the pieces are drawn sharp straight onto the screen instead of being blown up from the buffer
-    if(G){ctx.save();ctx.setTransform(DPR*T.z*PX,0,0,DPR*T.z*PX,DPR*T.ox,DPR*T.oy);actors.slice().sort((a,b)=>depth(b)-depth(a)).forEach(a=>drawActor(a,ctx));ctx.restore()}
+    if(G){ctx.save();ctx.setTransform(DPR*T.z*PX,0,0,DPR*T.z*PX,DPR*T.ox,DPR*T.oy);drawActors(ctx,DPR*T.z*PX);ctx.restore()}
     if(cut&&cut.A)renderCutWorld(T)}
-  else ctx.drawImage(buf,0,0,BW*PX*DPR,BH*PX*DPR);
+  else{ctx.drawImage(buf,0,0,BW*PX*DPR,BH*PX*DPR);if(G){ctx.save();ctx.setTransform(DPR*PX,0,0,DPR*PX,0,0);drawActors(ctx,DPR*PX);ctx.restore()}}
   ctx.setTransform(DPR,0,0,DPR,0,0);
   if(!G)return;
   const u=uiScale(),p=G.pos;
