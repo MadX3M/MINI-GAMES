@@ -414,7 +414,7 @@ const HGT=DH.map(h=>h/21);              // ...and in board squares
 function buildParts(t,c,p){
   const S=SIDE[c],out=[];
   const R=(x,y,w,h,col,tag)=>{out.push([x,y,w,h,col,tag])};
-  const L=(x1,y1,x2,y2,col)=>{const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let i=0;i<=n;i++)R(Math.round(x1+(x2-x1)*i/n),Math.round(y1+(y2-y1)*i/n),1,1,col)};
+  const L=(x1,y1,x2,y2,col)=>{const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let i=0;i<=n;i++)R(Math.round(x1+(x2-x1)*i/n),Math.round(y1+(y2-y1)*i/n),1,1,col,'px');(out.segs||(out.segs=[])).push([x1+.5,y1+.5,x2+.5,y2+.5,col])};
   const ph=p.ph||0,w=p.w||0,re=p.reach||0;
   const legs=(xa,xb,top,lw,col,foot)=>{
     const a=ph?Math.round(Math.sin(ph)*2):0,la=ph?Math.round(Math.max(0,Math.cos(ph))*1.5):0,lb=ph?Math.round(Math.max(0,-Math.cos(ph))*1.5):0;
@@ -424,13 +424,13 @@ function buildParts(t,c,p){
   const hem=ph?Math.round(Math.sin(ph)):0;
   if(t===1){ // footman with spear and shield
     legs(-3,0,-5,3,S.d,INK);
-    R(-6,-12,3,6,S.t);
-    R(-4,-12,8,7,S.m);R(-4,-8,8,1,S.t);
-    R(-3,-17,6,5,SKIN);R(1,-15,1,1,INK,'eye');if(p.mouth)R(2,-13,2,1,INK);
-    R(-4,-19,8,3,S.h);R(-5,-17,10,1,S.h);R(-1,-20,2,1,S.t);
+    R(-6,-12,3,6,S.t);R(-6,-12,3,1,S.h);R(-5,-10,1,2,S.a);R(-6,-7,3,1,S.d);
+    R(-4,-12,8,7,S.m);R(-4,-12,8,1,S.d);R(-4,-8,8,1,S.t);R(0,-8,2,1,S.a);R(-1,-11,2,2,S.t);R(-4,-6,8,1,S.d);
+    R(-3,-17,6,5,SKIN);R(2,-16,1,2,S.h);R(1,-15,1,1,INK,'eye');if(p.mouth)R(2,-13,2,1,INK);
+    R(-4,-19,8,3,S.h);R(-4,-17,8,1,S.t);R(-2,-18,1,1,S.t);R(1,-18,1,1,S.t);R(-5,-17,10,1,S.h);R(-1,-20,2,1,S.t);R(-1,-22,1,2,S.a);
     const ang=-1.25+w,dx=Math.cos(ang),dy=Math.sin(ang),hx=2+re*6,hy=-9;
-    L(hx-dx*5,hy-dy*5,hx+dx*9,hy+dy*9,WOOD);R(Math.round(hx+dx*10),Math.round(hy+dy*10),2,2,STEEL);
-    R(Math.round(hx)-1,hy-1,2,2,SKIN);out.orb=[hx+dx*10,hy+dy*10];
+    L(hx-dx*5,hy-dy*5,hx+dx*9,hy+dy*9,WOOD);R(Math.round(hx+dx*10),Math.round(hy+dy*10),2,2,STEEL,'ln');R(Math.round(hx+dx*12),Math.round(hy+dy*12),1,1,STEEL,'ln');R(Math.round(hx+dx*8),Math.round(hy+dy*8),1,1,RED,'ln');
+    R(Math.round(hx)-1,hy-1,2,2,SKIN,'hand');out.orb=[hx+dx*10,hy+dy*10];
   }else if(t===2){ // rider on a horse with a broadsword; p.lost: 1 sword arm, 2 front legs, 4 back legs, 8 head
     const rear=p.rear||0,lf=x=>Math.round(rear*Math.max(0,x+4)*.55),lo=p.lost||0;
     const sink=x=>(lo&6)===6?8:lo&2?Math.max(0,Math.min(8,Math.round((x+10)*.45))):lo&4?Math.max(0,Math.min(8,Math.round((6-x)*.45))):0;
@@ -439,57 +439,63 @@ function buildParts(t,c,p){
       if(lo&b){R2(x,-8,2,1,GORE);return}
       const a=ph?Math.round(Math.sin(ph+o)*2):0,l=ph?Math.round(Math.max(0,Math.cos(ph+o))*2):0;
       R2(x+a,-8-lf(x)-l,2,8,S.hz2);R2(x+a,-1-lf(x)-l,2,1,INK)});
-    R2(-10,-14,2,7,S.hz2);
+    R2(-10,-14,2,7,S.hz2);R2(-11,-12,1,6,S.hz2);
     for(const xs of[-8,-3,2])R2(xs,-14-lf(xs+2),5,7,S.hz);
     R2(5,-19-lf(7),4,7,S.hz);R2(7,-21-lf(10),6,4,S.hz);R2(12,-19-lf(13),2,2,S.hz2);R2(7,-23-lf(8),2,2,S.hz2);
-    R2(9,-20-lf(10),1,1,INK,'eye');R2(4,-20-lf(6),2,7,S.d);
-    R2(-3,-15-lf(0),7,3,S.c);R2(-3,-13-lf(0),7,1,S.t);
+    R2(7,-21-lf(10),1,4,S.d);R2(8,-18-lf(10),5,1,S.d);R2(12,-20-lf(10),1,1,S.hz2);
+    R2(9,-20-lf(10),1,1,INK,'eye');R2(4,-20-lf(6),2,7,S.d);R2(4,-19-lf(6),1,5,S.hz2);
+    for(const xs of[-6,-1,4])R2(xs,-10-lf(xs),1,1,S.hz2);
+    R2(-3,-15-lf(0),7,3,S.c);R2(-3,-13-lf(0),7,1,S.t);R2(0,-15-lf(0),1,1,S.a);R2(-3,-15-lf(0),1,2,S.t);R2(3,-15-lf(0),1,2,S.t);
     const ry=-lf(0)+sink(0);
-    R(-2,-22+ry,5,7,S.m);
-    if(lo&8)R(-2,-23+ry,5,1,GORE);else{R(-2,-27+ry,5,5,S.h);R(1,-25+ry,2,1,INK,'eye');R(-3,-29+ry,3,2,S.t)}
+    R(-2,-22+ry,5,7,S.m);R(-2,-17+ry,5,1,S.t);R(0,-21+ry,2,2,S.a);R(-2,-22+ry,5,1,S.h);
+    if(lo&8)R(-2,-23+ry,5,1,GORE);else{R(-2,-27+ry,5,5,S.h);R(-1,-25+ry,4,1,INK);R(1,-25+ry,2,1,INK,'eye');R(0,-23+ry,3,1,S.t);R(-3,-29+ry,3,2,S.t);R(-4,-30+ry,2,2,S.a)}
     const ang=-1.1+w,dx=Math.cos(ang),dy=Math.sin(ang),hx=3+re*4,hy=-18+ry,bl=p.broken?4:12;
     if(lo&1){R(2,-21+ry,1,2,GORE);out.orb=[3,-20+ry]}
     else{L(hx+dx*2,hy+dy*2,hx+dx*bl,hy+dy*bl,STEEL);L(hx+dx*2+1,hy+dy*2,hx+dx*(bl-1)+1,hy+dy*(bl-1),STEEL);
-      R(Math.round(hx+dx*2)-1,Math.round(hy+dy*2)-1,3,3,S.t);R(Math.round(hx)-1,hy-1,2,2,SKIN);out.orb=[hx+dx*bl,hy+dy*bl]}
+      R(Math.round(hx+dx*2)-1,Math.round(hy+dy*2)-1,3,3,S.t,'ln');R(Math.round(hx)-1,hy-1,2,2,SKIN,'hand');out.orb=[hx+dx*bl,hy+dy*bl]}
     out.neck=[0,-23+ry];out.shoulder=[3,-20+ry];
   }else if(t===3){ // wizard with a staff
-    R(-6+hem,-4,12,4,S.m);R(-5,-14,10,10,S.m);R(-1,-14,2,14,S.t);
-    R(-3,-18,6,4,SKIN);R(-2,-15,6,3,BEARD);R(1,-17,1,1,INK,'eye');if(p.mouth)R(2,-15,2,1,INK);
-    R(-4,-20,8,2,S.h);R(-3,-22,6,2,S.h);R(-2,-24,4,2,S.h);R(-1,-26,2,2,S.h);R(-4,-19,8,1,S.t);
+    R(-6+hem,-4,12,4,S.m);R(-6+hem,-1,12,1,S.t);R(-1+hem,-4,2,3,S.t);R(-5,-14,10,10,S.m);R(-1,-14,2,10,S.t);R(-5,-9,10,1,S.d);R(-1,-12,2,1,S.a);
+    R(-3,-18,6,4,SKIN);R(0,-18,2,1,BEARD);R(-2,-15,6,3,BEARD);R(1,-17,1,1,INK,'eye');if(p.mouth)R(2,-15,2,1,INK);
+    R(-4,-20,8,2,S.h);R(-3,-22,6,2,S.h);R(-1,-22,2,2,S.a);R(-2,-24,4,2,S.h);R(-1,-26,2,2,S.h);R(-4,-19,8,1,S.t);
     const tx=5+Math.round(Math.sin(w)*21),ty=Math.round(-1-Math.cos(w)*21);
-    L(5,-1,tx,ty,WOOD);R(tx-1,ty-3,3,3,S.a,'glow');R(4,-10,2,2,SKIN);out.orb=[tx,ty-2];
+    L(5,-1,tx,ty,WOOD);R(tx-1,ty-3,3,3,S.a,'glow');R(tx,ty-4,1,1,'#ffffff','glow');R(4,-10,2,2,SKIN,'hand');out.orb=[tx,ty-2];
   }else if(t===4&&p.tower){ // stone tower on little legs, eyes peeking from the window
     legs(-5,1,-3,4,S.st2,S.st2);
     R(-7,-7,14,4,S.st2);R(-6,-22,12,15,S.st);R(-7,-22,14,2,S.st2);
     R(-7,-26,4,4,S.st);R(-2,-26,4,4,S.st);R(3,-26,4,4,S.st);
-    R(-6,-14,12,1,S.st2);R(-2,-18,1,4,S.st2);R(3,-12,1,5,S.st2);R(-4,-11,1,4,S.st2);
-    R(-1,-19,5,3,INK);R(0,-18,1,1,S.a,'eye');R(2,-18,1,1,S.a,'eye');R(-6,-9,12,1,S.t);
+    R(-6,-14,12,1,S.st2);R(-2,-18,1,4,S.st2);R(3,-12,1,5,S.st2);R(-4,-11,1,4,S.st2);R(-6,-18,12,1,S.st2);R(1,-22,1,4,S.st2);R(-5,-22,1,4,S.st2);
+    R(-1,-12,3,4,'#5a3418');R(0,-13,1,1,'#5a3418');R(1,-10,1,1,S.t);
+    R(-1,-19,5,3,INK);R(0,-18,1,1,S.a,'eye');R(2,-18,1,1,S.a,'eye');R(-6,-9,12,1,S.t);R(-7,-22,14,1,S.st);
+    const fw=Math.round(Math.sin((p.ph||0)+1)*1);R(0,-33,1,7,WOOD,'pole');R(1,-33,4+fw,3,S.m,'flag');R(1,-31,4+fw,1,S.t,'flag');
   }else if(t===4){ // stone tower golem
     const fy=Math.round(-10-w*14),fx=7+Math.round(re*6);
     const arm=(x,X)=>{if(fy>-17)R(x,-17,3,fy+17+1,S.st2);else R(x,fy,3,-17-fy,S.st2);R(X,fy,5,5,S.st)};
     arm(-10,-12);
     legs(-6,1,-6,5,S.st2,S.st2);
     R(-8,-20,16,14,S.st);R(-8,-14,16,1,S.st2);R(-2,-20,1,6,S.st2);R(3,-14,1,8,S.st2);R(-5,-14,1,8,S.st2);
+    R(-8,-20,5,1,'#4c8a3a');R(4,-20,3,1,'#4c8a3a');R(-1,-11,3,3,S.a);R(0,-10,1,1,'#ffffff');R(5,-10,1,3,INK);R(-7,-9,2,1,INK);
     R(-8,-23,4,3,S.st);R(-2,-23,4,3,S.st);R(4,-23,4,3,S.st);
     R(1,-18,2,2,S.a,'eye');R(5,-18,2,2,S.a,'eye');R(2,-13,5,1,INK);if(p.mouth)R(2,-13,5,2,INK);
     arm(8,fx);out.orb=[fx+2,fy+2];
   }else if(t===5){ // queen with a magic wand
     R(-4,-23,3,9,S.h);
-    R(-6+hem,-6,12,6,S.m);R(-5,-12,10,6,S.m);R(-3,-17,6,5,S.m);R(-5,-12,10,1,S.t);R(-1,-17,2,5,S.t);
-    R(-3,-21,6,4,SKIN);R(1,-20,1,1,INK,'eye');R(2,-18,1,1,RED);if(p.mouth)R(2,-18,2,2,INK);
-    R(-3,-23,6,2,S.t);R(-3,-25,1,2,S.t);R(-1,-26,2,3,S.t);R(2,-25,1,2,S.t);
+    R(-6+hem,-6,12,6,S.m);R(-6+hem,-1,12,1,S.t);R(-4+hem,-4,1,1,S.a);R(0+hem,-3,1,1,S.a);R(3+hem,-5,1,1,S.a);
+    R(-5,-12,10,6,S.m);R(-5,-9,10,1,S.d);R(-3,-17,6,5,S.m);R(-5,-12,10,1,S.t);R(-1,-17,2,5,S.t);R(-3,-17,6,1,S.a);R(-1,-16,2,1,RED);
+    R(-3,-21,6,4,SKIN);R(1,-21,2,1,INK);R(1,-20,1,1,INK,'eye');R(-1,-19,1,1,'#f08a8a');R(2,-18,1,1,RED);if(p.mouth)R(2,-18,2,2,INK);
+    R(-3,-23,6,2,S.t);R(-2,-23,1,1,RED);R(1,-23,1,1,S.a);R(-3,-25,1,2,S.t);R(-1,-26,2,3,S.t);R(2,-25,1,2,S.t);
     const ang=-.9+w,dx=Math.cos(ang),dy=Math.sin(ang),hx=3+re*3,hy=-13;
     L(hx,hy,hx+dx*7,hy+dy*7,WOOD);const sx=Math.round(hx+dx*8),sy=Math.round(hy+dy*8);
-    R(sx-1,sy,3,1,S.a,'glow');R(sx,sy-1,1,3,S.a,'glow');R(Math.round(hx)-1,hy-1,2,2,SKIN);out.orb=[sx,sy];
+    R(sx-1,sy,3,1,S.a,'glow');R(sx,sy-1,1,3,S.a,'glow');R(sx,sy,1,1,'#ffffff','glow');R(Math.round(hx)-1,hy-1,2,2,SKIN,'hand');out.orb=[sx,sy];
   }else{ // king with a big sword
-    R(-7,-16,3,15,S.c);
+    R(-7,-16,3,15,S.c);R(-7,-16,3,2,'#f4f4ea');R(-6,-15,1,1,INK);R(-7,-3,3,2,'#f4f4ea');R(-6,-2,1,1,INK);
     legs(-3,0,-3,3,S.d,INK);
-    R(-5,-15,10,12,S.m);R(-5,-16,10,2,BEARD);R(-5,-8,10,1,S.t);R(-1,-14,2,6,S.t);
-    R(-3,-21,6,5,SKIN);R(-3,-18,6,3,BEARD);R(1,-20,1,1,INK,'eye');if(p.mouth)R(1,-17,3,1,INK);
-    R(-3,-23,6,2,S.t);R(-3,-25,1,2,S.t);R(-1,-26,2,3,S.t);R(2,-25,1,2,S.t);R(-1,-24,2,1,S.a);
+    R(-5,-15,10,12,S.m);R(-5,-16,10,2,BEARD);R(-4,-15,1,1,INK);R(2,-15,1,1,INK);R(-5,-8,10,1,S.t);R(-1,-8,2,1,S.a);R(-1,-14,2,6,S.t);R(0,-13,1,1,S.a);R(0,-11,1,1,S.a);R(-5,-4,10,1,S.d);
+    R(-3,-21,6,5,SKIN);R(0,-21,2,1,BEARD);R(-3,-18,6,3,BEARD);R(-1,-17,1,2,'#d8d8d8');R(1,-20,1,1,INK,'eye');R(2,-19,1,1,'#e8a078');if(p.mouth)R(1,-17,3,1,INK);
+    R(-3,-23,6,2,S.t);R(-3,-23,1,1,RED);R(2,-23,1,1,RED);R(-3,-25,1,2,S.t);R(-1,-26,2,3,S.t);R(2,-25,1,2,S.t);R(-1,-24,2,1,S.a);
     const ang=-1.1+w,dx=Math.cos(ang),dy=Math.sin(ang),hx=3+re*4,hy=-10;
     L(hx+dx*2,hy+dy*2,hx+dx*13,hy+dy*13,STEEL);L(hx+dx*2+1,hy+dy*2,hx+dx*12+1,hy+dy*12,STEEL);
-    R(Math.round(hx+dx*2)-1,Math.round(hy+dy*2)-1,3,3,S.t);R(Math.round(hx)-1,hy-1,2,2,SKIN);out.orb=[hx+dx*13,hy+dy*13];
+    R(Math.round(hx+dx*2)-1,Math.round(hy+dy*2)-1,3,3,S.t,'ln');R(Math.round(hx+dx*2),Math.round(hy+dy*2),1,1,RED,'ln');R(Math.round(hx)-1,hy-1,2,2,SKIN,'hand');out.orb=[hx+dx*13,hy+dy*13];
   }
   return out;
 }
@@ -524,7 +530,8 @@ function drawFighter(g,t,c,X,Y,k,p,face){
       g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,p.cast);g.fillStyle=gr;g.fillRect(orb[0]-rr,orb[1]-rr,rr*2,rr*2);g.globalCompositeOperation='source-over'}
     g.globalAlpha=a0;
   }
-  return{rects,orb,neck:pt(parts.neck),shoulder:pt(parts.shoulder)};
+  const segs=(parts.segs||[]).map(q=>[pt([q[0],q[1]]),pt([q[2],q[3]]),q[4]]);
+  return{rects,orb,segs,neck:pt(parts.neck),shoulder:pt(parts.shoulder)};
 }
 /* rounded rectangle path (the game used to be all hard squares; now every shape has soft corners) */
 function rrPath(g,x,y,w,h,r){if(r<.6||!g.roundRect){g.rect(x,y,w,h);return}g.roundRect(x,y,w,h,r)}
@@ -769,6 +776,7 @@ function puffAt(x,z,n,col){const p=proj(x,z,0);smoke(bparts,p.x,p.y-1,n,p.s/21,c
  Impacts use hit-stop, slow motion, a flash, a zoom punch, shock rings and sparks. Tap to skip. */
 const SW=240,SH=135,GY=120,FK=3;
 const OX=90,OY=80,SS=2,stage=document.createElement('canvas');stage.width=(SW+2*OX)*SS;stage.height=(SH+OY+30)*SS;const sctx=stage.getContext('2d');
+const stage0=document.createElement('canvas');stage0.width=stage.width;stage0.height=stage.height;const sctx0=stage0.getContext('2d');
 let stageBg=null,lastFight=null;
 const IMP={1:1.05,2:1.12,3:1.15,4:1.5,5:1.15,6:1.0};
 const KIND={1:'poke',2:'slash',3:'zap',4:'crush',5:'fire',6:'bonk'};
@@ -1120,20 +1128,19 @@ function drawSliced(k,V){const s=V.slice;
   k.fillStyle=GORE;k.fillRect(Math.round(V.x-4*FK),s.cy,8*FK,2);k.fillStyle='#ff8090';k.fillRect(Math.round(V.x-2*FK),s.cy,3*FK,1);
   k.save();k.translate(Math.round(V.x+s.dx),Math.round(s.cy+s.dy));if(s.rot)k.rotate(Math.PI/2);
   k.beginPath();k.rect(-70,-100,140,100);k.clip();drawFighter(k,V.t,V.c,0,Math.round(V.y-s.cy),FK,V.p,V.face);k.fillStyle=GORE;k.fillRect(-4*FK,-2,8*FK,2);k.restore()}
+/* the fight is drawn in three layers: the floor layer (blood pools, magic circle, ash), the 3D fighters
+ (drawn straight onto the board view in renderCut) and the effects layer on top (bolts, fire, particles, rings) */
 function drawStage(){
-  const k=sctx;k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,stage.width,stage.height);
-  const c=cut,{A,V}=c;if(!A)return;
-  k.setTransform(SS,0,0,SS,0,0);k.translate(OX,OY);
-  const shx=c.shake>0?Math.round((Math.random()-.5)*c.shake*8):0,shy=c.shake>0?Math.round((Math.random()-.5)*c.shake*6):0;
-  k.save();k.translate(shx,shy);
-  for(const d of c.decals)drawDecal(k,d);
+  const c=cut,{A,V}=c;
+  for(const k of[sctx0,sctx]){k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,stage.width,stage.height)}
+  if(!A)return;
+  c.sh=[c.shake>0?Math.round((Math.random()-.5)*c.shake*8):0,c.shake>0?Math.round((Math.random()-.5)*c.shake*6):0];
+  let k=sctx0;k.setTransform(SS,0,0,SS,0,0);k.translate(OX+c.sh[0],OY+c.sh[1]);
+  for(const d of c.decals)if(!d.rainbow)drawDecal(k,d);
   if(c.extra.circle)drawCircle(k,c.extra.circle);
-  k.fillStyle='rgba(0,0,0,.35)';for(const F of[A,V])if(!F.hide&&F.y>GY-60)k.fillRect(Math.round(F.x-12*FK/2),GY-1,12*FK,3);
   if(c.extra.ash!==undefined){const x=Math.round(c.extra.ash);k.fillStyle=INK;k.fillRect(x-16,GY-9,32,9);k.fillStyle='#6b6470';k.fillRect(x-15,GY-8,30,8);k.fillStyle='#8a8390';k.fillRect(x-9,GY-12,18,5);k.fillStyle=INK;k.fillRect(x-10,GY-13,20,1);
     if((clock*1.5)%2>.15){k.fillStyle='#fff';k.fillRect(x-4,GY-9,2,2);k.fillRect(x+2,GY-9,2,2)}}
-  for(const g of c.trail)drawFighter(k,A.t,A.c,Math.round(g.x),Math.round(g.y),FK,{...g.p,alpha:.4*(1-g.t/.2)},g.face);
-  if(!V.hide){if(V.slice)drawSliced(k,V);else drawFighter(k,V.t,V.c,Math.round(V.x),Math.round(V.y),FK,V.p,V.face)}
-  drawFighter(k,A.t,A.c,Math.round(A.x),Math.round(A.y),FK,A.p,A.face);
+  k=sctx;k.setTransform(SS,0,0,SS,0,0);k.translate(OX+c.sh[0],OY+c.sh[1]);k.save();
   for(let i=1;i<c.arc.length;i++){const a=c.arc[i-1],b=c.arc[i],al=1-b.t/.16;k.globalAlpha=Math.max(0,al);const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)));
     for(let j=0;j<=n;j++){const x=Math.round(a.x+(b.x-a.x)*j/n),y=Math.round(a.y+(b.y-a.y)*j/n);k.fillStyle=SIDE[A.c].a;k.fillRect(x-1,y-1,3,3);k.fillStyle='#fff';k.fillRect(x,y,1,1)}}
   k.globalAlpha=1;
@@ -1157,18 +1164,44 @@ function drawStage(){
 const cam={k:0,z:1,cx:0,cy:0,tx:0,ty:0};
 function fightAnchor(){const w=cut.wh,P=proj(w.x,w.z,0),m=P.s*PX/63;return{x:P.x*PX,y:P.y*PX,m,dir:w.dir}}
 function aimCam(){const F=fightAnchor(),u=uiScale();
-  cam.cx=F.x+F.dir*(-60)*F.m;cam.cy=F.y-50*F.m;
+  cam.cx=F.x+F.dir*(-60)*F.m;cam.cy=F.y-50*F.m*PC;
   cam.z=Math.max(1,Math.min(4,VW*.92/(240*F.m),(VH-200*u)/(150*F.m)));
   cam.tx=VW/2;cam.ty=Math.max(130*u,Math.min(VH-150*u,VH*.5))+10*u}
 function camT(){const k=ease(cam.k),z=(1+(cam.z-1)*k)*(1+(cut?cut.zoom*.5:0));
   const tx=cam.cx+(cam.tx-cam.cx)*k,ty=cam.cy+(cam.ty-cam.cy)*k;return{z,ox:tx-cam.cx*z,oy:ty-cam.cy*z}}
-function st2scr(x,y){const F=fightAnchor(),T=camT();return[(F.x+F.dir*(x-180)*F.m)*T.z+T.ox,(F.y+(y-GY)*F.m)*T.z+T.oy]}
-function renderCut(){
-  drawStage();
-  const u=uiScale(),F=fightAnchor(),T=camT();
-  if(cut.extra.dim){ctx.fillStyle=`rgba(4,0,16,${cut.extra.dim})`;ctx.fillRect(0,0,VW,VH)}
-  ctx.save();ctx.setTransform(DPR*T.z,0,0,DPR*T.z,DPR*T.ox,DPR*T.oy);ctx.translate(F.x,F.y);ctx.scale(F.dir*F.m,F.m);
-  ctx.imageSmoothingEnabled=true;ctx.drawImage(stage,-180-OX,-GY-OY,stage.width/SS,stage.height/SS);ctx.imageSmoothingEnabled=false;ctx.restore();
+function st2scr(x,y){const F=fightAnchor(),T=camT();return[(F.x+F.dir*(x-180)*F.m)*T.z+T.ox,(F.y+(y-GY)*F.m*PC)*T.z+T.oy]}
+/* the two fighters as real 3D figures standing on the board: a stage point (x,y) is the board point beside the
+ victim's square along the camera's right axis, y = height. Both are sorted together so blades and bodies overlap right. */
+function drawFight3D(T,F){
+  const c=cut,{A,V}=c,w=c.wh,R=RIGHT(),dir=w.dir,sh=c.sh||[0,0];
+  const pos=f=>{const o=dir*(f.x+sh[0]-180)/63;return[w.x+o*R.x,w.z+o*R.z,(GY-f.y-sh[1])/63]};
+  const angOf=f=>{const s=dir*f.face;return Math.atan2(R.z*s,R.x*s)};
+  const ws=f=>{const a=angOf(f);return Math.sin(a)*YS-Math.cos(a)*YC>0?1:-1};
+  ctx.save();ctx.setTransform(DPR*T.z*PX,0,0,DPR*T.z*PX,DPR*T.ox,DPR*T.oy);
+  // soft shadows on the board under the fighters
+  for(const f of[A,V]){if(f.hide)continue;const[x,z,y]=pos(f);if(y>2)continue;const g=proj(x,z,0),Fw=FWD(),ry=Math.max(1,(proj(x-Fw.x*.3,z-Fw.z*.3).y-proj(x+Fw.x*.3,z+Fw.z*.3).y)/2);
+    ctx.fillStyle=`rgba(0,0,0,${.45/(1+y*2)})`;ctx.beginPath();ctx.ellipse(g.x,g.y,g.s*(f.t===2?.42:.3),ry*(f.t===2?1.3:1),0,0,6.283);ctx.fill()}
+  const faces=[];
+  for(const g of c.trail){const[x,z,y]=pos(g);fighterFaces(faces,A.t,A.c,x,z,y,angOf(g),{...g.p,alpha:.4*(1-g.t/.2)},{wside:ws(g)})}
+  if(!V.hide){const[x,z,y]=pos(V),an=angOf(V),o={wside:ws(V)};
+    if(V.slice){const S=V.slice,Q=4,cq=(S.cy-V.y)/FK*Q,fc=V.face;
+      fighterFaces(faces,V.t,V.c,x,z,y,an,V.p,{...o,mod:rs=>rs.filter(r=>r.y+r.h>cq).map(r=>{const y0=Math.max(r.y,cq);return{...r,y:y0,h:r.y+r.h-y0,gore:r.y<cq?'+y':0}})});
+      fighterFaces(faces,V.t,V.c,x,z,y,an,V.p,{...o,mod:rs=>rs.filter(r=>r.y<cq).map(r=>{const h=Math.min(r.y+r.h,cq)-r.y;let q={...r,y:r.y-cq,h,gore:r.y+r.h>cq?'-y':0};
+        if(S.rot){q=fc>0?{...q,x:-(q.y+q.h),y:q.x,w:q.h,h:q.w,gore:q.gore?'-x':0}:{...q,x:q.y,y:-(q.x+q.w),w:q.h,h:q.w,gore:q.gore?'+x':0}}
+        return{...q,x:q.x+fc*S.dx/FK*Q,y:q.y+(S.cy+S.dy-V.y)/FK*Q}})})}
+    else fighterFaces(faces,V.t,V.c,x,z,y,an,V.p,o)}
+  {const[x,z,y]=pos(A);fighterFaces(faces,A.t,A.c,x,z,y,angOf(A),A.p,{wside:ws(A)})}
+  drawFaces(ctx,faces);ctx.restore();
+}
+function renderCutWorld(T){
+  drawStage();const F=fightAnchor();
+  if(cut.extra.dim){ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=`rgba(4,0,16,${cut.extra.dim})`;ctx.fillRect(0,0,VW,VH);ctx.restore()}
+  const blit=cv=>{ctx.save();ctx.setTransform(DPR*T.z,0,0,DPR*T.z,DPR*T.ox,DPR*T.oy);ctx.translate(F.x,F.y);ctx.scale(F.dir*F.m,F.m*PC);
+    ctx.imageSmoothingEnabled=true;ctx.drawImage(cv,-180-OX,-GY-OY,stage.width/SS,stage.height/SS);ctx.imageSmoothingEnabled=false;ctx.restore()};
+  blit(stage0);drawFight3D(T,F);blit(stage);
+}
+function renderCutUI(){
+  const u=uiScale(),F=fightAnchor(),T=camT();ctx.setTransform(DPR,0,0,DPR,0,0);
   if(cut.flash>0){ctx.globalAlpha=Math.min(.85,cut.flash*5);ctx.fillStyle='#fff';ctx.fillRect(0,0,VW,VH);ctx.globalAlpha=1}
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.font=`900 ${Math.round(Math.max(14,20*u))}px ui-monospace,Menlo,Consolas,monospace`;
@@ -1327,9 +1360,9 @@ function drawMarks(){
       else{sqQuad(t,.36);k.fillStyle='#39ff14';k.fill()}}}
   if(hintT>0&&hintMv){const a=.35+.3*Math.sin(clock*8);[hintMv&63,(hintMv>>6)&63].forEach(s=>{sqQuad(s,.04);k.fillStyle=`rgba(255,230,0,${a})`;k.fill();k.strokeStyle='#ffe600';k.lineWidth=1;k.stroke()})}
 }
-function drawActor(a){
+function drawActor(a,k){
   if(a.hidden)return;
-  const k=bctx;let x=a.x;if(a.shakeT>0)x+=Math.sin(clock*60)*.025;
+  k=k||bctx;let x=a.x;if(a.shakeT>0)x+=Math.sin(clock*60)*.025;
   const hop=a.hopT>0?Math.sin((1-a.hopT/.3)*Math.PI)*.18:0,isSel=a.sq===sel&&sel>=0;
   const lift=a.lift+hop+(isSel?.05+.03*Math.sin(clock*6):0);
   const g=proj(x,a.z,0),p=proj(x,a.z,lift),sc=g.s/21;
@@ -1355,31 +1388,66 @@ const LIGHT=(()=>{const v=[-.45,.8,-.4],l=Math.hypot(...v);return v.map(q=>q/l)}
 function partCol(r,p,t){let col=r.c;
   if(p.flash)col='#ffffff';else if(p.skel)col=r.tag==='eye'?INK:'#f4f4ea';else if(p.tint&&r.tag!=='eye')col=p.tint;
   if(r.tag==='eye'&&p.dead)col=RED;if(r.tag==='eye'&&p.blink&&!p.dead&&t!==4)col=r.c===INK?SKIN:col;return col}
-function drawFighter3D(g,t,c,X,Z,Y,ang,p){
-  const Q=4,d=drawFighter(null,t,c,0,0,Q,p,1),U=1/21,ca=Math.cos(ang),sa=Math.sin(ang);
+/* Build the 3D faces of one character into `out` (painter-sorted later together with other characters).
+ Boxes: every part of the design. Decals: a part lying fully inside an earlier, bigger part (a belt, an emblem,
+ an eye, a beard) is painted flat on that part's surfaces instead of becoming a box that would hide inside it;
+ a decal touching the front edge wraps onto the front face, a head gets two eyes on its face.
+ Weapons, hands and spell glows are held at the side (o.wside). o.mod can cut/shift the rectangles (sliced victim). */
+function fighterFaces(out,t,c,X,Z,Y,ang,p,o){
+  o=o||{};const Q=4,U=1/21,ca=Math.cos(ang),sa=Math.sin(ang);
+  const dF=drawFighter(null,t,c,0,0,Q,p,1);let rects=dF.rects;const sticks=!o.mod;
+  if(o.mod)rects=o.mod(rects);else rects=rects.filter(r=>r.tag!=='px');
   const camX=4+YS*(-CD*PC),camY=CD*PS,camZ=4+YC*(-CD*PC);
-  const W=(lx,ly,lz)=>{const x=X+(lx*ca-lz*sa)*U,z=Z+(lx*sa+lz*ca)*U,y=Y+ly*U;return proj(x,z,y)};
-  const faces=[];
-  const big=Math.max(...d.rects.map(r=>Math.min(r.w,r.h)))/Q;
-  for(const r of d.rects){const x0=r.x/Q,x1=(r.x+r.w)/Q,y1=-r.y/Q,y0=-(r.y+r.h)/Q,w=x1-x0,h=y1-y0;
-    let dz=r.tag==='eye'?Math.min(big+.6,9):(w>=2.5&&h>=2.5)?Math.max(3,Math.min(8,Math.min(w,h)+1.5)):Math.max(1,Math.min(w,h));
-    const z0=-dz/2,z1=dz/2,col=partCol(r,p,t);
-    // 6 faces: [normal in local coords, 4 corners]
-    const F=[[[0,0,-1],[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]]],[[0,0,1],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]]],
-      [[1,0,0],[[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]]],[[-1,0,0],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]],
-      [[0,1,0],[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]]],[[0,-1,0],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]]];
-    const cx=(x0+x1)/2,cy=(y0+y1)/2,cz=0;
-    for(const[n,P]of F){const nx=n[0]*ca-n[2]*sa,nz=n[0]*sa+n[2]*ca,ny=n[1];
-      const fx=X+((cx+n[0]*w/2)*ca-(cz+n[2]*dz/2)*sa)*U,fz=Z+((cx+n[0]*w/2)*sa+(cz+n[2]*dz/2)*ca)*U,fy=Y+(cy+n[1]*h/2)*U;
-      if(nx*(camX-fx)+ny*(camY-fy)+nz*(camZ-fz)<=0)continue;
-      const li=nx*LIGHT[0]+ny*LIGHT[1]+nz*LIGHT[2];
-      faces.push({dep:camDepth(fx,fz,fy),pts:P.map(q=>W(q[0],q[1],q[2])),col:shade(col,.62+.5*Math.max(0,li)),eye:r.tag==='eye'})}}
-  faces.sort((a,b)=>b.dep-a.dep);
-  g.lineJoin='round';const lw=Math.max(.6,proj(X,Z,Y).s/21*.35);g.lineWidth=lw;g.strokeStyle='rgba(20,12,28,.85)';
-  const a0=g.globalAlpha;if(p.alpha!==undefined)g.globalAlpha=a0*p.alpha;
-  for(const f of faces){g.beginPath();g.moveTo(f.pts[0].x,f.pts[0].y);for(let i=1;i<4;i++)g.lineTo(f.pts[i].x,f.pts[i].y);g.closePath();g.fillStyle=f.col;g.fill();g.stroke()}
+  const al=p.alpha===undefined?1:p.alpha,lw=Math.max(.6,proj(X,Z,Y).s/21*.32);
+  const W=(lx,ly,lz)=>proj(X+(lx*ca-lz*sa)*U,Z+(lx*sa+lz*ca)*U,Y+ly*U);
+  const R=rects.map(r=>({x0:r.x/Q,x1:(r.x+r.w)/Q,y0:-(r.y+r.h)/Q,y1:-r.y/Q,c:partCol(r,p,t),tag:r.tag,gore:r.gore,par:-1,dec:[]}));
+  const held=q=>q.tag==='ln'||q.tag==='hand'||q.tag==='glow'||q.tag==='px';
+  for(let i=0;i<R.length;i++){const q=R[i];if(held(q))continue;
+    for(let j=i-1;j>=0;j--){const P=R[j];if(held(P)||P.par>=0)continue;
+      if(q.x0>=P.x0-.01&&q.x1<=P.x1+.01&&q.y0>=P.y0-.01&&q.y1<=P.y1+.01&&(P.x1-P.x0)*(P.y1-P.y0)>(q.x1-q.x0)*(q.y1-q.y0)+.01){q.par=j;P.dec.push(q);break}}}
+  let bodyD=1;
+  for(const q of R){if(q.par>=0)continue;const w=q.x1-q.x0,h=q.y1-q.y0;
+    q.dz=q.tag==='flag'?.6:(w>=2.5&&h>=2.5)?Math.max(3,Math.min(8,Math.min(w,h)+1.5)):Math.max(1,Math.min(w,h));if(!held(q))bodyD=Math.max(bodyD,q.dz)}
+  const off=(o.wside||-1)*(bodyD/2+.6);
+  // one face: local normal n, local centre m, 4 local corners P
+  const add=(n,m,P,col,dec)=>{const nx=n[0]*ca-n[2]*sa,nz=n[0]*sa+n[2]*ca,ny=n[1];
+    const fx=X+(m[0]*ca-m[2]*sa)*U,fz=Z+(m[0]*sa+m[2]*ca)*U,fy=Y+m[1]*U;
+    if(nx*(camX-fx)+ny*(camY-fy)+nz*(camZ-fz)<=0)return null;
+    const li=.62+.5*Math.max(0,nx*LIGHT[0]+ny*LIGHT[1]+nz*LIGHT[2]);
+    const f={dep:camDepth(fx,fz,fy),pts:P.map(v=>W(v[0],v[1],v[2])),col:shade(col,li),li,al,lw,dec:null};out.push(f);return f};
+  for(const q of R){if(q.par>=0)continue;
+    const {x0,x1,y0,y1}=q,w=x1-x0,h=y1-y0,dz=q.dz,zc=held(q)?off:0,z0=zc-dz/2,z1=zc+dz/2,cx=(x0+x1)/2,cy=(y0+y1)/2;
+    const F=[['-z',[0,0,-1],[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]]],['+z',[0,0,1],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]]],
+      ['+x',[1,0,0],[[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]]],['-x',[-1,0,0],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]],
+      ['+y',[0,1,0],[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]]],['-y',[0,-1,0],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]]];
+    for(const[key,n,P]of F){
+      const face=add(n,[cx+n[0]*w/2,cy+n[1]*h/2,zc+n[2]*dz/2],P,q.gore===key?GORE:q.c);if(!face)continue;
+      // decals painted on this face
+      if(q.dec.length&&(key==='-z'||key==='+z'||key==='+x'||key==='-x')){const D=[],e=.06,isHead=q.c===SKIN,li=face.li;
+        for(const d of q.dec){const col=shade(d.c,li);
+          if(key==='-z'||key==='+z'){const z=key==='+z'?z1+e:z0-e;D.push({col,pts:[W(d.x0,d.y0,z),W(d.x1,d.y0,z),W(d.x1,d.y1,z),W(d.x0,d.y1,z)]})}
+          else if(key==='+x'){if(d.tag==='eye'&&isHead){const ew=Math.max(.8,d.x1-d.x0),s=Math.min(dz*.22+.2,dz/2-ew);
+              for(const zz of[-s,s])D.push({col,pts:[W(x1+e,d.y0,zz-ew/2),W(x1+e,d.y0,zz+ew/2),W(x1+e,d.y1,zz+ew/2),W(x1+e,d.y1,zz-ew/2)]})}
+            else if(d.x1>=x1-.01)D.push({col,pts:[W(x1+e,d.y0,z0),W(x1+e,d.y0,z1),W(x1+e,d.y1,z1),W(x1+e,d.y1,z0)]})}
+          else if(d.x0<=x0+.01&&!isHead)D.push({col,pts:[W(x0-e,d.y0,z0),W(x0-e,d.y0,z1),W(x0-e,d.y1,z1),W(x0-e,d.y1,z0)]})}
+        if(D.length)face.dec=D}}}
+  // weapon shafts and blades as straight sticks (square section) instead of pixel stairs
+  if(sticks)for(const[A,B,col0]of dF.segs){const ax=A[0]/Q,ay=-A[1]/Q,bx=B[0]/Q,by=-B[1]/Q,L=Math.hypot(bx-ax,by-ay);if(L<.01)continue;
+    const dx=(bx-ax)/L,dy=(by-ay)/L,nx=-dy,ny=dx,hw=.5,col=partCol({c:col0,tag:'px'},p,t),ex=.5;
+    const P=(s,u,v)=>[ax+dx*(s?L+ex:-ex)+nx*u*hw,ay+dy*(s?L+ex:-ex)+ny*u*hw,off+v*hw];
+    const mx=(ax+bx)/2,my=(ay+by)/2;
+    add([0,0,1],[mx,my,off+hw],[P(0,-1,1),P(1,-1,1),P(1,1,1),P(0,1,1)],col);add([0,0,-1],[mx,my,off-hw],[P(0,-1,-1),P(1,-1,-1),P(1,1,-1),P(0,1,-1)],col);
+    add([nx,ny,0],[mx+nx*hw,my+ny*hw,off],[P(0,1,-1),P(1,1,-1),P(1,1,1),P(0,1,1)],col);add([-nx,-ny,0],[mx-nx*hw,my-ny*hw,off],[P(0,-1,-1),P(1,-1,-1),P(1,-1,1),P(0,-1,1)],col);
+    add([dx,dy,0],[bx+dx*ex,by+dy*ex,off],[P(1,-1,-1),P(1,1,-1),P(1,1,1),P(1,-1,1)],col);add([-dx,-dy,0],[ax-dx*ex,ay-dy*ex,off],[P(0,-1,-1),P(0,1,-1),P(0,1,1),P(0,-1,1)],col)}
+  return out;
+}
+function drawFaces(g,faces){
+  faces.sort((a,b)=>b.dep-a.dep);g.lineJoin='round';g.strokeStyle='rgba(20,12,28,.85)';const a0=g.globalAlpha;
+  for(const f of faces){g.globalAlpha=a0*f.al;g.lineWidth=f.lw;g.beginPath();g.moveTo(f.pts[0].x,f.pts[0].y);for(let i=1;i<4;i++)g.lineTo(f.pts[i].x,f.pts[i].y);g.closePath();g.fillStyle=f.col;g.fill();g.stroke();
+    if(f.dec)for(const d of f.dec){g.beginPath();g.moveTo(d.pts[0].x,d.pts[0].y);for(let i=1;i<4;i++)g.lineTo(d.pts[i].x,d.pts[i].y);g.closePath();g.fillStyle=d.col;g.fill()}}
   g.globalAlpha=a0;
 }
+function drawFighter3D(g,t,c,X,Z,Y,ang,p,o){drawFaces(g,fighterFaces([],t,c,X,Z,Y,ang,p,o))}
 function drawTray(y,list,x0){
   if(!list.length)return;const kk=Math.max(.6,Math.min(1.4,BW/260)),gap=11*kk;
   const sorted=list.slice().sort((a,b)=>Math.abs(b)-Math.abs(a));let x=x0;
@@ -1400,7 +1468,7 @@ function render(){
   if(G){
     const sh=shake>0?Math.round(shake*3):0;bctx.save();if(sh)bctx.translate(Math.round((Math.random()-.5)*sh*2),Math.round((Math.random()-.5)*sh*2));
     drawMarks();drawStains();
-    actors.slice().sort((a,b)=>depth(b)-depth(a)).forEach(drawActor);
+    if(cam.k<=0)actors.slice().sort((a,b)=>depth(b)-depth(a)).forEach(a=>drawActor(a));
     drawParts(bctx,bparts);
     bctx.restore();
     const u=uiScale(),near=flip?-1:1;
@@ -1410,7 +1478,10 @@ function render(){
   }
   ctx.imageSmoothingEnabled=false;
   if(cut&&cut.A)aimCam();
-  if(cam.k>0){const T=camT();ctx.fillStyle='#05030c';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(DPR*T.z,0,0,DPR*T.z,DPR*T.ox,DPR*T.oy);ctx.imageSmoothingEnabled=true;ctx.drawImage(buf,0,0,BW*PX,BH*PX);ctx.imageSmoothingEnabled=false}
+  if(cam.k>0){const T=camT();ctx.fillStyle='#05030c';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(DPR*T.z,0,0,DPR*T.z,DPR*T.ox,DPR*T.oy);ctx.imageSmoothingEnabled=true;ctx.drawImage(buf,0,0,BW*PX,BH*PX);ctx.imageSmoothingEnabled=false;
+    // while zoomed in, the pieces are drawn sharp straight onto the screen instead of being blown up from the buffer
+    if(G){ctx.save();ctx.setTransform(DPR*T.z*PX,0,0,DPR*T.z*PX,DPR*T.ox,DPR*T.oy);actors.slice().sort((a,b)=>depth(b)-depth(a)).forEach(a=>drawActor(a,ctx));ctx.restore()}
+    if(cut&&cut.A)renderCutWorld(T)}
   else ctx.drawImage(buf,0,0,BW*PX*DPR,BH*PX*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
   if(!G)return;
@@ -1430,13 +1501,17 @@ function render(){
     if(!lines.length){ctx.fillStyle='#a8a8a8';ctx.fillText('The battle begins!',lg.x+10*u,lg.y+lh*.5+1)}}
   if(toast.t>0&&!cut){const a=Math.min(1,toast.t*2.5),sz=Math.round(44*u*(1+.15*Math.max(0,toast.t-1.2)));ctx.globalAlpha=a;ctx.font=`900 ${sz}px ui-monospace,Menlo,Consolas,monospace`;ctx.textAlign='center';
     ctx.lineWidth=6;ctx.strokeStyle=INK;const y=Math.max(110*u,PCY*PX+40*u);ctx.strokeText(toast.s,VW/2,y);ctx.shadowColor=toast.c;ctx.shadowBlur=18;ctx.fillStyle='#fff';ctx.fillText(toast.s,VW/2,y);ctx.shadowBlur=0;ctx.globalAlpha=1}
-  if(cut&&cut.A)renderCut();
+  if(cut&&cut.A)renderCutUI();
 }
 function step(dt){
   clock+=dt;
   if(!drag&&Math.abs(spinV)>.02){setView(YAW+spinV*dt,TILT);spinV*=Math.exp(-1.4*dt);viewChanged()}else if(!drag)spinV=0;
   if(toast.t>0)toast.t-=dt;if(hintT>0)hintT-=dt;if(checkT>0)checkT-=dt;if(shake>0)shake=Math.max(0,shake-dt*1.4);
   cam.k=cut?Math.min(1,cam.k+dt*2.5):Math.max(0,cam.k-dt*2.5);
+  // fights: the camera dips down to a side view if the board is seen from high above, and goes back afterwards
+  if(drag)fightTilt=null;
+  else if(cut&&cut.A){if(fightTilt===null)fightTilt=TILT;const want=Math.min(fightTilt,PHIF/PHI0());if(Math.abs(TILT-want)>.002){setView(YAW,TILT+(want-TILT)*Math.min(1,dt*6));viewChanged()}}
+  else if(fightTilt!==null){if(Math.abs(TILT-fightTilt)>.002){setView(YAW,TILT+(fightTilt-TILT)*Math.min(1,dt*5));viewChanged()}else{setView(YAW,fightTilt);viewChanged();fightTilt=null}}
   if(cut){stepCut(dt);if(cut)shake=Math.max(shake,cut.shake*.5);bparts=stepParts(bparts,dt);return}
   const live=tweens.slice();
   for(const tw of live){if(tw.gen!==undefined&&tw.gen!==animGen){tweens.splice(tweens.indexOf(tw),1);continue}
@@ -1526,7 +1601,7 @@ function actorHit(px,py){
     if(px>g.x-.32*g.s&&px<g.x+.32*g.s&&py<g.y+.1*g.s&&py>top)return a}
   return null;
 }
-let drag=null,spinV=0;
+let drag=null,spinV=0,fightTilt=null;const PHIF=.62;
 cv.addEventListener('pointerdown',e=>{
   ac();if(!G||paused)return;
   if(cut){if(cut.t>.3)cut.t=cut.dur;return}
