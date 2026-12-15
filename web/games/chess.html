@@ -1419,7 +1419,7 @@ function actorItem(a,k,vn){
   const pose=Object.assign({},a.p);if(Math.abs(a.pc)===4)pose.tower=1;pose.blink=(clock+a.blink)%4.3<.12;
   if(!pose.ph&&!busy&&!pose.rot&&(clock*.4+a.phase)%5<.6)pose.mouth=0;
   if(pose.rot)pose.pvy=-DH[Math.abs(a.pc)]/2;
-  const bob=pose.ph||pose.rot?0:Math.max(0,Math.sin(clock*2+a.phase))*.6/21,look=(!busy&&!a.p.rot&&state==='play'&&((clock*.25+a.phase)%7<.8))?Math.sin(clock*3)*.6:0;
+  const bob=pose.ph||pose.rot?0:Math.max(0,Math.sin(clock*2+a.phase))*.6/21,look=0;
   const ground=!pose.rot&&lift<.001,ang=a.ang+look;
   if(Math.abs(a.pc)===4){const mk=a.morph===undefined?1:a.morph;pose.tower=0;
     if(mk>=.999)return{m:towerModel(Math.sign(a.pc),pose,vn),X:x,Z:a.z,Y:lift,ang,a};
