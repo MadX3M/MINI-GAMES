@@ -99,7 +99,7 @@ h3{margin:0;font-size:calc(var(--u)*30px);color:#fff;text-shadow:0 0 calc(var(--
   <button class="big sm" id="fightBtn" style="--c:#b07bff">FIGHT SCENES: ON</button>
   <button class="big sm" id="goreBtn" style="--c:#ff3040">BLOOD &amp; GUTS: ON</button>
   <div class="row"><button class="big" id="pRestartBtn" style="--c:#ffe600">RESTART</button><button class="big" id="pMenuBtn">MENU</button></div>
-  <div class="small">Your game is saved. Press P or Esc to continue</div>
+  <div class="small">Your game is saved. Press P or Esc to continue<br>Drag on the board to turn it to any angle, drag up/down to tilt</div>
 </div>
 <div class="sheet" id="shPromo" style="--c:#ffe600">
   <h3 style="--c:#ffe600">YOUR PAWN GROWS UP!</h3>
@@ -514,6 +514,12 @@ function drawFighter(g,t,c,X,Y,k,p,face){
       if(r.tag==='eye'&&p.dead)col=RED;
       if(r.tag==='eye'&&p.blink&&!p.dead&&t!==4)col=r.c===INK?SKIN:col;
       g.fillStyle=col;g.beginPath();if(r.tag==='eye'){g.ellipse(r.x+r.w/2,r.y+r.h/2,r.w/2+.3,r.h/2+.3,0,0,6.283)}else rrPath(g,r.x,r.y,r.w,r.h,Math.min(rad(r),r.w/2,r.h/2));g.fill()}
+    // pseudo-volume: every part gets light from the top-left, a soft shadow at the bottom-right and a little shine
+    if(!p.flash&&k>=1.2){for(const r of rects){if(r.tag==='eye'||r.w<k*1.8||r.h<k*1.8)continue;const rr=Math.min(rad(r),r.w/2,r.h/2);
+      g.fillStyle='rgba(0,0,0,.22)';rrFill(g,r.x+r.w*.68,r.y,r.w*.32,r.h,rr);rrFill(g,r.x,r.y+r.h*.78,r.w,r.h*.22,rr*.6);
+      g.fillStyle='rgba(255,255,255,.18)';rrFill(g,r.x,r.y,r.w*.3,r.h,rr);rrFill(g,r.x,r.y,r.w,Math.max(1,r.h*.18),rr*.6);
+      if(r.w>=k*3&&r.h>=k*3){g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.ellipse(r.x+r.w*.26,r.y+r.h*.24,Math.max(.8,r.w*.1),Math.max(.6,r.h*.07),-.5,0,6.283);g.fill()}}
+    }
     if(p.cast>0&&orb){const rr=k*(3+p.cast*5);const gr=g.createRadialGradient(orb[0],orb[1],0,orb[0],orb[1],rr);gr.addColorStop(0,SIDE[c].a);gr.addColorStop(1,'rgba(0,0,0,0)');
       g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,p.cast);g.fillStyle=gr;g.fillRect(orb[0]-rr,orb[1]-rr,rr*2,rr*2);g.globalCompositeOperation='source-over'}
     g.globalAlpha=a0;
@@ -568,16 +574,26 @@ function drawLimb(g,q){ // a severed bit spinning in quarter turns: list of [x,y
  World: x = 0..8 across, z = 0..8 away from the viewer, y = height. A square's centre is (col+.5, row+.5). */
 let PF=100,PCX=0,PCY=0,flip=false,PX=2,BW=200,BH=200;
 const buf=document.createElement('canvas'),bctx=buf.getContext('2d');
-function proj(x,z,y){const d=CAM.back+z,s=PF/d;return{x:PCX+(x-4)*s,y:PCY+(CAM.h-(y||0))*s,s}}
+/* the view can be turned to any angle (YAW, around the board centre) and tilted (TILT scales camera height) */
+let YAW=0,TILT=1,YC=1,YS=0;
+function setView(yaw,tilt){YAW=yaw;TILT=tilt;YC=Math.cos(yaw);YS=Math.sin(yaw)}
+const rotX=(x,z)=>YC*(x-4)-YS*(z-4),rotZ=(x,z)=>YS*(x-4)+YC*(z-4);
+function proj(x,z,y){const xr=rotX(x,z),d=CAM.back+4+rotZ(x,z),s=PF/d;return{x:PCX+xr*s,y:PCY+(CAM.h*TILT-(y||0))*s,s}}
+const depth=a=>rotZ(a.x,a.z);
+const RIGHT=()=>({x:YC,z:-YS}),FWD=()=>({x:YS,z:YC});
 function sqXZ(sq){const f=sq&7,r=sq>>3;return flip?{x:7.5-f,z:7.5-r}:{x:f+.5,z:r+.5}}
 function screenToSq(sx,sy){
-  if(sy<=PCY+1)return -1;const d=CAM.h*PF/(sy-PCY),z=d-CAM.back,x=(sx-PCX)*d/PF+4;
+  if(sy<=PCY+1)return -1;const d=CAM.h*TILT*PF/(sy-PCY),zr=d-CAM.back-4,xr=(sx-PCX)*d/PF;
+  const x=4+YC*xr+YS*zr,z=4-YS*xr+YC*zr;
   if(x<0||x>=8||z<0||z>=8)return -1;let f=Math.floor(x),r=Math.floor(z);if(flip){f=7-f;r=7-r}return r*8+f;
 }
+let FIT=null;
 function fitBoard(ax,ay,aw,ah){
-  const top=k=>Math.min((CAM.h-1.45)/(CAM.back+7.5),CAM.h/(CAM.back+8.6))*k,bot=k=>(CAM.h+.45)/(CAM.back-.6)*k;
-  const pw=aw/(8.9/(CAM.back-.6)),ph=ah/(bot(1)-top(1));
-  PF=Math.min(pw,ph);PCX=ax+aw/2;PCY=ay-top(PF)+(ah-(bot(PF)-top(PF)))/2;
+  if(ax!==undefined)FIT=[ax,ay,aw,ah];else[ax,ay,aw,ah]=FIT;
+  // measure the board (with table rim and piece tops) at unit scale, then scale/centre it into the area
+  PF=1;PCX=0;PCY=0;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const[x,z]of[[-.45,-.45],[8.45,-.45],[8.45,8.45],[-.45,8.45],[4,-.45],[4,8.45],[-.45,4],[8.45,4]])for(const y of[-.45,1.45]){const q=proj(x,z,y);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)}
+  PF=Math.min(aw/(x1-x0),ah/(y1-y0));PCX=ax+(aw-(x1-x0)*PF)/2-x0*PF;PCY=ay+(ah-(y1-y0)*PF)/2-y0*PF;
 }
 
 /* ---------- game state ---------- */
@@ -599,7 +615,7 @@ function newGame(c,moves){
   cancelAll();
   G={pos:newPos(),mode:c.mode,lvl:c.lvl,human:c.mode===1?c.col:0,cfg:c,moves:[],log:[],hist:[],seen:new Map(),caps:{1:[],[-1]:[]},last:0,result:null};
   G.seen.set(posKey(G.pos),1);
-  flip=c.mode===1&&c.col===-1;
+  flip=c.mode===1&&c.col===-1;setView(0,1);if(!window._dragTip){window._dragTip=1;setTimeout(()=>{if(state==='play'&&!busy)say('DRAG TO TURN THE BOARD','#00e5ff',2.2)},1800)}
   if(moves)for(const m of moves){if(!legalMoves(G.pos).includes(m))break;applyMove(m)}
   makeActors();sel=-1;targets=[];bparts=[];stains=[];
   state='play';paused=false;showScreen(null);sheet(null);layout();save();
@@ -665,10 +681,10 @@ function syncActors(){
 function tween(dur,fn,gen){return new Promise(res=>tweens.push({t:0,dur,fn,res,gen}))}
 const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const cl=v=>Math.max(0,Math.min(1,v)),seg=(t,a,b)=>cl((t-a)/(b-a)),pulse=(t,c,w)=>Math.max(0,1-Math.abs(t-c)/w);
-function faceTo(a,x1){const d=(x1-a.x)*(flip?-1:1);if(Math.abs(d)>.05)a.face=d>0?1:-1}
+function faceTo(a,x1,z1){const d=rotX(x1,z1===undefined?a.z:z1)-rotX(a.x,a.z);if(Math.abs(d)>.05)a.face=d>0?1:-1}
 async function walk(a,x1,z1,gen,opt){
   opt=opt||{};const x0=a.x,z0=a.z,dist=Math.hypot(x1-x0,z1-z0);if(dist<.01)return;
-  faceTo(a,x1);
+  faceTo(a,x1,z1);
   const dur=opt.hop?0.42+0.08*dist:0.25+0.33*dist,steps=Math.max(2,Math.round(dist*2.4));let last=-1;
   if(opt.hop)SFX.hop();
   await tween(dur,k=>{
@@ -697,22 +713,24 @@ async function animateMove(m,info,gen){
     const V={x:victim.x,z:victim.z},dx=V.x-a.x,dz=V.z-a.z,d=Math.hypot(dx,dz),stop=Math.max(0,d-.75);
     if(cfg.fights){
       // step to the fighting spot beside the victim (same depth), then fight right there on the board
-      const W=120/63;let dir=a.x<V.x-.05?1:a.x>V.x+.05?-1:(V.x>4?-1:1);
-      if(V.x-dir*W<-.7||V.x-dir*W>8.7)dir=-dir;
-      await walk(a,V.x-dir*W,V.z,gen,knight?{hop:true}:null);
+      const W=120/63,R=RIGHT(),ax=rotX(a.x,a.z),vx=rotX(V.x,V.z);let dir=ax<vx-.05?1:ax>vx+.05?-1:(vx>0?-1:1);
+      const spot=d=>({x:V.x-d*W*R.x,z:V.z-d*W*R.z}),ok=q=>q.x>-.7&&q.x<8.7&&q.z>-.7&&q.z<8.7;
+      if(!ok(spot(dir))&&ok(spot(-dir)))dir=-dir;
+      const S=spot(dir);await walk(a,S.x,S.z,gen,knight?{hop:true}:null);
       if(gen!==animGen)return;
       a.hidden=1;victim.hidden=1;lastFight=null;
       await playFight(Math.abs(a.pc),Math.abs(victim.pc),Math.sign(a.pc),gen,{x:V.x,z:V.z,dir,stage:1});
       a.hidden=0;
       if(gen!==animGen)return;
-      if(lastFight){const L=lastFight;a.x=V.x+dir*(L.ax-180)/63;a.z=V.z;faceTo(a,V.x);
-        for(const d of L.decals){if(d.k!=='pool'&&d.k!=='poop'&&d.k!=='brick')continue;stains.push({k:d.k,gray:d.gray,rainbow:d.rainbow,x:V.x+dir*(d.x-180)/63,z:V.z+(d.k==='brick'?.15:(d.y-GY-3)/40),y:d.y,r:d.k==='pool'?d.r/63:0})}
+      if(lastFight){const L=lastFight,F=FWD(),o=dir*(L.ax-180)/63;a.x=V.x+o*R.x;a.z=V.z+o*R.z;faceTo(a,V.x,V.z);
+        for(const d of L.decals){if(d.k!=='pool'&&d.k!=='poop'&&d.k!=='brick')continue;const ox=dir*(d.x-180)/63,oz=d.k==='brick'?-.15:-(d.y-GY-3)/40;
+          stains.push({k:d.k,gray:d.gray,rainbow:d.rainbow,x:V.x+ox*R.x+oz*F.x,z:V.z+ox*R.z+oz*F.z,y:d.y,r:d.k==='pool'?d.r/63:0})}
         if(stains.length>60)stains.splice(0,stains.length-60)}
       actors=actors.filter(x=>x!==victim);
     }else{
     if(stop>.05)await walk(a,a.x+dx/d*stop,a.z+dz/d*stop,gen,knight?{hop:true}:null);
     if(gen!==animGen)return;
-    faceTo(a,V.x);victim.face=-a.face;await boardStrike(a,victim,gen);if(gen!==animGen)return}
+    faceTo(a,V.x,V.z);victim.face=-a.face;await boardStrike(a,victim,gen);if(gen!==animGen)return}
     await tween(.15,()=>{},gen);
     await walk(a,T.x,T.z,gen,knight?{hop:true,hopH:.5}:null);
   }else await walk(a,T.x,T.z,gen,knight?{hop:true}:null);
@@ -730,7 +748,7 @@ async function animateMove(m,info,gen){
 function crumbleOnBoard(v,by){
   const g=proj(v.x,v.z,0),k=g.s/21;
   const {rects}=drawFighter(null,Math.abs(v.pc),Math.sign(v.pc),g.x,g.y,k,Object.assign({tower:Math.abs(v.pc)===4},v.p),v.face);
-  blocksFrom(rects,bparts,g.y,k,by?Math.sign(v.x-by.x)*(flip?-1:1):0);
+  blocksFrom(rects,bparts,g.y,k,by?Math.sign(rotX(v.x,v.z)-rotX(by.x,by.z)):0);
   smoke(bparts,g.x,g.y-6*k,6,k);
   shake=Math.max(shake,.3);SFX.crumble();
   actors=actors.filter(a=>a!==v);
@@ -1236,17 +1254,23 @@ function buildBg(){
   // VGA-style hall: banded dark blue sky, flagstone floor, a wooden table and a stone board
   const c=document.createElement('canvas');c.width=BW;c.height=BH;const k=c.getContext('2d');
   const bands=['#000020','#00002c','#000038','#080848','#101058','#000038','#000020'];const bh=Math.ceil(BH/bands.length);bands.forEach((col,i)=>{k.fillStyle=col;k.fillRect(0,i*bh,BW,bh)});
-  const hz=PCY;
+  const hz=PCY;// horizon
   if(hz>4){k.fillStyle='#545454';const r0=rng(3);for(let i=0;i<BW*hz/700;i++){const y=r0()*hz;k.fillRect(r0()*BW|0,y|0,1,1)}}
   if(hz>0&&hz<BH){k.fillStyle='#202040';k.fillRect(0,Math.round(hz),BW,BH)}
   k.lineWidth=1;
-  for(let z=-4;z<=60;z+=1.5){const a=proj(-40,z,-.35),b=proj(48,z,-.35);if(a.y>BH+5&&z<0)continue;k.strokeStyle='#14142c';k.beginPath();k.moveTo(a.x,a.y);k.lineTo(b.x,b.y);k.stroke()}
-  for(let x=-40;x<=48;x+=1.5){const a=proj(x+(Math.abs(x)%3?0:.75),-4,-.35),b=proj(x,60,-.35);k.strokeStyle='#14142c';k.beginPath();k.moveTo(a.x,a.y);k.lineTo(b.x,b.y);k.stroke()}
-  const E=.42,a=proj(-E,-E,0),b=proj(8+E,-E,0),a2=proj(-E,-E,-.35),b2=proj(8+E,-E,-.35);
-  k.fillStyle='#3a200c';k.beginPath();k.moveTo(a.x,a.y);k.lineTo(b.x,b.y);k.lineTo(b2.x,b2.y);k.lineTo(a2.x,a2.y);k.closePath();k.fill();
+  // floor grid, cut into short pieces so lines behind the camera are skipped at any view angle
+  k.strokeStyle='#14142c';k.beginPath();
+  const seg=(x0,z0,x1,z1)=>{const n=24;for(let i=0;i<n;i++){const xa=x0+(x1-x0)*i/n,za=z0+(z1-z0)*i/n,xb=x0+(x1-x0)*(i+1)/n,zb=z0+(z1-z0)*(i+1)/n;
+    if(CAM.back+4+rotZ(xa,za)<.8||CAM.back+4+rotZ(xb,zb)<.8)continue;const a=proj(xa,za,-.35),b=proj(xb,zb,-.35);k.moveTo(a.x,a.y);k.lineTo(b.x,b.y)}};
+  for(let v=-40;v<=48;v+=1.5){seg(-40,v,48,v);seg(v,-40,v,48)}k.stroke();
+  const E=.42,a=proj(-E,-E,0);
+  const C4=[[-E,-E],[8+E,-E],[8+E,8+E],[-E,8+E]];
+  for(let i=0;i<4;i++){const[p0,p1]=[C4[i],C4[(i+1)%4]],mx=(p0[0]+p1[0])/2,mz=(p0[1]+p1[1])/2;if(rotZ(mx,mz)>-.1)continue; // only sides facing the viewer
+    const u=proj(p0[0],p0[1],0),v=proj(p1[0],p1[1],0),u2=proj(p0[0],p0[1],-.35),v2=proj(p1[0],p1[1],-.35);
+    k.fillStyle=i%2?'#2e1808':'#3a200c';k.beginPath();k.moveTo(u.x,u.y);k.lineTo(v.x,v.y);k.lineTo(v2.x,v2.y);k.lineTo(u2.x,u2.y);k.closePath();k.fill();
+    k.strokeStyle='#7a4a20';k.lineWidth=1;k.beginPath();k.moveTo(u2.x,u2.y);k.lineTo(v2.x,v2.y);k.stroke()}
   quad(k,-E,-E,8+E,8+E,0);k.fillStyle='#5a3418';k.fill();
   k.strokeStyle='#c8a040';k.lineWidth=Math.max(1,a.s*.04);quad(k,-E,-E,8+E,8+E,0);k.stroke();
-  k.strokeStyle='#7a4a20';k.lineWidth=1;k.beginPath();k.moveTo(a2.x,a2.y);k.lineTo(b2.x,b2.y);k.stroke();
   for(let rr=0;rr<8;rr++)for(let ff=0;ff<8;ff++){const light=(rr+ff)%2===1;quad(k,ff,rr,ff+1,rr+1,0);k.fillStyle=light?'#c8bfa8':'#6a5f52';k.fill()}
   const r=rng(7);for(let i=0;i<BW*BH/40;i++){const x=r()*8,z=r()*8,q=proj(x,z,0),light=(Math.floor(x)+Math.floor(z))%2===1;k.fillStyle=light?(r()<.5?'#b4ab94':'#dcd4bf'):(r()<.5?'#5a5046':'#7a6f60');k.fillRect(q.x|0,q.y|0,1,1)}
   k.strokeStyle='#2a1a0c';k.lineWidth=1;quad(k,0,0,8,8,0);k.stroke();
@@ -1277,7 +1301,7 @@ function drawActor(a){
   const hop=a.hopT>0?Math.sin((1-a.hopT/.3)*Math.PI)*.18:0,isSel=a.sq===sel&&sel>=0;
   const lift=a.lift+hop+(isSel?.05+.03*Math.sin(clock*6):0);
   const g=proj(x,a.z,0),p=proj(x,a.z,lift),sc=g.s/21;
-  const ry=Math.max(1,(proj(x,a.z-.3).y-proj(x,a.z+.3).y)/2);
+  const F0=FWD(),ry=Math.max(1,(proj(x-F0.x*.3,a.z-F0.z*.3).y-proj(x+F0.x*.3,a.z+F0.z*.3).y)/2);
   k.fillStyle=`rgba(0,0,0,${.45/(1+lift*2)})`;k.beginPath();k.ellipse(g.x,g.y,g.s*.3,ry,0,0,6.283);k.fill();
   // idle: breathe and look around now and then
   const pose=Object.assign({},a.p);if(Math.abs(a.pc)===4)pose.tower=1;pose.blink=(clock+a.blink)%4.3<.12;
@@ -1307,7 +1331,7 @@ function render(){
   if(G){
     const sh=shake>0?Math.round(shake*3):0;bctx.save();if(sh)bctx.translate(Math.round((Math.random()-.5)*sh*2),Math.round((Math.random()-.5)*sh*2));
     drawMarks();drawStains();
-    actors.slice().sort((a,b)=>b.z-a.z).forEach(drawActor);
+    actors.slice().sort((a,b)=>depth(b)-depth(a)).forEach(drawActor);
     drawParts(bctx,bparts);
     bctx.restore();
     const u=uiScale(),near=flip?-1:1;
@@ -1413,7 +1437,8 @@ $('undoBtn').onclick=()=>{ac();undo()};
 $('hintBtn').onclick=()=>{ac();hint()};
 $('flipBtn').onclick=()=>{ac();doFlip()};
 $('sndBtn').onclick=()=>{ac();setSound(!soundOn)};
-function doFlip(){if(!G||busy)return;flip=!flip;SFX.click();bparts=[];stains=[];bgCache=null;placeActors()}
+function viewChanged(){fitBoard();bgCache=null}
+function doFlip(){if(!G||busy)return;flip=!flip;setView(0,1);fitBoard();SFX.click();bparts=[];stains=[];bgCache=null;placeActors()}
 addEventListener('keydown',e=>{
   if(e.code==='KeyP'||e.code==='Escape'){if(state!=='menu')setPaused(!paused);return}
   if(e.code==='KeyM'){ac();setSound(!soundOn);return}
@@ -1426,14 +1451,26 @@ addEventListener('keydown',e=>{
   if(G&&e.code==='KeyF'){ac();doFlip()}
 });
 function actorHit(px,py){
-  const list=actors.slice().sort((a,b)=>a.z-b.z);
+  const list=actors.slice().sort((a,b)=>depth(a)-depth(b));
   for(const a of list){const g=proj(a.x,a.z,0),h=HGT[Math.abs(a.pc)]*g.s;
     if(px>g.x-.32*g.s&&px<g.x+.32*g.s&&py<g.y+.1*g.s&&py>g.y-h)return a}
   return null;
 }
+let drag=null;
 cv.addEventListener('pointerdown',e=>{
   ac();if(!G||paused)return;
   if(cut){if(cut.t>.3)cut.t=cut.dur;return}
+  drag={x:e.clientX,y:e.clientY,yaw:YAW,tilt:TILT,moved:false,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId||cut)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<12)return;drag.moved=true;
+  // drag sideways = turn the board to any angle; drag up/down = tilt the view
+  setView(drag.yaw+dx*.008,Math.max(.45,Math.min(1.9,drag.tilt*Math.pow(1.004,dy))));viewChanged();
+});
+cv.addEventListener('pointercancel',()=>{drag=null});
+cv.addEventListener('pointerup',e=>{
+  const d=drag;drag=null;if(!d||d.moved||!G||paused||cut)return;
   if(state!=='play')return;
   const bx=e.clientX/PX,by=e.clientY/PX;
   const sq=screenToSq(bx,by);let a=actorHit(bx,by);
