@@ -1522,8 +1522,8 @@ addEventListener('keydown',e=>{
 });
 function actorHit(px,py){
   const list=actors.slice().sort((a,b)=>depth(a)-depth(b));
-  for(const a of list){const g=proj(a.x,a.z,0),h=HGT[Math.abs(a.pc)]*g.s;
-    if(px>g.x-.32*g.s&&px<g.x+.32*g.s&&py<g.y+.1*g.s&&py>g.y-h)return a}
+  for(const a of list){const g=proj(a.x,a.z,0),top=proj(a.x,a.z,HGT[Math.abs(a.pc)]).y;
+    if(px>g.x-.32*g.s&&px<g.x+.32*g.s&&py<g.y+.1*g.s&&py>top)return a}
   return null;
 }
 let drag=null,spinV=0;
