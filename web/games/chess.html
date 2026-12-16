@@ -1145,8 +1145,6 @@ const REACT={
     V.p.sy=Math.max(.12,1-tr*9);
     once('t',()=>{txt('SPLORCH!',V.x,GY-34,'#ff3040');SFX.squish();
       for(const d of[-1,1])blood(V.x+d*10,GY-6,34,d*170,-50,90);gibs(V.x,GY-8,12,0);guts(V.x,GY-8,1,1);guts(V.x,GY-8,1,-1);if(vt!==4)eyes(V.x,GY-10);pool(V.x,GY+3,44)});
-    if(tr>=.25)once('pp',()=>{if(vt===4){txt('BRICKS!',V.x+20,GY-40,'#d8704a')}else poop(V.x+12,1,false)});
-    if(vt===4)for(let i=0;i<3;i++)if(tr>=.25+i*.12)once('cb'+i,()=>brick(V.x+12,1));
     if(tr>.5)once('ln',()=>txt('ow.',V.x,GY-20,'#fcfc54',1.2))},
   bonk(tr,V,vt){
     once('t',()=>{txt('BONK!',V.x,headY(V),'#ffe600');txt('CRUNCH!',V.x+26,headY(V)+18,'#ff3040');SFX.crunch();
@@ -1203,8 +1201,6 @@ function stepCut(dt){
   const tr=t-IMP[c.at];
   if(tr<0&&tr>-.55&&V.t!==4){V.x+=Math.sin(t*70)*.7;if(cfg.gore)V.p.mouth=1;
     if(Math.random()<.12)c.fx.push({x:V.x+(Math.random()-.5)*14,y:headY(V)+4,w:1,h:2,c:'#9ee8ff',vx:(Math.random()-.5)*40,vy:-30,g:300,t:0,l:.5})}
-  if(c.fear&&tr>-.42&&c.vt!==4)once('fear',()=>poop(V.x+(c.vt===5?24:14),1,false,c.vt===5));
-  if(cfg.gore&&c.vt===4&&tr>-.5){once('fear',()=>txt('PLOP! PLOP! PLOP!',V.x+24,GY-46,'#d8704a',1.3));for(let i=0;i<4;i++)if(tr>-.5+i*.11)once('fb'+i,()=>brick(V.x+16,1))}
   if(tr>=0)(cfg.gore?REACT:SOFT)[KIND[c.at]](tr,V,c.vt,A);
   if(!c.duel&&tr>1.35&&tr<2)A.y-=Math.abs(Math.sin((tr-1.35)*12))*6;
   if(c.fl.cr||c.fl.pf||c.fl.vp||(cfg.gore&&c.fl.ex))V.hide=1;
@@ -1957,7 +1953,7 @@ function drawSetup(){
   opts('optLvl',LVLS.map((t,i)=>{const w=+LS.get('nchess.wins.'+i,0)||0;return{v:i,t,s:w?'wins '+w:''}}),cfg.lvl,v=>cfg.lvl=v,'#ff3ec8');
   opts('optCol',[{v:1,t:'BLUE',s:'moves first'},{v:-1,t:'RED',s:'moves second'}],cfg.col,v=>cfg.col=v,'#39ff14');
   opts('optFight',[{v:1,t:'ON',s:'fights on the board'},{v:0,t:'OFF',s:'quick captures'}],cfg.fights,v=>cfg.fights=v,'#b07bff');
-  opts('optGore',[{v:1,t:'ON',s:'blood, guts & poop'},{v:0,t:'OFF',s:'cartoon only'}],cfg.gore,v=>cfg.gore=v,'#ff3040');
+  opts('optGore',[{v:1,t:'ON',s:'blood & guts'},{v:0,t:'OFF',s:'cartoon only'}],cfg.gore,v=>cfg.gore=v,'#ff3040');
 }
 function setPaused(on){if(on&&state==='menu')return;paused=on;showScreen(on?'scrPause':null);updateButtons()}
 try{const c=JSON.parse(LS.get('nchess.cfg','null'));if(c&&c.mode)cfg={mode:c.mode===2?2:1,lvl:[0,1,2].includes(c.lvl)?c.lvl:0,col:c.col===-1?-1:1,fights:c.fights===0?0:1,gore:c.gore===0?0:1}}catch(e){}
