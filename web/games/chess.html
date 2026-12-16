@@ -859,16 +859,9 @@ const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const cl=v=>Math.max(0,Math.min(1,v)),seg=(t,a,b)=>cl((t-a)/(b-a)),pulse=(t,c,w)=>Math.max(0,1-Math.abs(t-c)/w);
 function faceTo(a,x1,z1){if(z1===undefined)z1=a.z;const d=rotX(x1,z1)-rotX(a.x,a.z);if(Math.abs(d)>.05)a.face=d>0?1:-1;if(Math.hypot(x1-a.x,z1-a.z)>.05)a.angT=Math.atan2(z1-a.z,x1-a.x)}
 /* the rook is a square tower on the board; when it acts it turns into a stone golem (1 second), and back after */
-async function morphRook(a,target,gen){
-  if(Math.abs(a.pc)!==4)return;const m0=a.morph===undefined?1:a.morph;if(Math.abs(m0-target)<.01)return;
-  SFX.rumble();puffAt(a.x,a.z,6,'#a8a8b8');
-  await tween(1,k=>{a.morph=m0+(target-m0)*k;a.shakeT=.04;if(Math.random()<.25)puffAt(a.x+(Math.random()-.5)*.5,a.z+(Math.random()-.5)*.5,1,'#a8a8b8')},gen);
-  a.morph=target;SFX.transform();puffAt(a.x,a.z,10,'#cfc8d8');shake=Math.max(shake,.25);
-}
 async function walk(a,x1,z1,gen,opt){
   opt=opt||{};const x0=a.x,z0=a.z,dist=Math.hypot(x1-x0,z1-z0);if(dist<.01)return;
   faceTo(a,x1,z1);
-  if(Math.abs(a.pc)===4&&a.morph>0){await morphRook(a,0,gen);if(gen!==animGen)return}
   const dur=opt.hop?0.42+0.08*dist:0.25+0.33*dist,steps=Math.max(2,Math.round(dist*2.4));let last=-1;
   if(opt.hop)SFX.hop();
   await tween(dur,k=>{
@@ -930,7 +923,6 @@ async function animateMove(m,info,gen){
   }
   // the army faces the enemy again; rooks turn back into towers
   for(const x of actors)x.angT=homeAng(x.pc);
-  const gol=actors.filter(x=>Math.abs(x.pc)===4&&x.morph<1);if(gol.length)await Promise.all(gol.map(x=>morphRook(x,1,gen)));
 }
 function crumbleOnBoard(v,by){
   const g=proj(v.x,v.z,0),k=g.s/21;
@@ -1040,14 +1032,13 @@ const ATK={
     if(t>1&&t<1.15&&every('cr',t,.05))SFX.crackle();
     cut.extra.bolt=t>=1.15&&t<1.6&&Math.random()<.85;
     if(t>=1.15)once('z',()=>{SFX.zap();impact(V.x,midY(V),1.2,SIDE[A.c].a);decal({k:'scorch',x:Math.round(V.x),y:GY+2,r:14})})},
-  4(t,A,V){ // rook: the tower cracks and bursts into a golem, stomps over, leaps and slams the ground
+  4(t,A,V){ // rook: the war walker revs its engines (smoke from the exhausts), stomps over, leaps and slams the ground
     A.p.tower=0;
-    if(t<.5){A.x=60+Math.sin(t*70)*1.2*seg(t,0,.3);if(every('db',t,.07)){cut.fx.push({x:A.x+(Math.random()-.5)*30,y:GY-75,w:2+(Math.random()*3|0),h:2,c:ARM[A.c].ar,vx:(Math.random()-.5)*40,vy:-20,g:400,floor:GY+Math.random()*6,bounce:0,t:0,l:1.2})}}
+    if(t<.5){A.x=60+Math.sin(t*70)*.8*seg(t,0,.3);if(every('db',t,.08))smoke(cut.fx,A.x-8*FK,GY-82,2,FK,'#5a5c66')}
     if(t<.02)once('rb',()=>SFX.rumble());
     cut.extra.dim=.45*seg(t,0,.3)*(1-seg(t,.5,.8));
-    if(t>=.5)once('tf',()=>{SFX.transform();smoke(cut.fx,A.x,GY-30,14,FK,'#a8a8b8');ring(A.x,GY-35,36,'#fff',false);cut.flash=.25;
-      for(let i=0;i<14;i++)cut.fx.push({x:A.x+(Math.random()-.5)*24,y:GY-30-Math.random()*40,w:2+(Math.random()*4|0),h:2+(Math.random()*3|0),c:Math.random()<.5?ARM[A.c].ar:ARM[A.c].gn,vx:(Math.random()-.5)*220,vy:-60-Math.random()*140,g:420,floor:GY+Math.random()*8,bounce:0,t:0,l:1.6});
-      txt(shoutOf(A.c,cut.shout),A.x,GY-98,'#ffe600');cut.shake=.6});
+    if(t>=.5)once('tf',()=>{SFX.stomp();smoke(cut.fx,A.x-8*FK,GY-82,8,FK,'#3c404c');dust(A.x,4);
+      txt(shoutOf(A.c,cut.shout),A.x,GY-98,'#ffe600');cut.shake=.5});
     const k=seg(t,.55,1.05);if(t>=.5)A.x=60+58*k;if(t>=.55&&k<1){A.p.ph=t*11;const n=Math.floor(t*11/Math.PI);once('s'+n,()=>{SFX.stomp();dust(A.x,3);cut.shake=Math.max(cut.shake,.3)})}
     if(t>=1.05){A.x=118+10*seg(t,1.08,1.5);A.y-=Math.sin(seg(t,1.08,1.5)*Math.PI)*30}
     if(t>=1.08)once('jp',()=>{SFX.hop();dust(A.x,4)});
@@ -1217,7 +1208,6 @@ function stepCut(dt){
   if(tr>=0)(cfg.gore?REACT:SOFT)[KIND[c.at]](tr,V,c.vt,A);
   if(!c.duel&&tr>1.35&&tr<2)A.y-=Math.abs(Math.sin((tr-1.35)*12))*6;
   if(c.fl.cr||c.fl.pf||c.fl.vp||(cfg.gore&&c.fl.ex))V.hide=1;
-  if(V.t===4){V.p.morph=1-seg(t,0,1);if(t<.02)once('vm',()=>{SFX.rumble();txt('TRANSFORM!',V.x,GY-98,'#ffe600',1)});if(t>=1)once('vm2',()=>{SFX.transform();smoke(cut.fx,V.x,GY-30,12,FK,'#a8a8b8');cut.shake=Math.max(cut.shake,.4)})}
   // ghost trail when moving fast, sword arc while swinging
   const sp=Math.abs(A.x-c.lastAx)/Math.max(dt,1e-3);c.lastAx=A.x;
   if(sp>140&&every('tr',t,.035))c.trail.push({x:A.x,y:A.y,p:{...A.p,tint:SIDE[A.c].a,blink:0,cast:0},face:A.face,t:0});
@@ -1377,7 +1367,6 @@ function drawFight3D(T,F){
       items.push({m:charModel(V.t,V.c,V.p,{...o,mod:rs=>rs.filter(r=>r.y<cq).map(r=>{const h=Math.min(r.y+r.h,cq)-r.y;let q={...r,y:r.y-cq,h,gore:r.y+r.h>cq?'-y':0};
         if(S.rot){q=fc>0?{...q,x:-(q.y+q.h),y:q.x,w:q.h,h:q.w,gore:q.gore?'-x':0}:{...q,x:q.y,y:-(q.x+q.w),w:q.h,h:q.w,gore:q.gore?'+x':0}}
         return{...q,x:q.x+fc*S.dx/FK*Q,y:q.y+(S.cy+S.dy-V.y)/FK*Q}})},vn),X:x,Z:z,Y:y,ang:an})}
-    else if(V.t===4&&V.p.morph>0)items.push({m:morphFrame(charModel(4,V.c,{tower:1},o,vn),charModel(4,V.c,{tower:0},o,vn),1-V.p.morph),X:x,Z:z,Y:y,ang:an});
     else items.push({m:charModel(V.t,V.c,V.p,o,vn),X:x,Z:z,Y:y,ang:an})}
   {const[x,z,y]=pos(A);items.push({m:charModel(A.t,A.c,A.p,{wside:ws(A)},vn),X:x,Z:z,Y:y,ang:angOf(A)})}
   // gore on the floor (bricks, poop piles) and flying (drops, guts, eyes, bones, limbs, chunks), all real 3D
@@ -1583,12 +1572,10 @@ function actorItem(a,k,vn){
   if(pose.rot)pose.pvy=-DH[Math.abs(a.pc)]/2;
   const bob=pose.ph||pose.rot?0:Math.max(0,Math.sin(clock*2+a.phase))*.6/21,look=0;
   const ground=!pose.rot&&lift<.001,ang=a.ang+look;
-  if(Math.abs(a.pc)===4){const mk=a.morph===undefined?1:a.morph;pose.tower=0;
-    const C4=Math.sign(a.pc),tw=charModel(4,C4,{...pose,tower:1},{ground},vn);
-    if(mk>=.999){const ca=Math.cos(ang),sa=Math.sin(ang);
-      return[{m:tw,X:x,Z:a.z,Y:lift,ang,a},{m:flagModel(C4,Math.floor(clock*9+a.phase*3)%8,vn),X:x-8.2*ca/21,Z:a.z-8.2*sa/21,Y:lift+.9/21,ang:ang+Math.PI}]}
-    const g=charModel(4,C4,pose,{ground},vn);if(mk<=.001)return{m:g,X:x,Z:a.z,Y:lift,ang,a};
-    return{m:morphFrame(tw,g,1-mk),X:x,Z:a.z,Y:lift,ang,a}}
+  if(Math.abs(a.pc)===4){ // the war walker always stands as itself (no transformation), banner waving on its back
+    const C4=Math.sign(a.pc),g=charModel(4,C4,pose,{ground},vn),it={m:g,X:x,Z:a.z,Y:lift,ang,a};if(pose.rot)return it;
+    const ca=Math.cos(ang),sa=Math.sin(ang);
+    return[it,{m:flagModel(C4,Math.floor(clock*9+a.phase*3)%8,vn),X:x-8.2*ca/21,Z:a.z-8.2*sa/21,Y:lift+3.9/21,ang:ang+Math.PI}]}
   const T=Math.abs(a.pc),C=Math.sign(a.pc),out=[{m:charModel(T,C,pose,{ground,grp:'b'},vn),X:x,Z:a.z,Y:lift,ang,a}],ca=Math.cos(ang),sa=Math.sin(ang),ph=a.phase;
   for(const g of['w','h','hh']){const m=charModel(T,C,pose,{grp:g},vn);if(!m.n)continue;const pv=m.pv;
     const it={m,X:x+(pv[0]*ca-pv[2]*sa)/21,Z:a.z+(pv[0]*sa+pv[2]*ca)/21,Y:lift+pv[1]/21,ang};
