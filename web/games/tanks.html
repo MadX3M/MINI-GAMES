@@ -376,7 +376,14 @@ const ETYPES=[
  {k:'helh',hp:26,spd:60,r:28,cd:[1.8,2.6],coins:20,range:11,dmg:.3,bs:420,mg:2,fly:1,keep:[5,8],rk:{kinds:['weak','norm','homing'],salvo:4,cd:[5,7]}},
 ];
 const E_RANGE={norm:16,fast:24,tough:16,sniper:40,rkt:18,rkh:20,hov:24,hovh:24,hel:24,helg:24,helh:24};
-for(const T of ETYPES){const m=T.k==='sniper'?3:RANGE;T.range=E_RANGE[T.k];if(T.keep)T.keep=T.keep.map(k=>k*m);if(T.k==='sniper')T.bs*=3;if(T.fly)T.spd*=4;/* enemy helicopters: x2, then x2 again (ALEX 2026-12-21) */T.blife=T.range*TS/(T.bs||300)+.15}
+for(const T of ETYPES){const m=T.k==='sniper'?3:RANGE;T.range=E_RANGE[T.k];if(T.keep)T.keep=T.keep.map(k=>k*m);if(T.k==='sniper')T.bs*=3;if(T.fly)T.spd*=2;/* enemy helicopters: x2 (x4, then halved by ALEX 2026-12-21) */T.blife=T.range*TS/(T.bs||300)+.15}
+/* Levels (ALEX 2026-12-21): every purchase = +1 level of the vehicle (upgrades of the vehicle you drive + rocket types).
+   Enemies come at your level, or one below / one above. Enemy hp grows like your damage does, their damage like your armor. */
+function playerLevel(){let n=0;for(const k in up)n+=up[k];return n+rkOwn.filter(r=>r!=='std').length}
+function enemyLevel(){return Math.max(0,playerLevel()+(Math.random()*3|0)-1)}
+function lvHp(L){return .7*Math.pow(1.047,L)}
+function lvDmg(L){return .75*Math.pow(1.016,L)}
+function setLevel(e,L){e.lv=L;e.dm=lvDmg(L);const m=lvHp(L);e.hp*=m;e.max*=m}
 function spawnEnemy(forceColor){
   const s=freeSpot(P.x,P.y,7*FS,11*FS);if(!s)return;
   let T;
@@ -384,9 +391,10 @@ function spawnEnemy(forceColor){
   else{const pool=level<2?[0,0,0,1,2,4,6,8]:[0,1,1,2,3,3,4,4,5,6,6,7,8,8,9,10];T=ETYPES[pool[Math.random()*pool.length|0]]}
   if(Math.random()<.06&&!enemies.some(e=>e.T===TOWER_T))T=TOWER_T; // rare defense point, one at a time
   const col=forceColor||COLORS[Math.random()*COLORS.length|0];
-  const hpMul=1+Math.max(0,level-3)*.15;
+  const hpMul=1;
   enemies.push({x:s.x,y:s.y,r:T.r,T,col,hp:T.hp*hpMul,max:T.hp*hpMul,dir:(Math.random()*4|0),ang:0,tur:0,spd:T.spd*(1+Math.min(.4,level*.03)),cd:rnd(1.5,3),think:rnd(.5,1.5),spawn:1,tread:0,hit:0,alert:0,aimT:0,hold:false,rkT:pickErk()});
-  if(T===TOWER_T){const e=enemies[enemies.length-1];e.hp=e.max=Math.round(rnd(100,150));e.tur=Math.random()*7;
+  setLevel(enemies[enemies.length-1],enemyLevel());
+  if(T===TOWER_T){const e=enemies[enemies.length-1];e.hp=e.max=Math.round(rnd(100,150))*lvHp(e.lv);e.tur=Math.random()*7;
     e.shape=['cross','fort','wall'][Math.random()*3|0];e.rects=BSHAPES[e.shape].rects;e.vert=e.shape==='wall'&&Math.random()<.5;e.r=BC*(e.shape==='wall'?3.5:e.shape==='fort'?2.2:2.5);
     for(let ty=Math.floor((e.y-e.r)/TS);ty<=Math.floor((e.y+e.r)/TS);ty++)for(let tx=Math.floor((e.x-e.r)/TS);tx<=Math.floor((e.x+e.r)/TS);tx++)if(tile(tx,ty))mods.set(tkey(tx,ty),{t:0,at:now+60000})}
 }
@@ -517,16 +525,16 @@ function spawnBoss(){
   const a=Math.random()*Math.PI*2,d=9*FS*TS;const x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
   const r=BOSS_T.r;for(let ty=Math.floor((y-r)/TS)-1;ty<=Math.floor((y+r)/TS)+1;ty++)for(let tx=Math.floor((x-r)/TS)-1;tx<=Math.floor((x+r)/TS)+1;tx++)if(tile(tx,ty))mods.set(tkey(tx,ty),{t:0,at:now+60000});
   const bk=freeMode?['mammoth','hydra','titan'][Math.random()*3|0]:['mammoth','hydra','titan'][(level-1)%3];
-  const hp=BOSS_T.hp*(1+(freeMode?0:(level-1)*.25))*(bk==='titan'?.8:bk==='hydra'?.9:1);
+  const hp=BOSS_T.hp*(bk==='titan'?.8:bk==='hydra'?.9:1);
   boss={x,y,r,T:BOSS_T,col:{id:'boss',c:'#5a5f55'},hp,max:hp,ang:Math.atan2(P.y-y,P.x-x),tur:Math.atan2(P.y-y,P.x-x),t2:[0,0],cd:2,cd2:[1,1.6],burst2:[0,0],bk,rcd:2.5,spawn:1.5,tread:0,hit:0,boss:true};
-  enemies.push(boss);shake=14;boomSnd(true);
+  setLevel(boss,playerLevel()+1);enemies.push(boss);shake=14;boomSnd(true); // the boss is always one level above you
   say({mammoth:'Warning! The boss is coming, the Mammoth tank!',hydra:'Warning! The boss is coming, the Hydra rocket tank!',titan:'Warning! The boss is coming, the Sky Titan helicopter!'}[bk]);
   for(let i=0;i<3;i++)setTimeout(()=>snd(110,.35,'sawtooth',.08,70),i*400);
   drawGoal(true);
 }
 function updTitan(e,dt,dx,dy,d){ // flying boss: circles the player, twin machine guns
   e.orb=e.orb||1;if(Math.random()<dt*.1)e.orb=-e.orb;let a=Math.atan2(dy,dx);const dd=d/TS;if(dd<5)a+=Math.PI;else if(dd<9)a+=e.orb*Math.PI/2;
-  e.vx=(e.vx||0)+(Math.cos(a)*300-(e.vx||0))*Math.min(1,dt*1.5);e.vy=(e.vy||0)+(Math.sin(a)*300-(e.vy||0))*Math.min(1,dt*1.5);e.x+=e.vx*dt;e.y+=e.vy*dt;e.ang=Math.atan2(e.vy,e.vx);
+  e.vx=(e.vx||0)+(Math.cos(a)*150-(e.vx||0))*Math.min(1,dt*1.5);e.vy=(e.vy||0)+(Math.sin(a)*150-(e.vy||0))*Math.min(1,dt*1.5);e.x+=e.vx*dt;e.y+=e.vy*dt;e.ang=Math.atan2(e.vy,e.vx);
   e.tur+=angDiff(e.tur,Math.atan2(dy,dx))*Math.min(1,dt*2);e.cd-=dt;
   if(P.broken<=0&&d<e.T.range*TS&&e.cd<=0){const c=Math.cos(e.tur),s_=Math.sin(e.tur);for(const side of[-1,1]){const aa=e.tur+rnd(-.06,.06);bullets.push({x:e.x+c*e.r*.9-s_*side*14,y:e.y+s_*e.r*.9+c*side*14,vx:Math.cos(aa)*420,vy:Math.sin(aa)*420,mine:false,dmg:.3,small:true,life:e.T.blife,owner:e,air:true})}
     snd(600,.03,'square',.015,400);e.burst=(e.burst||0)+1;if(e.burst>=10){e.burst=0;e.cd=rnd(1.2,1.8)}else e.cd=.1}
@@ -691,7 +699,7 @@ function updBullets(dt){
       if(b.mine){
         for(const e of enemies){if(e.dead||e.spawn>0)continue;if(hitsE(e,b.x,b.y,4)){b.dead=true;hitEnemy(e,b.dmg);if(b.splash){stunE(e,b);rocketBlast(b,e)}break}}
         for(const c of crates){if(!c.dead&&(c.x-b.x)**2+(c.y-b.y)**2<22*22){b.dead=true;bumpCrate(c);break}}
-      }else if(P.broken<=0&&(P.x-b.x)**2+(P.y-b.y)**2<(P.r+3)**2){b.dead=true;hitPlayer(b.dmg)}
+      }else if(P.broken<=0&&(P.x-b.x)**2+(P.y-b.y)**2<(P.r+3)**2){b.dead=true;hitPlayer(b.dmg*((b.owner&&b.owner.dm)||1))}
     }
   }
   // bullets cancel each other
@@ -1104,6 +1112,8 @@ function drawHeli(x,y,ang,tur,col,s,o){
   cx.fillStyle=fl?'#fff':dark;cx.beginPath();cx.arc(-s*.05,0,s*.17,0,7);cx.fill();
   cx.restore();
 }
+function lvTag(e,x,y){if(e.lv==null)return;const d=e.lv-playerLevel();cx.font='900 13px Nunito,system-ui,sans-serif';cx.textAlign='right';cx.textBaseline='middle';
+  cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.6)';const t=String(e.lv);cx.strokeText(t,x,y);cx.fillStyle=d>0?'#ff7a66':d<0?'#9be36a':'#fff';cx.fillText(t,x,y)}
 function drawTileAt(t,px,py,tx,ty){
   const w=world;
   if(t===1){cx.fillStyle=w.mortar;cx.fillRect(px,py,TS,TS);cx.fillStyle=w.brick;
@@ -1146,7 +1156,7 @@ function render(){
     if(e.T.fly){flyers.push(e);continue}
     if(e.T===TOWER_T)drawTower(e);else if(e.T.hover)drawHover(e.x,e.y,e.ang,e.tur,freezeT>0?'#bfe6ff':e.col.c,e.r,{eyes:1,flash:e.hit>0,barrels:e.T.mg>1?2:1});else drawTank(e.x,e.y,e.ang,e.tur,freezeT>0?'#bfe6ff':e.col.c,e.r,{eyes:1,angry:seesPlayer(e),tread:e.tread,flash:e.hit>0,cls:e.T.k,aim:e.aimT,aimLen:Math.hypot(P.x-e.x,P.y-e.y)});
     if(freezeT>0){cx.font='16px system-ui';cx.textAlign='center';cx.fillText('❄️',e.x,e.y-e.r-12)}
-    if(e.max>1){const w=e.r*2;cx.fillStyle='rgba(0,0,0,.25)';rr(e.x-w/2,e.y-e.r-12,w,6,3);cx.fill();cx.fillStyle='#7bd64a';rr(e.x-w/2,e.y-e.r-12,w*Math.max(0,e.hp/e.max),6,3);cx.fill()}
+    {const w=Math.max(30,e.r*2);cx.fillStyle='rgba(0,0,0,.25)';rr(e.x-w/2,e.y-e.r-12,w,6,3);cx.fill();cx.fillStyle='#7bd64a';rr(e.x-w/2,e.y-e.r-12,w*Math.max(0,e.hp/e.max),6,3);cx.fill();lvTag(e,e.x-w/2-4,e.y-e.r-9)}
   }
   // player
   if(P){
@@ -1171,7 +1181,7 @@ function render(){
   // enemy helicopters above walls and bushes
   for(const e of flyers){if(e.boss){cx.globalAlpha=e.spawn>0?Math.max(0,1-e.spawn/1.5):1;drawBoss(e);cx.globalAlpha=1;continue}drawHeli(e.x,e.y,e.ang,e.tur,freezeT>0?'#bfe6ff':e.col.c,e.r*.95,{flash:e.hit>0,barrels:e.T.rk?Math.min(3,e.T.rk.salvo/2+.5|0):0,enemy:1,mg:e.T.mg});
     if(e.stun>0){cx.font='18px system-ui';cx.textAlign='center';cx.fillText('💫',e.x,e.y-e.r-14)}
-    if(e.max>1){const w=e.r*2;cx.fillStyle='rgba(0,0,0,.25)';rr(e.x-w/2,e.y-e.r-16,w,6,3);cx.fill();cx.fillStyle='#7bd64a';rr(e.x-w/2,e.y-e.r-16,w*Math.max(0,e.hp/e.max),6,3);cx.fill()}}
+    {const w=Math.max(30,e.r*2);cx.fillStyle='rgba(0,0,0,.25)';rr(e.x-w/2,e.y-e.r-16,w,6,3);cx.fill();cx.fillStyle='#7bd64a';rr(e.x-w/2,e.y-e.r-16,w*Math.max(0,e.hp/e.max),6,3);cx.fill();lvTag(e,e.x-w/2-4,e.y-e.r-13)}}
   // helicopter flies above walls and bushes
   if(P&&V().fly){if(P.broken>0){drawHeli(P.x,P.y,P.ang,P.tur,'#999',P.r,{});cx.font='26px system-ui';cx.textAlign='center';cx.fillText('🔧',P.x+Math.sin(now/120)*6,P.y-34)}
     else if(!(P.inv>0&&Math.floor(now/90)%2))drawHeli(P.x,P.y,P.ang,P.tur,(SKINS.find(s=>s.id===skin)||SKINS[0]).c,P.r,{flash:P.hitFlash>.15,barrels:barrelsOf()})}
@@ -1263,6 +1273,7 @@ const COIN_MINI='<svg viewBox="0 0 32 32"><use href="#coinSvg"/></svg>';
 function drawShop(){
   showCoins();const L=$('slist');let h='';
   if(shopTab==='up'){
+    h+=`<div class="sub">Level ${playerLevel()} · enemies ${Math.max(0,playerLevel()-1)}–${playerLevel()+1}</div>`;
     h+=`<div class="vsel">${VEHICLES.filter(v=>vehs.includes(v.id)).map(v=>`<button class="${veh===v.id?'on':''}" data-pick="${v.id}"><canvas width="64" height="64" data-vh="${v.id}"></canvas>${v.en}</button>`).join('')}</div>`;
     for(const u of UPS){const l=up[u.id];const max=l>=u.max;const c=upCost(u,l);
       let pips='';for(let i=0;i<u.max;i++)pips+=`<i class="${i<l?'on':''}"></i>`;
