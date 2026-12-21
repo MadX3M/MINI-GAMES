@@ -267,9 +267,10 @@ const SKINS=[
    the tank has the most armor, the hovertank is the fastest, the helicopter flies over everything. */
 const VEHICLES=[
  {id:'tank',price:0,en:'Tank',den:'Cannon. Strong armor, breaks walls',bars:[5,2,4],hp:1,spd:1,cd:1,dmg:1,bs:560,life:1.1},
- {id:'hover',price:300,en:'Hovertank',den:'Machine gun. Very fast, weak armor, glides over water',bars:[2,5,4],hp:.55,spd:1.5,cd:.3,dmg:.33,bs:720,life:.78,mg:1,water:1},
- {id:'heli',price:600,en:'Helicopter',den:'Rockets with blast. Flies over walls and water, light armor, enemies see it from everywhere',bars:[3,4,4],hp:.75,spd:1.25,cd:1.7,dmg:1.8,bs:480,life:1.45,fly:1,splash:55},
+ {id:'hover',price:0,en:'Hovertank',den:'Machine gun. Very fast, weak armor, glides over water',bars:[2,5,4],hp:.55,spd:1.5,cd:.3,dmg:.33,bs:720,life:.78,mg:1,water:1},
+ {id:'heli',price:0,en:'Helicopter',den:'Rockets with blast. Flies over walls and water, light armor, enemies see it from everywhere',bars:[3,4,4],hp:.75,spd:1.25,cd:1.7,dmg:1.8,bs:480,life:1.45,fly:1,splash:55},
 ];
+for(const v of VEHICLES)if(!v.price&&!vehs.includes(v.id))vehs.push(v.id); // free vehicles are always owned
 function V(){return VEHICLES.find(v=>v.id===veh)||VEHICLES[0]}
 const UPS=[
  {id:'armor',ico:'🛡️',ru:'Броня',en:'Armor',dru:'Танк прочнее: +1 деление',den:'Tougher tank: +1 segment',max:7},
