@@ -86,6 +86,10 @@ h2{margin:0;font-size:32px;font-weight:900;color:#e3dfc8}
 .lvls{display:flex;gap:3px;margin-top:4px}
 .lvls i{width:10px;height:10px;border-radius:3px;background:#454c3e}
 .lvls i.on{background:#ffad00}
+.vsel{display:flex;gap:6px;justify-content:center}
+.vsel button{flex:1;border:0;border-radius:14px;padding:4px 2px;background:#33382e;color:#b9b49c;font:900 13px Nunito,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.vsel button.on{background:#d9c38a;color:#22261f}
+.vsel canvas{width:32px;height:32px}
 .vst{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:12px}
 .vst span{display:flex;align-items:center;gap:2px}
 .vst i{width:7px;height:9px;border-radius:2px;background:#454c3e}
@@ -175,7 +179,11 @@ let lang='en';
 let muted=!!store.get('muted',false);
 let autoFire=store.get('auto',true)!==false;
 let coins=store.get('coins',0)|0;
-const up=Object.assign({armor:0,gun:0,power:0,speed:0,multi:0,magnet:0,luck:0,repair:0},store.get('up',{}));
+// upgrades are separate for every vehicle; the tank keeps the old save key 'up'
+const UP0={armor:0,gun:0,power:0,speed:0,multi:0,magnet:0,luck:0,repair:0};
+const upKey=id=>id==='tank'?'up':'up.'+id;
+const ups={};for(const id of['tank','hover','heli'])ups[id]=Object.assign({},UP0,store.get(upKey(id),{}));
+let up=ups.tank;
 let skins=store.get('skins',['green','pink']);
 let skin=store.get('skin','green');
 let vehs=store.get('vehs',['tank']);
@@ -271,6 +279,7 @@ const VEHICLES=[
  {id:'heli',price:0,en:'Helicopter',den:'Rockets with blast. Flies over walls and water, light armor, enemies see it from everywhere',bars:[3,4,4],hp:.75,spd:1.25,cd:1.7,dmg:1.8,bs:480,life:1.45,fly:1,splash:55},
 ];
 for(const v of VEHICLES)if(!v.price&&!vehs.includes(v.id))vehs.push(v.id); // free vehicles are always owned
+up=ups[V().id];
 function V(){return VEHICLES.find(v=>v.id===veh)||VEHICLES[0]}
 const UPS=[
  {id:'armor',ico:'🛡️',ru:'Броня',en:'Armor',dru:'Танк прочнее: +1 деление',den:'Tougher tank: +1 segment',max:7},
@@ -1017,6 +1026,7 @@ const COIN_MINI='<svg viewBox="0 0 32 32"><use href="#coinSvg"/></svg>';
 function drawShop(){
   showCoins();const L=$('slist');let h='';
   if(shopTab==='up'){
+    h+=`<div class="vsel">${VEHICLES.filter(v=>vehs.includes(v.id)).map(v=>`<button class="${veh===v.id?'on':''}" data-pick="${v.id}"><canvas width="64" height="64" data-vh="${v.id}"></canvas>${v.en}</button>`).join('')}</div>`;
     for(const u of UPS){const l=up[u.id];const max=l>=u.max;const c=upCost(u,l);
       let pips='';for(let i=0;i<u.max;i++)pips+=`<i class="${i<l?'on':''}"></i>`;
       h+=`<div class="it"><div class="ic">${u.id==='multi'?`<canvas width="92" height="92" data-mb="${Math.min(3,l+2)}"></canvas>`:u.ico}</div><div class="nm">${upName(u,l)[0]}<small>${upName(u,l)[1]}</small><div class="lvls">${pips}</div></div><button class="buy ${max?'max':coins<c?'no':''}" data-u="${u.id}">${max?'MAX':COIN_MINI+c}</button></div>`}
@@ -1032,11 +1042,12 @@ function drawShop(){
   L.innerHTML=h;
   L.querySelectorAll('canvas[data-mb]').forEach(c=>{const g=c.getContext('2d');cx=g;g.translate(40,50);const sk=(SKINS.find(x=>x.id===skin)||SKINS[0]).c;if(veh==='heli'){g.translate(6,-2);drawHeli(0,0,0,-Math.PI/2,sk,20,{barrels:+c.dataset.mb})}else drawVeh(0,0,0,0,sk,24,{barrels:+c.dataset.mb});cx=mainCx});
   L.querySelectorAll('canvas[data-sk]').forEach(c=>{const g=c.getContext('2d');const s=SKINS.find(x=>x.id===c.dataset.sk);cx=g;g.translate(46,48);drawVeh(0,0,-Math.PI/2,-Math.PI/2,s.c,veh==='heli'?22:26,{});cx=mainCx});
-  L.querySelectorAll('canvas[data-vh]').forEach(c=>{const g=c.getContext('2d');cx=g;g.translate(46,48);const sk=(SKINS.find(x=>x.id===skin)||SKINS[0]).c;const id=c.dataset.vh;drawVeh(0,0,-Math.PI/2,-Math.PI/2,sk,id==='heli'?22:26,{},id);cx=mainCx});
+  L.querySelectorAll('canvas[data-vh]').forEach(c=>{const g=c.getContext('2d');cx=g;g.translate(c.width/2,c.height/2+2);const sk=(SKINS.find(x=>x.id===skin)||SKINS[0]).c;const id=c.dataset.vh;const k=c.width/92;drawVeh(0,0,-Math.PI/2,-Math.PI/2,sk,(id==='heli'?22:26)*k,{},id);cx=mainCx});
 }
 $('slist').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pick){setVeh(b.dataset.pick);snd(660,.08,'triangle');drawShop();return}
   if(b.dataset.u){const u=UPS.find(x=>x.id===b.dataset.u);const l=up[u.id];if(l>=u.max)return;const c=upCost(u,l);if(coins<c){snd(200,.15,'square',.05);say(tr('Нужно больше монеток','Need more coins'));return}
-    coins-=c;up[u.id]++;store.set('up',up);store.set('coins',coins);snd(880,.1,'triangle',.08);setTimeout(()=>snd(1320,.12,'triangle',.08),90);say(u.id==='multi'?upName(u,up[u.id]-1)[0]:tr(u.ru,u.en)+' '+up[u.id]);if(P&&u.id==='armor'&&state!=='menu'){P.hp++}}
+    coins-=c;up[u.id]++;store.set(upKey(veh),up);store.set('coins',coins);snd(880,.1,'triangle',.08);setTimeout(()=>snd(1320,.12,'triangle',.08),90);say(u.id==='multi'?upName(u,up[u.id]-1)[0]:tr(u.ru,u.en)+' '+up[u.id]);if(P&&u.id==='armor'&&state!=='menu'){P.hp++}}
   else if(b.dataset.v){const v=VEHICLES.find(x=>x.id===b.dataset.v);
     if(vehs.includes(v.id)){setVeh(v.id);snd(660,.08,'triangle')}
     else if(coins>=v.price){coins-=v.price;vehs.push(v.id);store.set('vehs',vehs);store.set('coins',coins);setVeh(v.id);snd(880,.1,'triangle',.08);setTimeout(()=>snd(1320,.12,'triangle',.08),90);say('New '+v.en.toLowerCase()+'!')}
@@ -1045,7 +1056,7 @@ $('slist').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     else if(coins>=s.price){coins-=s.price;skins.push(s.id);skin=s.id;store.set('skins',skins);store.set('skin',skin);store.set('coins',coins);snd(880,.1,'triangle',.08);say(tr('Новый танк!','New tank!'))}else{snd(200,.15,'square',.05);say(tr('Нужно больше монеток','Need more coins'))}}
   drawShop()};
 function setVeh(id){
-  const oldMax=stats().maxHp;veh=id;store.set('veh',veh);
+  const oldMax=stats().maxHp;veh=id;up=ups[V().id];store.set('veh',veh);
   if(P&&state!=='menu'){const m=stats().maxHp;P.hp=Math.max(P.broken>0?P.hp:.5,Math.min(m,P.hp/oldMax*m));
     if(!V().fly&&tankBlocked(P,P.x,P.y)){const s=freeSpot(P.x,P.y,0,3)||freeSpot(P.x,P.y,0,6);if(s){P.x=s.x;P.y=s.y;cam.x=P.x;cam.y=P.y}}} // landed inside a wall: move to a free spot
 }
