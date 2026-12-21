@@ -413,7 +413,13 @@ function updFlyer(e,dt){ // enemy helicopter: flies straight over everything, ke
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)/TS;const sees=seesPlayer(e);
   e.orb=e.orb||(Math.random()<.5?1:-1);if(Math.random()<dt*.15)e.orb=-e.orb;
   let a=Math.atan2(dy,dx);if(d<e.T.keep[0])a+=Math.PI;else if(d<e.T.keep[1])a+=e.orb*Math.PI/2;
-  const sp=e.spd*(d>e.T.keep[1]+4?1.3:1);e.vx=(e.vx||0)+(Math.cos(a)*sp-(e.vx||0))*Math.min(1,dt*2);e.vy=(e.vy||0)+(Math.sin(a)*sp-(e.vy||0))*Math.min(1,dt*2);
+  // try to dodge the player's shots: sidestep across the shot's path (does not always notice: 25% are missed)
+  e.dodgeT=Math.max(0,(e.dodgeT||0)-dt);
+  if(e.dodgeT<=0)for(const b of bullets){if(!b.mine||b.dead)continue;if(b.hroll==null)b.hroll=Math.random();if(b.hroll>.75)continue;
+    const rx=e.x-b.x,ry=e.y-b.y,v2=b.vx*b.vx+b.vy*b.vy,t=(rx*b.vx+ry*b.vy)/v2;if(t<=0||t>.8)continue;const qx=rx-b.vx*t,qy=ry-b.vy*t;if(qx*qx+qy*qy>(e.r+18)**2)continue;
+    let px=-b.vy,py=b.vx;if(px*qx+py*qy<0){px=-px;py=-py}const m=Math.hypot(px,py)||1;e.dodgeA=Math.atan2(py/m,px/m);e.dodgeT=.45;break}
+  if(e.dodgeT>0)a=e.dodgeA;
+  const sp=e.spd*(e.dodgeT>0?1.4:d>e.T.keep[1]+4?1.3:1),kk=Math.min(1,dt*(e.dodgeT>0?6:2));e.vx=(e.vx||0)+(Math.cos(a)*sp-(e.vx||0))*kk;e.vy=(e.vy||0)+(Math.sin(a)*sp-(e.vy||0))*kk;
   e.x+=e.vx*dt;e.y+=e.vy*dt;e.ang=Math.atan2(e.vy,e.vx);
   const want=sees?Math.atan2(dy,dx):e.ang;e.tur+=angDiff(e.tur,want)*Math.min(1,dt*4);
   if(sees&&e.cd<=0&&Math.abs(angDiff(e.tur,want))<.3){for(const off of(e.T.mg>1?[-.3,.3]:[0]))fireFrom(e,e.tur+rnd(-.06,.06),false,off);e.burst=(e.burst||0)+1;if(e.burst>=8){e.burst=0;e.cd=rnd(...e.T.cd)}else e.cd=.12}
@@ -689,7 +695,7 @@ function updBullets(dt){
     }
   }
   // bullets cancel each other
-  for(let i=0;i<bullets.length;i++){const a=bullets[i];if(a.dead||!a.mine||a.land)continue;for(let j=0;j<bullets.length;j++){const b=bullets[j];if(b.dead||b.mine)continue;if((a.x-b.x)**2+(a.y-b.y)**2<14*14){a.dead=b.dead=true;burst(a.x,a.y,['#fff','#ffe08a'],8,120,4);snd(700,.06,'triangle',.05)}}}
+  for(let i=0;i<bullets.length;i++){const a=bullets[i];if(a.dead||!a.mine||a.land)continue;for(let j=0;j<bullets.length;j++){const b=bullets[j];if(b.dead||b.mine||b.air)continue; /* shots in the air do not meet ground shells */if((a.x-b.x)**2+(a.y-b.y)**2<14*14){a.dead=b.dead=true;burst(a.x,a.y,['#fff','#ffe08a'],8,120,4);snd(700,.06,'triangle',.05)}}}
   bullets=bullets.filter(b=>!b.dead);
 }
 function groundRocket(){ // rocket from the pod of the tank / hovertank: flies low, hits walls and enemies, small blast
@@ -953,7 +959,9 @@ function update(dt){
     const vv=V();const tgt=nearestTarget((vv.aim||vv.heliMg?RNG.mg:RNG.cannon)*TS);let want=P.ang;const tgtD=tgt?Math.hypot(tgt.x-P.x,tgt.y-P.y):0;
     P.aimD=tgt?tgtD:null;P.aimE=tgt; // helicopter shots come down on this spot
     let wallAim=false;
-    if(tgt)want=Math.atan2(tgt.y-P.y,tgt.x-P.x);
+    if(tgt){ // auto-aim leads moving targets a little, so fast enemies have to really dodge
+      const bsp=vv.heliMg||vv.mg?720:vv.fly?600:560;let px=tgt.x,py=tgt.y;for(let k=0;k<2;k++){const tt=Math.hypot(px-P.x,py-P.y)/bsp;px=tgt.x+(tgt.mvx||0)*tt;py=tgt.y+(tgt.mvy||0)*tt}
+      want=Math.atan2(py-P.y,px-P.x);P.aimD=Math.hypot(px-P.x,py-P.y)}
     else if(P.moveA!=null&&!V().fly){ // driving toward a wall we can break: shoot it from 3-4 tiles
       const c=Math.cos(P.moveA),s_=Math.sin(P.moveA);
       for(let d=P.r;d<=P.r+4*TS;d+=8){const t=tile(Math.floor((P.x+c*d)/TS),Math.floor((P.y+s_*d)/TS));
@@ -973,7 +981,7 @@ function update(dt){
     if(vv.heliMg&&P.cd2<=0&&(firing||(autoFire&&aimed))){heliGun(st);P.cd2=st.mgcd*(firing?1:1.35)}
   }
   cam.x+=(P.x-cam.x)*Math.min(1,dt*6);cam.y+=(P.y-cam.y)*Math.min(1,dt*6);
-  for(const e of enemies)updEnemy(e,dt);
+  for(const e of enemies){const lx=e.x,ly=e.y;updEnemy(e,dt);if(dt>0){e.mvx=(e.x-lx)/dt;e.mvy=(e.y-ly)/dt}} // remember how enemies move (for aim lead)
   enemies=enemies.filter(e=>!e.dead&&(e.boss||Math.hypot(e.x-P.x,e.y-P.y)<22*FS*TS));
   updBullets(dt);updPickups(dt);updCrates(dt);
   if(state!=='play')return;
