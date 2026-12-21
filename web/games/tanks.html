@@ -376,7 +376,7 @@ const ETYPES=[
  {k:'helh',hp:26,spd:60,r:28,cd:[1.8,2.6],coins:20,range:11,dmg:.3,bs:420,mg:2,fly:1,keep:[5,8],rk:{kinds:['weak','norm','homing'],salvo:4,cd:[5,7]}},
 ];
 const E_RANGE={norm:16,fast:24,tough:16,sniper:40,rkt:18,rkh:20,hov:24,hovh:24,hel:24,helg:24,helh:24};
-for(const T of ETYPES){const m=T.k==='sniper'?3:RANGE;T.range=E_RANGE[T.k];if(T.keep)T.keep=T.keep.map(k=>k*m);if(T.k==='sniper')T.bs*=3;if(T.fly)T.spd*=2;T.blife=T.range*TS/(T.bs||300)+.15}
+for(const T of ETYPES){const m=T.k==='sniper'?3:RANGE;T.range=E_RANGE[T.k];if(T.keep)T.keep=T.keep.map(k=>k*m);if(T.k==='sniper')T.bs*=3;if(T.fly)T.spd*=4; // enemy helicopters: x2, then x2 again (ALEX 2026-12-21)T.blife=T.range*TS/(T.bs||300)+.15}
 function spawnEnemy(forceColor){
   const s=freeSpot(P.x,P.y,7*FS,11*FS);if(!s)return;
   let T;
@@ -520,7 +520,7 @@ function spawnBoss(){
 }
 function updTitan(e,dt,dx,dy,d){ // flying boss: circles the player, twin machine guns
   e.orb=e.orb||1;if(Math.random()<dt*.1)e.orb=-e.orb;let a=Math.atan2(dy,dx);const dd=d/TS;if(dd<5)a+=Math.PI;else if(dd<9)a+=e.orb*Math.PI/2;
-  e.vx=(e.vx||0)+(Math.cos(a)*150-(e.vx||0))*Math.min(1,dt*1.5);e.vy=(e.vy||0)+(Math.sin(a)*150-(e.vy||0))*Math.min(1,dt*1.5);e.x+=e.vx*dt;e.y+=e.vy*dt;e.ang=Math.atan2(e.vy,e.vx);
+  e.vx=(e.vx||0)+(Math.cos(a)*300-(e.vx||0))*Math.min(1,dt*1.5);e.vy=(e.vy||0)+(Math.sin(a)*300-(e.vy||0))*Math.min(1,dt*1.5);e.x+=e.vx*dt;e.y+=e.vy*dt;e.ang=Math.atan2(e.vy,e.vx);
   e.tur+=angDiff(e.tur,Math.atan2(dy,dx))*Math.min(1,dt*2);e.cd-=dt;
   if(P.broken<=0&&d<e.T.range*TS&&e.cd<=0){const c=Math.cos(e.tur),s_=Math.sin(e.tur);for(const side of[-1,1]){const aa=e.tur+rnd(-.06,.06);bullets.push({x:e.x+c*e.r*.9-s_*side*14,y:e.y+s_*e.r*.9+c*side*14,vx:Math.cos(aa)*420,vy:Math.sin(aa)*420,mine:false,dmg:.3,small:true,life:e.T.blife,owner:e,air:true})}
     snd(600,.03,'square',.015,400);e.burst=(e.burst||0)+1;if(e.burst>=10){e.burst=0;e.cd=rnd(1.2,1.8)}else e.cd=.1}
