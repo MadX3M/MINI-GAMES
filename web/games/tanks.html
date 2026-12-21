@@ -278,10 +278,11 @@ const SKINS=[
 /* Vehicles (bought in the shop). Balance: every vehicle has about the same damage per second;
    the tank has the most armor, the hovertank is the fastest, the helicopter flies over everything. */
 const RANGE=2; // ALEX 2026-12-21: fighting range x2 for everyone (sniper tanks x3)
+const RNG={cannon:16,mg:24,rocket:16}; // ALEX 2026-12-21 balance: the same ranges for the player and the enemies (tiles)
 const VEHICLES=[
- {id:'tank',price:0,en:'Tank',den:'Cannon. Strong armor, breaks walls',bars:[5,2,4],hp:1,spd:1,cd:1,dmg:1,bs:560,life:1.1*RANGE},
- {id:'hover',price:0,en:'Hovertank',den:'Machine gun. Very fast, weak armor, glides over water',bars:[2,5,4],hp:.55,spd:1.5,cd:.3,dmg:.33,bs:720,life:1.17*RANGE,mg:1,water:1,aim:1.5},
- {id:'heli',price:0,en:'Helicopter',den:'Machine gun + light rockets (rocket types in Upgrades), all fire down at the ground. Flies over walls and water, light armor, enemies see it from everywhere',bars:[3,4,5],hp:.75,spd:1.25,cd:1.2,dmg:.6,bs:600,life:1.16*RANGE,fly:1,splash:55,heliMg:{cd:.3,dmg:.33,bs:720,life:1.17*RANGE,aim:1.5}},
+ {id:'tank',price:0,en:'Tank',den:'Cannon. Strong armor, breaks walls',bars:[5,2,4],hp:1,spd:1,cd:1,dmg:1,bs:560,life:RNG.cannon*TS/560},
+ {id:'hover',price:0,en:'Hovertank',den:'Machine gun. Very fast, weak armor, glides over water',bars:[2,5,4],hp:.55,spd:1.5,cd:.3,dmg:.33,bs:720,life:RNG.mg*TS/720,mg:1,water:1,aim:1.5},
+ {id:'heli',price:0,en:'Helicopter',den:'Machine gun + light rockets (rocket types in Upgrades), all fire down at the ground. Flies over walls and water, light armor, enemies see it from everywhere',bars:[3,4,5],hp:.75,spd:1.25,cd:1.2,dmg:.6,bs:600,life:RNG.rocket*TS/600,fly:1,splash:55,heliMg:{cd:.3,dmg:.33,bs:720,life:RNG.mg*TS/720,aim:1.5}},
 ];
 for(const v of VEHICLES)if(!v.price&&!vehs.includes(v.id))vehs.push(v.id); // free vehicles are always owned
 up=ups[V().id];
@@ -374,7 +375,8 @@ const ETYPES=[
  {k:'helg',hp:9,spd:95,r:21,cd:[2.2,3.2],coins:9,range:10,dmg:.25,bs:420,mg:1,fly:1,keep:[4.5,7],rk:{kinds:['norm','homing'],salvo:2,cd:[4,6]}},
  {k:'helh',hp:26,spd:60,r:28,cd:[1.8,2.6],coins:20,range:11,dmg:.3,bs:420,mg:2,fly:1,keep:[5,8],rk:{kinds:['weak','norm','homing'],salvo:4,cd:[5,7]}},
 ];
-for(const T of ETYPES){const m=T.k==='sniper'?3:RANGE;T.range*=m;if(T.keep)T.keep=T.keep.map(k=>k*m);if(T.k==='sniper')T.bs*=3;T.blife=T.range*TS/(T.bs||300)+.15}
+const E_RANGE={norm:16,fast:24,tough:16,sniper:40,rkt:18,rkh:20,hov:24,hovh:24,hel:24,helg:24,helh:24};
+for(const T of ETYPES){const m=T.k==='sniper'?3:RANGE;T.range=E_RANGE[T.k];if(T.keep)T.keep=T.keep.map(k=>k*m);if(T.k==='sniper')T.bs*=3;if(T.fly)T.spd*=2;T.blife=T.range*TS/(T.bs||300)+.15}
 function spawnEnemy(forceColor){
   const s=freeSpot(P.x,P.y,7*FS,11*FS);if(!s)return;
   let T;
@@ -392,7 +394,7 @@ const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
 /* Enemy anti-air rockets: fired only while the player flies the helicopter.
    Homing rockets steer only during the first 2/3 of their flight. */
 const ERK={weak:{dmg:.5,bs:360,tip:'#b8bcc4',sz:.75},norm:{dmg:1,bs:330,tip:'#e8322b',sz:1},homing:{dmg:1,bs:300,tip:'#b04cff',sz:1,home:2.2}};
-const ERK_LIFE=2.6*RANGE;
+const ERK_LIFE=3;
 function pickErk(){const r=Math.random();return r<.4?'weak':r<.8?'norm':'homing'}
 function fireERK(e,x,y,a,kind,salvo){ // enemy rocket salvo; over walls if the player or the shooter is in the air
   const air=!!V().fly||!!(e.T&&e.T.fly)||e.bk==='titan';
@@ -419,7 +421,7 @@ function updFlyer(e,dt){ // enemy helicopter: flies straight over everything, ke
 /* Rare stationary defense point */
 /* Bunker: a cross made of 5x5 cells without the corners (ALEX's drawing), 100-150 hp, gun turret in the middle */
 const BC=26; // one cell of the bunker, px
-const TOWER_T={k:'tower',hp:125,spd:0,r:BC*2.5,cd:[1.8,2.6],coins:50,range:10*RANGE,dmg:1,bs:380};
+const TOWER_T={k:'tower',hp:125,spd:0,r:BC*2.5,cd:[1.8,2.6],coins:50,range:16,dmg:1,bs:380};
 // bunker shapes: list of centred rectangles [half-width, half-height] in cells
 const BSHAPES={
  cross:{rects:[[2.5,1.5],[1.5,2.5]],guns:null},  // ALEX's drawing
@@ -446,7 +448,7 @@ const BGUNS=[
 function bunkerGuns(e,dt,sees){
   if(!e.guns)e.guns=(BSHAPES[e.shape||'cross'].guns||BGUNS).filter(g=>!g.hide).map(g=>({...g,x:e.vert?g.y:g.x,y:e.vert?g.x:g.y,tur:Math.random()*7,t:rnd(1,3),burst:0}));
   for(const g of e.guns){const gx=e.x+g.x*BC,gy=e.y+g.y*BC,a=Math.atan2(P.y-gy,P.x-gx),d=Math.hypot(P.x-gx,P.y-gy);
-    const range=(g.k==='sniper'?13*TS:10*TS)*RANGE,can=sees&&d<range; // bunker rockets fire at any vehicle
+    const range=(g.k==='sniper'?26:g.k==='mg'?RNG.mg:RNG.cannon)*TS,can=sees&&d<range; // bunker rockets fire at any vehicle
     g.tur+=Math.max(-2.5*dt,Math.min(2.5*dt,angDiff(g.tur,can?a:g.tur+.3)));g.t-=dt;
     if(!can||g.t>0||Math.abs(angDiff(g.tur,a))>.15)continue;
     const c=Math.cos(g.tur),s_=Math.sin(g.tur),L=BC*.9,air=!!V().fly,shot=(aa,sp,dmg,o)=>bullets.push(Object.assign({x:gx+Math.cos(aa)*L,y:gy+Math.sin(aa)*L,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,mine:false,dmg,life:range/sp+.1,owner:e,air},o||{}));
@@ -503,7 +505,7 @@ function drawTower(e){
   for(const ey of[-1,1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(C*.12,ey*C*.2,C*.14,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(C*.18,ey*C*.2,C*.07,0,7);cx.fill()}
   cx.restore();
 }
-const BOSS_T={k:'boss',hp:400,spd:28,r:66,coins:100,range:13*RANGE,dmg:3,bs:300,blife:3*RANGE};
+const BOSS_T={k:'boss',hp:400,spd:28,r:66,coins:100,range:18,dmg:3,bs:300,blife:18*48/300};
 function spawnBoss(){
   if(boss)return;
   const a=Math.random()*Math.PI*2,d=9*FS*TS;const x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
@@ -518,7 +520,7 @@ function spawnBoss(){
 }
 function updTitan(e,dt,dx,dy,d){ // flying boss: circles the player, twin machine guns
   e.orb=e.orb||1;if(Math.random()<dt*.1)e.orb=-e.orb;let a=Math.atan2(dy,dx);const dd=d/TS;if(dd<5)a+=Math.PI;else if(dd<9)a+=e.orb*Math.PI/2;
-  e.vx=(e.vx||0)+(Math.cos(a)*75-(e.vx||0))*Math.min(1,dt*1.5);e.vy=(e.vy||0)+(Math.sin(a)*75-(e.vy||0))*Math.min(1,dt*1.5);e.x+=e.vx*dt;e.y+=e.vy*dt;e.ang=Math.atan2(e.vy,e.vx);
+  e.vx=(e.vx||0)+(Math.cos(a)*150-(e.vx||0))*Math.min(1,dt*1.5);e.vy=(e.vy||0)+(Math.sin(a)*150-(e.vy||0))*Math.min(1,dt*1.5);e.x+=e.vx*dt;e.y+=e.vy*dt;e.ang=Math.atan2(e.vy,e.vx);
   e.tur+=angDiff(e.tur,Math.atan2(dy,dx))*Math.min(1,dt*2);e.cd-=dt;
   if(P.broken<=0&&d<e.T.range*TS&&e.cd<=0){const c=Math.cos(e.tur),s_=Math.sin(e.tur);for(const side of[-1,1]){const aa=e.tur+rnd(-.06,.06);bullets.push({x:e.x+c*e.r*.9-s_*side*14,y:e.y+s_*e.r*.9+c*side*14,vx:Math.cos(aa)*420,vy:Math.sin(aa)*420,mine:false,dmg:.3,small:true,life:e.T.blife,owner:e,air:true})}
     snd(600,.03,'square',.015,400);e.burst=(e.burst||0)+1;if(e.burst>=10){e.burst=0;e.cd=rnd(1.2,1.8)}else e.cd=.1}
@@ -552,7 +554,7 @@ function updBoss(e,dt){
   }
   // two machine-gun turrets
   bossTurrets(e).forEach((t,i)=>{const a=Math.atan2(P.y-t.y,P.x-t.x);e.t2[i]+=angDiff(e.t2[i],a)*Math.min(1,dt*3);e.cd2[i]-=dt;
-    if(inRange&&e.cd2[i]<=0&&Math.hypot(P.x-t.x,P.y-t.y)<9*TS*RANGE){const aa=e.t2[i]+rnd(-.08,.08);bullets.push({x:t.x+Math.cos(aa)*16,y:t.y+Math.sin(aa)*16,vx:Math.cos(aa)*360,vy:Math.sin(aa)*360,mine:false,dmg:.2,small:true,life:2*RANGE,owner:e,air:!!V().fly});snd(600,.03,'square',.015,400);
+    if(inRange&&e.cd2[i]<=0&&Math.hypot(P.x-t.x,P.y-t.y)<RNG.mg*TS){const aa=e.t2[i]+rnd(-.08,.08);bullets.push({x:t.x+Math.cos(aa)*16,y:t.y+Math.sin(aa)*16,vx:Math.cos(aa)*360,vy:Math.sin(aa)*360,mine:false,dmg:.2,small:true,life:RNG.mg*TS/360,owner:e,air:!!V().fly});snd(600,.03,'square',.015,400);
       e.burst2[i]++;if(e.burst2[i]>=8){e.burst2[i]=0;e.cd2[i]=rnd(1.4,2.2)}else e.cd2[i]=.12}});
 }
 function drawBoss(e){
@@ -593,7 +595,7 @@ function seesPlayer(e){
   const ptx=Math.floor(P.x/TS),pty=Math.floor(P.y/TS);if(!fly&&!e.T.fly&&tile(ptx,pty)===4)return false; // hidden in bush
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);if(d>(e.T.range||8)*TS)return false;
   if(fly||e.T.fly||e.bk==='titan')return true; // in the air: walls do not hide anything
-  const n=Math.ceil(d/16);for(let i=1;i<n;i++){const t=tile(Math.floor((e.x+dx*i/n)/TS),Math.floor((e.y+dy*i/n)/TS));if(t===1||t===2)return false}
+  const n=Math.ceil(d/16);for(let i=1;i<n;i++){const t=tile(Math.floor((e.x+dx*i/n)/TS),Math.floor((e.y+dy*i/n)/TS));if(t===2)return false}
   return true;
 }
 function updEnemy(e,dt){
@@ -692,7 +694,7 @@ function updBullets(dt){
 }
 function groundRocket(){ // rocket from the pod of the tank / hovertank: flies low, hits walls and enemies, small blast
   const R_=RK(),big=P.buff.star>0,a=P.tur+(R_.gap<.5?rnd(-.05,.05):0),side=(P.rkN%2?1:-1),ox=-Math.sin(P.tur)*side*P.r*.7,oy=Math.cos(P.tur)*side*P.r*.7;
-  bullets.push({x:P.x+ox+Math.cos(a)*P.r,y:P.y+oy+Math.sin(a)*P.r,vx:Math.cos(a)*520,vy:Math.sin(a)*520,mine:true,dmg:.6*R_.dmg*(big?2:1),big,rocket:true,rk:R_,tgt:P.aimE,splash:45,life:1.4*RANGE,owner:P});
+  bullets.push({x:P.x+ox+Math.cos(a)*P.r,y:P.y+oy+Math.sin(a)*P.r,vx:Math.cos(a)*520,vy:Math.sin(a)*520,mine:true,dmg:.6*R_.dmg*(big?2:1),big,rocket:true,rk:R_,tgt:P.aimE,splash:45,life:RNG.rocket*TS/520,owner:P});
   snd(big?150:210,.16,'sawtooth',.05,big?60:90);burst(P.x+ox,P.y+oy,['#fff','#bbb'],4,70,3);
 }
 function heliGun(st){ // helicopter chin machine gun: fires down at the target spot
@@ -912,7 +914,7 @@ fb.addEventListener('pointerup',fUp);fb.addEventListener('pointercancel',fUp);
 
 /* ---------- update ---------- */
 function nearestTarget(rad){
-  let best=null,bd=rad||7*TS*RANGE;
+  let best=null,bd=rad||RNG.cannon*TS;
   for(const e of enemies){if(e.dead||e.spawn>0)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){
     // line of sight (bricks ok to shoot through? prefer clear)
     let clear=true;const n=Math.ceil(d/16);for(let i=1;i<n;i++){const t=tile(Math.floor((P.x+(e.x-P.x)*i/n)/TS),Math.floor((P.y+(e.y-P.y)*i/n)/TS));if(t===2&&!V().fly){clear=false;break}}
@@ -948,7 +950,7 @@ function update(dt){
       else if(!vv.fly&&Math.random()<dt*10)parts.push({x:P.x-Math.cos(P.ang)*20,y:P.y-Math.sin(P.ang)*20,vx:rnd(-10,10),vy:rnd(-10,10),life:.5,max:.5,col:'rgba(255,255,255,.7)',r:rnd(3,6)});
     }
     // turret
-    const vv=V();const tgt=nearestTarget((vv.aim||vv.heliMg?7*TS*1.5:7*TS)*RANGE);let want=P.ang;const tgtD=tgt?Math.hypot(tgt.x-P.x,tgt.y-P.y):0;
+    const vv=V();const tgt=nearestTarget((vv.aim||vv.heliMg?RNG.mg:RNG.cannon)*TS);let want=P.ang;const tgtD=tgt?Math.hypot(tgt.x-P.x,tgt.y-P.y):0;
     P.aimD=tgt?tgtD:null;P.aimE=tgt; // helicopter shots come down on this spot
     let wallAim=false;
     if(tgt)want=Math.atan2(tgt.y-P.y,tgt.x-P.x);
@@ -960,14 +962,14 @@ function update(dt){
     }
     P.tur+=angDiff(P.tur,want)*Math.min(1,dt*10);
     const aimed=(tgt||wallAim)&&Math.abs(angDiff(P.tur,want))<.15;
-    const near=!tgt||!(vv.heliMg)||tgtD<=7*TS*RANGE; // helicopter rockets auto-fire only at the usual distance
+    const near=!tgt||!(vv.heliMg)||tgtD<=RNG.rocket*TS; // helicopter rockets auto-fire only at the usual distance
     if(vv.fly){const R_=RK();if(P.rkN==null||P.rkId!==R_.id){P.rkN=0;P.rkId=R_.id}
       const midBurst=P.rkN>0&&R_.gap<.5; // a rapid burst keeps going once started
       if(P.cd<=0&&(midBurst||firing||(autoFire&&aimed&&near))){fireFrom(P,P.tur,true);P.rkN++;if(P.rkN>=R_.n){P.rkN=0;P.cd=R_.cd}else P.cd=R_.gap}}
     else if(P.cd<=0&&(firing||(autoFire&&aimed&&near))){fireFrom(P,P.tur,true);P.cd=st.cd*(firing?1:1.35)}
     if(!vv.fly){const R_=RK();if(P.rkN==null||P.rkId!==R_.id){P.rkN=0;P.rkId=R_.id}P.rcd=(P.rcd||0)-dt; // tank & hovertank rocket pod: same series as the helicopter
       const midBurst=P.rkN>0&&R_.gap<.5;
-      if(P.rcd<=0&&(midBurst||firing||(autoFire&&tgt&&tgtD<=7*TS*RANGE&&Math.abs(angDiff(P.tur,want))<.25))){groundRocket();P.rkN++;if(P.rkN>=R_.n){P.rkN=0;P.rcd=R_.cd}else P.rcd=R_.gap}}
+      if(P.rcd<=0&&(midBurst||firing||(autoFire&&tgt&&tgtD<=RNG.rocket*TS&&Math.abs(angDiff(P.tur,want))<.25))){groundRocket();P.rkN++;if(P.rkN>=R_.n){P.rkN=0;P.rcd=R_.cd}else P.rcd=R_.gap}}
     if(vv.heliMg&&P.cd2<=0&&(firing||(autoFire&&aimed))){heliGun(st);P.cd2=st.mgcd*(firing?1:1.35)}
   }
   cam.x+=(P.x-cam.x)*Math.min(1,dt*6);cam.y+=(P.y-cam.y)*Math.min(1,dt*6);
