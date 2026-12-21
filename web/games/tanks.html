@@ -206,8 +206,11 @@ function say(t,queue){if(muted)return;try{const sy=window.speechSynthesis;if(!sy
 /* ---------- canvas ---------- */
 const cv=$('g');let cx=cv.getContext('2d');const mainCx=cx;
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
-let W=0,H=0,DPR=1,scale=1;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;scale=Math.min(1.25/FS,Math.max(.55/FS,Math.min(W,H)/(10.5*FS*TS)))}/* big size (FS 2): visible field doubled in width and length (x4 area), 21 tiles instead of 10.5 */
+let W=0,H=0,DPR=1,scale=1,baseScale=1;
+let zoom=(()=>{try{const z=+localStorage.getItem('tanks.zoom');return z>=.35&&z<=3?z:1}catch(e){return 1}})(); // mouse wheel zoom (ALEX 2026-12-21)
+addEventListener('wheel',e=>{if(e.target&&e.target.closest&&e.target.closest('.ov'))return;e.preventDefault();
+  zoom=Math.max(.35,Math.min(3,zoom*Math.pow(1.0015,-e.deltaY)));scale=baseScale*zoom;try{localStorage.setItem('tanks.zoom',String(zoom))}catch(_){}},{passive:false});
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;baseScale=Math.min(1.25/FS,Math.max(.55/FS,Math.min(W,H)/(10.5*FS*TS)));scale=baseScale*zoom}/* big size (FS 2): visible field doubled in width and length (x4 area), 21 tiles instead of 10.5 */
 const TS=48;
 addEventListener('resize',resize);
 
