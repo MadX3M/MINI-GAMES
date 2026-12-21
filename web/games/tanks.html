@@ -274,10 +274,11 @@ const SKINS=[
 ];
 /* Vehicles (bought in the shop). Balance: every vehicle has about the same damage per second;
    the tank has the most armor, the hovertank is the fastest, the helicopter flies over everything. */
+const RANGE=2; // ALEX 2026-12-21: fighting range x2 for everyone (sniper tanks x3)
 const VEHICLES=[
- {id:'tank',price:0,en:'Tank',den:'Cannon. Strong armor, breaks walls',bars:[5,2,4],hp:1,spd:1,cd:1,dmg:1,bs:560,life:1.1},
- {id:'hover',price:0,en:'Hovertank',den:'Machine gun. Very fast, weak armor, glides over water',bars:[2,5,4],hp:.55,spd:1.5,cd:.3,dmg:.33,bs:720,life:1.17,mg:1,water:1,aim:1.5},
- {id:'heli',price:0,en:'Helicopter',den:'Machine gun + light rockets (rocket types in Upgrades), all fire down at the ground. Flies over walls and water, light armor, enemies see it from everywhere',bars:[3,4,5],hp:.75,spd:1.25,cd:1.2,dmg:.6,bs:600,life:1.16,fly:1,splash:55,heliMg:{cd:.3,dmg:.33,bs:720,life:1.17,aim:1.5}},
+ {id:'tank',price:0,en:'Tank',den:'Cannon. Strong armor, breaks walls',bars:[5,2,4],hp:1,spd:1,cd:1,dmg:1,bs:560,life:1.1*RANGE},
+ {id:'hover',price:0,en:'Hovertank',den:'Machine gun. Very fast, weak armor, glides over water',bars:[2,5,4],hp:.55,spd:1.5,cd:.3,dmg:.33,bs:720,life:1.17*RANGE,mg:1,water:1,aim:1.5},
+ {id:'heli',price:0,en:'Helicopter',den:'Machine gun + light rockets (rocket types in Upgrades), all fire down at the ground. Flies over walls and water, light armor, enemies see it from everywhere',bars:[3,4,5],hp:.75,spd:1.25,cd:1.2,dmg:.6,bs:600,life:1.16*RANGE,fly:1,splash:55,heliMg:{cd:.3,dmg:.33,bs:720,life:1.17*RANGE,aim:1.5}},
 ];
 for(const v of VEHICLES)if(!v.price&&!vehs.includes(v.id))vehs.push(v.id); // free vehicles are always owned
 up=ups[V().id];
@@ -326,9 +327,9 @@ function circleHitsTiles(x,y,r,solid){solid=solid||solidT;
 }
 const solidHover=t=>t===1||t===2;
 function tankBlocked(t,x,y){
-  if(circleHitsTiles(x,y,t.r,t===P&&V().water?solidHover:solidT))return true;
+  if(circleHitsTiles(x,y,t.r,(t===P&&V().water)||(t.T&&t.T.hover)?solidHover:solidT))return true;
   const all=[P,...enemies];
-  for(const o of all){if(!o||o===t||o.dead||o.spawn>0||(o===P&&V().fly))continue;
+  for(const o of all){if(!o||o===t||o.dead||o.spawn>0||(o===P&&V().fly)||(o.T&&o.T.fly)||o.bk==='titan')continue;
     if(o.T===TOWER_T){if(crossDist(o,x,y)<t.r-2&&crossDist(o,t.x,t.y)>=t.r-2)return true;continue}const dx=o.x-x,dy=o.y-y,rr=o.r+t.r-4;if(dx*dx+dy*dy<rr*rr&&dx*dx+dy*dy<(o.x-t.x)**2+(o.y-t.y)**2)return true}
   return false;
 }
@@ -359,39 +360,74 @@ const ETYPES=[
  {k:'fast',hp:1,spd:192.5,r:15,cd:[2.8,4.2],coins:2,range:7,dmg:.2,bs:360,mg:1},
  {k:'tough',hp:75,spd:34,r:24,cd:[2.4,3.4],coins:40,range:8,dmg:2,bs:280},
  {k:'sniper',hp:2,spd:80,r:17,cd:[3,4.5],coins:3,range:13.2,keep:[6.6,10.8],bs:538,blife:2.8},
+ // rocket tanks (no cannon, launcher only; rockets fire at any vehicle)
+ {k:'rkt',hp:4,spd:75,r:18,cd:[9,9],coins:4,range:10,noGun:1,rk:{kinds:['weak','norm'],salvo:2,cd:[3.5,5]}},
+ {k:'rkh',hp:22,spd:40,r:25,cd:[9,9],coins:15,range:11,noGun:1,rk:{kinds:['norm','homing','weak'],salvo:4,cd:[5,7]}},
+ // hovertanks (fast, machine gun, glide over water)
+ {k:'hov',hp:2,spd:175,r:15,cd:[2.4,3.6],coins:3,range:8,dmg:.2,bs:400,mg:1,hover:1},
+ {k:'hovh',hp:9,spd:130,r:21,cd:[2,3],coins:8,range:9,dmg:.25,bs:420,mg:2,hover:1,rk:{kinds:['weak'],salvo:2,cd:[5,7]}},
+ // helicopters (fly over walls and water)
+ {k:'hel',hp:3,spd:120,r:16,cd:[2.4,3.4],coins:4,range:8,dmg:.2,bs:420,mg:1,fly:1,keep:[3.5,6]},
+ {k:'helg',hp:9,spd:95,r:21,cd:[2.2,3.2],coins:9,range:10,dmg:.25,bs:420,mg:1,fly:1,keep:[4.5,7],rk:{kinds:['norm','homing'],salvo:2,cd:[4,6]}},
+ {k:'helh',hp:26,spd:60,r:28,cd:[1.8,2.6],coins:20,range:11,dmg:.3,bs:420,mg:2,fly:1,keep:[5,8],rk:{kinds:['weak','norm','homing'],salvo:4,cd:[5,7]}},
 ];
+for(const T of ETYPES){const m=T.k==='sniper'?3:RANGE;T.range*=m;if(T.keep)T.keep=T.keep.map(k=>k*m);if(T.k==='sniper')T.bs*=3;T.blife=T.range*TS/(T.bs||300)+.15}
 function spawnEnemy(forceColor){
   const s=freeSpot(P.x,P.y,7*FS,11*FS);if(!s)return;
   let T;
   if(freeMode){const ok=ETYPES.filter(t=>freeCfg.cls.includes(t.k));if(!ok.length)return;T=ok[Math.random()*ok.length|0]}
-  else{const pool=level<2?[0,0,1,2]:[0,1,1,2,3,3];T=ETYPES[pool[Math.random()*pool.length|0]]}
+  else{const pool=level<2?[0,0,0,1,2,4,6,8]:[0,1,1,2,3,3,4,4,5,6,6,7,8,8,9,10];T=ETYPES[pool[Math.random()*pool.length|0]]}
   if(Math.random()<.06&&!enemies.some(e=>e.T===TOWER_T))T=TOWER_T; // rare defense point, one at a time
   const col=forceColor||COLORS[Math.random()*COLORS.length|0];
   const hpMul=1+Math.max(0,level-3)*.15;
   enemies.push({x:s.x,y:s.y,r:T.r,T,col,hp:T.hp*hpMul,max:T.hp*hpMul,dir:(Math.random()*4|0),ang:0,tur:0,spd:T.spd*(1+Math.min(.4,level*.03)),cd:rnd(1.5,3),think:rnd(.5,1.5),spawn:1,tread:0,hit:0,alert:0,aimT:0,hold:false,rkT:pickErk()});
   if(T===TOWER_T){const e=enemies[enemies.length-1];e.hp=e.max=Math.round(rnd(100,150));e.tur=Math.random()*7;
+    e.shape=['cross','fort','wall'][Math.random()*3|0];e.rects=BSHAPES[e.shape].rects;e.vert=e.shape==='wall'&&Math.random()<.5;e.r=BC*(e.shape==='wall'?3.5:e.shape==='fort'?2.2:2.5);
     for(let ty=Math.floor((e.y-e.r)/TS);ty<=Math.floor((e.y+e.r)/TS);ty++)for(let tx=Math.floor((e.x-e.r)/TS);tx<=Math.floor((e.x+e.r)/TS);tx++)if(tile(tx,ty))mods.set(tkey(tx,ty),{t:0,at:now+60000})}
 }
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
 /* Enemy anti-air rockets: fired only while the player flies the helicopter.
    Homing rockets steer only during the first 2/3 of their flight. */
 const ERK={weak:{dmg:.5,bs:360,tip:'#b8bcc4',sz:.75},norm:{dmg:1,bs:330,tip:'#e8322b',sz:1},homing:{dmg:1,bs:300,tip:'#b04cff',sz:1,home:2.2}};
-const ERK_LIFE=2.6;
+const ERK_LIFE=2.6*RANGE;
 function pickErk(){const r=Math.random();return r<.4?'weak':r<.8?'norm':'homing'}
+function fireERK(e,x,y,a,kind,salvo){ // enemy rocket salvo; over walls if the player or the shooter is in the air
+  const air=!!V().fly||!!(e.T&&e.T.fly)||e.bk==='titan';
+  for(let i=0;i<salvo;i++){const K=ERK[kind==='mix'?pickErk():kind];const aa=a+(i-(salvo-1)/2)*.12;
+    bullets.push({x:x+Math.cos(aa)*14,y:y+Math.sin(aa)*14,vx:Math.cos(aa)*K.bs,vy:Math.sin(aa)*K.bs,mine:false,dmg:K.dmg,erk:kind==='mix'?Object.keys(ERK).find(k=>ERK[k]===K):kind,air,life:ERK_LIFE,owner:e})}
+  snd(170,.18,'sawtooth',.04,80);burst(x,y,['#fff','#bbb'],5,80,4);
+}
 function enemyRocket(e,dt){
-  e.rcd=(e.rcd==null?rnd(2,5):e.rcd)-dt;
-  if(e.rcd>0||!V().fly||P.broken>0||!seesPlayer(e))return;
-  e.rcd=rnd(4,7);const K=ERK[e.rkT||(e.rkT=pickErk())];const a=Math.atan2(P.y-e.y,P.x-e.x);
-  bullets.push({x:e.x+Math.cos(a)*e.r,y:e.y+Math.sin(a)*e.r,vx:Math.cos(a)*K.bs,vy:Math.sin(a)*K.bs,mine:false,dmg:K.dmg,erk:e.rkT,air:true,life:ERK_LIFE,owner:e});
-  snd(170,.18,'sawtooth',.04,80);burst(e.x+Math.cos(a)*e.r,e.y+Math.sin(a)*e.r,['#fff','#bbb'],5,80,4);
+  e.rcd=(e.rcd==null?rnd(2,5):e.rcd)-dt;const L=e.T.rk;
+  if(e.rcd>0||(!L&&!V().fly)||P.broken>0||!seesPlayer(e))return; // plain enemies use rockets only against the helicopter
+  const a=Math.atan2(P.y-e.y,P.x-e.x);
+  if(L){e.rcd=rnd(...L.cd);fireERK(e,e.x+Math.cos(a)*e.r,e.y+Math.sin(a)*e.r,a,L.kinds[Math.random()*L.kinds.length|0],L.salvo)}
+  else{e.rcd=rnd(4,7);fireERK(e,e.x+Math.cos(a)*e.r,e.y+Math.sin(a)*e.r,a,e.rkT||(e.rkT=pickErk()),1)}
+}
+function updFlyer(e,dt){ // enemy helicopter: flies straight over everything, keeps its distance and circles
+  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)/TS;const sees=seesPlayer(e);
+  e.orb=e.orb||(Math.random()<.5?1:-1);if(Math.random()<dt*.15)e.orb=-e.orb;
+  let a=Math.atan2(dy,dx);if(d<e.T.keep[0])a+=Math.PI;else if(d<e.T.keep[1])a+=e.orb*Math.PI/2;
+  const sp=e.spd*(d>e.T.keep[1]+4?1.3:1);e.vx=(e.vx||0)+(Math.cos(a)*sp-(e.vx||0))*Math.min(1,dt*2);e.vy=(e.vy||0)+(Math.sin(a)*sp-(e.vy||0))*Math.min(1,dt*2);
+  e.x+=e.vx*dt;e.y+=e.vy*dt;e.ang=Math.atan2(e.vy,e.vx);
+  const want=sees?Math.atan2(dy,dx):e.ang;e.tur+=angDiff(e.tur,want)*Math.min(1,dt*4);
+  if(sees&&e.cd<=0&&Math.abs(angDiff(e.tur,want))<.3){for(const off of(e.T.mg>1?[-.3,.3]:[0]))fireFrom(e,e.tur+rnd(-.06,.06),false,off);e.burst=(e.burst||0)+1;if(e.burst>=8){e.burst=0;e.cd=rnd(...e.T.cd)}else e.cd=.12}
 }
 /* Rare stationary defense point */
 /* Bunker: a cross made of 5x5 cells without the corners (ALEX's drawing), 100-150 hp, gun turret in the middle */
 const BC=26; // one cell of the bunker, px
-const TOWER_T={k:'tower',hp:125,spd:0,r:BC*2.5,cd:[1.8,2.6],coins:50,range:10,dmg:1,bs:380};
-function crossDist(e,x,y){ // distance from a point to the bunker's cross shape (0 inside)
-  const dx=Math.abs(x-e.x),dy=Math.abs(y-e.y);
-  const d1=Math.hypot(Math.max(0,dx-BC*2.5),Math.max(0,dy-BC*1.5)),d2=Math.hypot(Math.max(0,dx-BC*1.5),Math.max(0,dy-BC*2.5));return Math.min(d1,d2)}
+const TOWER_T={k:'tower',hp:125,spd:0,r:BC*2.5,cd:[1.8,2.6],coins:50,range:10*RANGE,dmg:1,bs:380};
+// bunker shapes: list of centred rectangles [half-width, half-height] in cells
+const BSHAPES={
+ cross:{rects:[[2.5,1.5],[1.5,2.5]],guns:null},  // ALEX's drawing
+ fort:{rects:[[2,2]],guns:[{k:'mg',x:-1.4,y:-1.4,cd:[1.4,2]},{k:'heavy',x:1.4,y:-1.4,cd:[3,4]},{k:'spread',x:1.4,y:1.4,cd:[2.2,3]},{k:'sniper',x:-1.4,y:1.4,cd:[3.5,4.5]},
+   {k:'rk',erk:'homing',salvo:1,x:0,y:-1.5,cd:[5,7]},{k:'rk',erk:'norm',salvo:2,x:1.5,y:0,cd:[4,5.5]},{k:'rk',erk:'weak',salvo:3,x:0,y:1.5,cd:[3.5,5]},{k:'rk',erk:'norm',salvo:1,x:-1.5,y:0,cd:[3,4.5]}]},
+ wall:{rects:[[3.5,1]],guns:[{k:'heavy',x:-3,y:0,cd:[3,4]},{k:'rk',erk:'weak',salvo:3,x:-1.8,y:0,cd:[3.5,5]},{k:'mg',x:1.8,y:0,cd:[1.4,2]},{k:'rk',erk:'homing',salvo:2,x:3,y:0,cd:[5,7]},
+   {k:'spread',x:-1.8,y:.01,cd:[2.2,3],hide:1}]},
+};
+function crossDist(e,x,y){ // distance from a point to the bunker (0 inside)
+  const dx=Math.abs(x-e.x),dy=Math.abs(y-e.y);let m=1e9;
+  for(const [w,h] of e.rects||BSHAPES.cross.rects){const a=e.vert?h:w,b=e.vert?w:h;m=Math.min(m,Math.hypot(Math.max(0,dx-BC*a),Math.max(0,dy-BC*b)))}return m}
 function hitsE(e,x,y,pad){return e.T===TOWER_T?crossDist(e,x,y)<pad:(e.x-x)**2+(e.y-y)**2<(e.r+pad)**2}
 /* Bunker side guns: every one is different. Rocket pods fire only at the helicopter (like all enemy rockets). */
 const BGUNS=[
@@ -405,18 +441,17 @@ const BGUNS=[
  {k:'rk',erk:'weak',salvo:2,x:-1.1,y:1.1,cd:[3,4.5]},// pod: pair of weak rockets
 ];
 function bunkerGuns(e,dt,sees){
-  if(!e.guns)e.guns=BGUNS.map(g=>({...g,tur:Math.random()*7,t:rnd(1,3),burst:0}));
+  if(!e.guns)e.guns=(BSHAPES[e.shape||'cross'].guns||BGUNS).filter(g=>!g.hide).map(g=>({...g,x:e.vert?g.y:g.x,y:e.vert?g.x:g.y,tur:Math.random()*7,t:rnd(1,3),burst:0}));
   for(const g of e.guns){const gx=e.x+g.x*BC,gy=e.y+g.y*BC,a=Math.atan2(P.y-gy,P.x-gx),d=Math.hypot(P.x-gx,P.y-gy);
-    const range=g.k==='sniper'?13*TS:10*TS,can=sees&&d<range&&(g.k!=='rk'||V().fly);
+    const range=(g.k==='sniper'?13*TS:10*TS)*RANGE,can=sees&&d<range; // bunker rockets fire at any vehicle
     g.tur+=Math.max(-2.5*dt,Math.min(2.5*dt,angDiff(g.tur,can?a:g.tur+.3)));g.t-=dt;
     if(!can||g.t>0||Math.abs(angDiff(g.tur,a))>.15)continue;
-    const c=Math.cos(g.tur),s_=Math.sin(g.tur),L=BC*.9,air=!!V().fly,shot=(aa,sp,dmg,o)=>bullets.push(Object.assign({x:gx+Math.cos(aa)*L,y:gy+Math.sin(aa)*L,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,mine:false,dmg,life:2.6,owner:e,air},o||{}));
+    const c=Math.cos(g.tur),s_=Math.sin(g.tur),L=BC*.9,air=!!V().fly,shot=(aa,sp,dmg,o)=>bullets.push(Object.assign({x:gx+Math.cos(aa)*L,y:gy+Math.sin(aa)*L,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,mine:false,dmg,life:range/sp+.1,owner:e,air},o||{}));
     if(g.k==='mg'){shot(g.tur+rnd(-.06,.06),420,.2,{small:true});snd(600,.03,'square',.015,400);g.burst++;if(g.burst>=8){g.burst=0;g.t=rnd(...g.cd)}else g.t=.11}
     else if(g.k==='heavy'){shot(g.tur,300,2,{heavy:true});boomSnd(false);burst(gx+c*L,gy+s_*L,['#fff','#ffd34d','#888'],10,140,6);g.t=rnd(...g.cd)}
     else if(g.k==='spread'){for(const o of[-.2,0,.2])shot(g.tur+o,360,.7);snd(200,.1,'square',.04,120);g.t=rnd(...g.cd)}
-    else if(g.k==='sniper'){shot(g.tur,600,1.5,{life:2.4});snd(900,.12,'square',.04,300);g.t=rnd(...g.cd)}
-    else{const K=ERK[g.erk];for(let i=0;i<g.salvo;i++){const aa=g.tur+(i-(g.salvo-1)/2)*.12;bullets.push({x:gx+Math.cos(aa)*L,y:gy+Math.sin(aa)*L,vx:Math.cos(aa)*K.bs,vy:Math.sin(aa)*K.bs,mine:false,dmg:K.dmg,erk:g.erk,air:true,life:ERK_LIFE,owner:e})}
-      snd(170,.18,'sawtooth',.04,80);burst(gx,gy,['#fff','#bbb'],6,80,4);g.t=rnd(...g.cd)}}
+    else if(g.k==='sniper'){shot(g.tur,600,1.5);snd(900,.12,'square',.04,300);g.t=rnd(...g.cd)}
+    else{fireERK(e,gx,gy,g.tur,g.erk,g.salvo);g.t=rnd(...g.cd)}}
 }
 function drawBunkerGuns(e){
   if(!e.guns)return;const C=BC,fl=e.hit>0;
@@ -434,25 +469,26 @@ function updTower(e,dt){
   const sees=seesPlayer(e);const want=sees?Math.atan2(P.y-e.y,P.x-e.x):e.tur+dt*.4;
   e.tur+=Math.max(-2.2*dt,Math.min(2.2*dt,angDiff(e.tur,want)));e.cd-=dt;
   if(sees&&e.cd<=0&&Math.abs(angDiff(e.tur,want))<.15){const c=Math.cos(e.tur),s_=Math.sin(e.tur),L=BC*1.9;
-    for(const side of[-1,1]){const ox=-s_*side*6,oy=c*side*6;bullets.push({x:e.x+c*L+ox,y:e.y+s_*L+oy,vx:c*e.T.bs,vy:s_*e.T.bs,mine:false,dmg:e.T.dmg,life:2.6,owner:e,air:!!V().fly})}
+    for(const side of[-1,1]){const ox=-s_*side*6,oy=c*side*6;bullets.push({x:e.x+c*L+ox,y:e.y+s_*L+oy,vx:c*e.T.bs,vy:s_*e.T.bs,mine:false,dmg:e.T.dmg,life:e.T.range*TS/e.T.bs+.1,owner:e,air:!!V().fly})}
     snd(160,.12,'square',.05,90);burst(e.x+c*L,e.y+s_*L,['#fff','#ffe08a'],6,100,4);e.cd=rnd(...e.T.cd)}
   bunkerGuns(e,dt,sees);
 }
 function drawTower(e){
   const C=BC,fl=e.hit>0,col=freezeT>0?'#bfe6ff':e.col.c;
-  const cross=(k,o)=>{const a=C*1.5*k+o,b=C*2.5*k+o;cx.beginPath();cx.moveTo(-a,-b);cx.lineTo(a,-b);cx.lineTo(a,-a);cx.lineTo(b,-a);cx.lineTo(b,a);cx.lineTo(a,a);cx.lineTo(a,b);cx.lineTo(-a,b);cx.lineTo(-a,a);cx.lineTo(-b,a);cx.lineTo(-b,-a);cx.lineTo(-a,-a);cx.closePath()};
+  const RS=(e.rects||BSHAPES.cross.rects).map(([w,h])=>e.vert?[h,w]:[w,h]);
+  const shape=()=>{cx.beginPath();for(const[w,h]of RS)cx.rect(-w*C,-h*C,w*2*C,h*2*C)};
   cx.save();cx.translate(e.x,e.y);
-  cx.save();cx.translate(6,8);cx.fillStyle='rgba(0,0,0,.3)';cross(1,0);cx.fill();cx.restore();
-  // concrete cross
-  cx.fillStyle=fl?'#fff':'#6e7168';cross(1,0);cx.fill();
-  cx.save();cross(1,0);cx.clip();cx.strokeStyle=fl?'#fff':'#4f524a';cx.lineWidth=10;cx.stroke();cx.restore();
-  // slab joints (the grid from the drawing)
-  cx.strokeStyle='rgba(30,32,28,.45)';cx.lineWidth=2;cx.beginPath();
-  for(const k of[-.5,.5]){cx.moveTo(k*C,-1.5*C);cx.lineTo(k*C,1.5*C);cx.moveTo(-1.5*C,k*C);cx.lineTo(1.5*C,k*C)}
-  for(const k of[-1.5,1.5]){cx.moveTo(k*C,-1.5*C);cx.lineTo(k*C,1.5*C);cx.moveTo(-1.5*C,k*C);cx.lineTo(1.5*C,k*C)}cx.stroke();
+  cx.save();cx.translate(6,8);cx.fillStyle='rgba(0,0,0,.3)';shape();cx.fill();cx.restore();
+  // concrete
+  cx.fillStyle=fl?'#fff':'#4f524a';shape();cx.fill();
+  cx.fillStyle=fl?'#fff':'#6e7168';for(const[w,h]of RS){cx.fillRect(-w*C+5,-h*C+5,w*2*C-10,h*2*C-10)}
+  // slab joints
+  cx.save();shape();cx.clip();cx.strokeStyle='rgba(30,32,28,.45)';cx.lineWidth=2;cx.beginPath();
+  for(const[w,h]of RS){for(let x=-w+1;x<w-.01;x++){cx.moveTo(x*C,-h*C+5);cx.lineTo(x*C,h*C-5)}for(let y=-h+1;y<h-.01;y++){cx.moveTo(-w*C+5,y*C);cx.lineTo(w*C-5,y*C)}}
+  cx.stroke();cx.restore();
   // firing slits on the four arms
   // bolts on the corners
-  cx.fillStyle='rgba(255,255,255,.25)';for(const[a,b]of[[-1,-2],[1,-2],[-1,2],[1,2],[-2,-1],[2,-1],[-2,1],[2,1]]){cx.beginPath();cx.arc(a*C*1.15,b*C*1.05,2.5,0,7);cx.fill()}
+  cx.fillStyle='rgba(255,255,255,.25)';for(const[w,h]of RS)for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){cx.beginPath();cx.arc(a*(w*C-10),b*(h*C-10),2.5,0,7);cx.fill()}
   drawBunkerGuns(e);
   // team-coloured ring around the gun pit
   cx.strokeStyle=col;cx.lineWidth=4;cx.beginPath();cx.arc(0,0,C*.78,0,7);cx.stroke();
@@ -464,17 +500,25 @@ function drawTower(e){
   for(const ey of[-1,1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(C*.12,ey*C*.2,C*.14,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(C*.18,ey*C*.2,C*.07,0,7);cx.fill()}
   cx.restore();
 }
-const BOSS_T={k:'boss',hp:400,spd:28,r:66,coins:100,range:13,dmg:3,bs:300,blife:3};
+const BOSS_T={k:'boss',hp:400,spd:28,r:66,coins:100,range:13*RANGE,dmg:3,bs:300,blife:3*RANGE};
 function spawnBoss(){
   if(boss)return;
   const a=Math.random()*Math.PI*2,d=9*FS*TS;const x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
   const r=BOSS_T.r;for(let ty=Math.floor((y-r)/TS)-1;ty<=Math.floor((y+r)/TS)+1;ty++)for(let tx=Math.floor((x-r)/TS)-1;tx<=Math.floor((x+r)/TS)+1;tx++)if(tile(tx,ty))mods.set(tkey(tx,ty),{t:0,at:now+60000});
-  const hp=BOSS_T.hp*(1+(freeMode?0:(level-1)*.25));
-  boss={x,y,r,T:BOSS_T,col:{id:'boss',c:'#5a5f55'},hp,max:hp,ang:Math.atan2(P.y-y,P.x-x),tur:Math.atan2(P.y-y,P.x-x),t2:[0,0],cd:2,cd2:[1,1.6],burst2:[0,0],spawn:1.5,tread:0,hit:0,boss:true};
+  const bk=freeMode?['mammoth','hydra','titan'][Math.random()*3|0]:['mammoth','hydra','titan'][(level-1)%3];
+  const hp=BOSS_T.hp*(1+(freeMode?0:(level-1)*.25))*(bk==='titan'?.8:bk==='hydra'?.9:1);
+  boss={x,y,r,T:BOSS_T,col:{id:'boss',c:'#5a5f55'},hp,max:hp,ang:Math.atan2(P.y-y,P.x-x),tur:Math.atan2(P.y-y,P.x-x),t2:[0,0],cd:2,cd2:[1,1.6],burst2:[0,0],bk,rcd:2.5,spawn:1.5,tread:0,hit:0,boss:true};
   enemies.push(boss);shake=14;boomSnd(true);
-  say(tr('Внимание! Идёт босс, танк-Мамонт!','Warning! The boss is coming, the Mammoth tank!'));
+  say({mammoth:'Warning! The boss is coming, the Mammoth tank!',hydra:'Warning! The boss is coming, the Hydra rocket tank!',titan:'Warning! The boss is coming, the Sky Titan helicopter!'}[bk]);
   for(let i=0;i<3;i++)setTimeout(()=>snd(110,.35,'sawtooth',.08,70),i*400);
   drawGoal(true);
+}
+function updTitan(e,dt,dx,dy,d){ // flying boss: circles the player, twin machine guns
+  e.orb=e.orb||1;if(Math.random()<dt*.1)e.orb=-e.orb;let a=Math.atan2(dy,dx);const dd=d/TS;if(dd<5)a+=Math.PI;else if(dd<9)a+=e.orb*Math.PI/2;
+  e.vx=(e.vx||0)+(Math.cos(a)*75-(e.vx||0))*Math.min(1,dt*1.5);e.vy=(e.vy||0)+(Math.sin(a)*75-(e.vy||0))*Math.min(1,dt*1.5);e.x+=e.vx*dt;e.y+=e.vy*dt;e.ang=Math.atan2(e.vy,e.vx);
+  e.tur+=angDiff(e.tur,Math.atan2(dy,dx))*Math.min(1,dt*2);e.cd-=dt;
+  if(P.broken<=0&&d<e.T.range*TS&&e.cd<=0){const c=Math.cos(e.tur),s_=Math.sin(e.tur);for(const side of[-1,1]){const aa=e.tur+rnd(-.06,.06);bullets.push({x:e.x+c*e.r*.9-s_*side*14,y:e.y+s_*e.r*.9+c*side*14,vx:Math.cos(aa)*420,vy:Math.sin(aa)*420,mine:false,dmg:.3,small:true,life:e.T.blife,owner:e,air:true})}
+    snd(600,.03,'square',.015,400);e.burst=(e.burst||0)+1;if(e.burst>=10){e.burst=0;e.cd=rnd(1.2,1.8)}else e.cd=.1}
 }
 function bossTurrets(e){const c=Math.cos(e.ang),s_=Math.sin(e.ang),r=e.r;return[[-.55,-.62],[-.55,.62]].map(([a,b])=>({x:e.x+c*a*r-s_*b*r,y:e.y+s_*a*r+c*b*r}))}
 function updBoss(e,dt){
@@ -482,6 +526,12 @@ function updBoss(e,dt){
   e.hit=Math.max(0,e.hit-dt);
   if(freezeT>0)return;
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);
+  // every boss has rockets (any vehicle)
+  e.rcd-=dt;if(e.rcd<=0&&P.broken<=0&&d<e.T.range*TS){const a=Math.atan2(dy,dx);
+    if(e.bk==='hydra'){e.rcd=rnd(3.5,5);for(const side of[-1,1]){const ox=-Math.sin(e.tur)*side*e.r*.3,oy=Math.cos(e.tur)*side*e.r*.3;fireERK(e,e.x+ox,e.y+oy,a,'mix',3)}}
+    else if(e.bk==='titan'){e.rcd=rnd(4,6);fireERK(e,e.x,e.y,a,'mix',4)}
+    else{e.rcd=rnd(4.5,6.5);for(const t of bossTurrets(e))fireERK(e,t.x,t.y,a,'mix',1)}}
+  if(e.bk==='titan')return updTitan(e,dt,dx,dy,d);
   e.ang+=Math.max(-.35*dt,Math.min(.35*dt,angDiff(e.ang,Math.atan2(dy,dx))));
   if(d>4*TS){const vx=Math.cos(e.ang)*e.T.spd*dt,vy=Math.sin(e.ang)*e.T.spd*dt;
     const nx=e.x+vx*8,ny=e.y+vy*8,r=e.r;
@@ -491,7 +541,7 @@ function updBoss(e,dt){
   e.tur+=Math.max(-1.1*dt,Math.min(1.1*dt,angDiff(e.tur,Math.atan2(dy,dx))));
   e.cd-=dt;
   const inRange=P.broken<=0&&d<e.T.range*TS;
-  if(inRange&&e.cd<=0&&Math.abs(angDiff(e.tur,Math.atan2(dy,dx)))<.2){
+  if(e.bk!=='hydra'&&inRange&&e.cd<=0&&Math.abs(angDiff(e.tur,Math.atan2(dy,dx)))<.2){
     e.cd=rnd(2.6,3.4);
     for(const off of[-.2,.2]){const c=Math.cos(e.tur),s_=Math.sin(e.tur),L=e.r*1.55;
       bullets.push({x:e.x+c*L-s_*off*e.r,y:e.y+s_*L+c*off*e.r,vx:c*e.T.bs,vy:s_*e.T.bs,mine:false,dmg:e.T.dmg,heavy:true,huge:true,life:e.T.blife,owner:e,air:!!V().fly})}
@@ -499,10 +549,11 @@ function updBoss(e,dt){
   }
   // two machine-gun turrets
   bossTurrets(e).forEach((t,i)=>{const a=Math.atan2(P.y-t.y,P.x-t.x);e.t2[i]+=angDiff(e.t2[i],a)*Math.min(1,dt*3);e.cd2[i]-=dt;
-    if(inRange&&e.cd2[i]<=0&&Math.hypot(P.x-t.x,P.y-t.y)<9*TS){const aa=e.t2[i]+rnd(-.08,.08);bullets.push({x:t.x+Math.cos(aa)*16,y:t.y+Math.sin(aa)*16,vx:Math.cos(aa)*360,vy:Math.sin(aa)*360,mine:false,dmg:.2,small:true,life:2,owner:e,air:!!V().fly});snd(600,.03,'square',.015,400);
+    if(inRange&&e.cd2[i]<=0&&Math.hypot(P.x-t.x,P.y-t.y)<9*TS*RANGE){const aa=e.t2[i]+rnd(-.08,.08);bullets.push({x:t.x+Math.cos(aa)*16,y:t.y+Math.sin(aa)*16,vx:Math.cos(aa)*360,vy:Math.sin(aa)*360,mine:false,dmg:.2,small:true,life:2*RANGE,owner:e,air:!!V().fly});snd(600,.03,'square',.015,400);
       e.burst2[i]++;if(e.burst2[i]>=8){e.burst2[i]=0;e.cd2[i]=rnd(1.4,2.2)}else e.cd2[i]=.12}});
 }
 function drawBoss(e){
+  if(e.bk==='titan'){drawHeli(e.x,e.y,e.ang,e.tur,freezeT>0?'#a9d4ee':'#4d5348',e.r*.62,{flash:e.hit>0,barrels:3,enemy:1});return}
   const r=e.r,fl=e.hit>0,body=freezeT>0?'#a9d4ee':'#5a5f55',dark='#3a3e37',lite='#767c70';
   cx.save();cx.translate(e.x,e.y);
   cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(6,9,r*1.25,r*1.05,0,0,7);cx.fill();
@@ -519,9 +570,12 @@ function drawBoss(e){
   cx.fillStyle=dark;rr(-r*.92,-r*.3,r*.22,r*.6,4);cx.fill();cx.strokeStyle='#22251f';cx.lineWidth=2;for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(-r*.9,-r*.24+i*r*.16);cx.lineTo(-r*.72,-r*.24+i*r*.16);cx.stroke()}
   cx.restore();
   // small turrets
-  bossTurrets(e).forEach((t,i)=>{cx.save();cx.translate(t.x,t.y);cx.rotate(e.t2[i]);cx.fillStyle=fl?'#fff':dark;rr(0,-3,20,6,3);cx.fill();cx.fillStyle=fl?'#fff':lite;cx.beginPath();cx.arc(0,0,11,0,7);cx.fill();cx.strokeStyle=dark;cx.lineWidth=2;cx.stroke();cx.restore()});
-  // main turret with twin cannons
+  bossTurrets(e).forEach((t,i)=>{cx.save();cx.translate(t.x,t.y);cx.rotate(e.t2[i]);cx.fillStyle='#2c3036';rr(-14,-16,16,9,3);cx.fill();cx.fillStyle='#e8322b';cx.beginPath();cx.arc(0,-11.5,3,0,7);cx.fill();cx.fillStyle=fl?'#fff':dark;rr(0,-3,20,6,3);cx.fill();cx.fillStyle=fl?'#fff':lite;cx.beginPath();cx.arc(0,0,11,0,7);cx.fill();cx.strokeStyle=dark;cx.lineWidth=2;cx.stroke();cx.restore()});
+  // main turret with twin cannons (Hydra: big rocket rack)
   cx.save();cx.translate(e.x,e.y);cx.rotate(e.tur);
+  if(e.bk==='hydra'){cx.fillStyle=fl?'#fff':dark;rr(-r*.6,-r*.62,r*1.35,r*1.24,r*.15);cx.fill();cx.fillStyle=fl?'#fff':lite;rr(-r*.55,-r*.57,r*1.25,r*1.14,r*.12);cx.fill();
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=r*(-.38+i*.3),y=r*(-.42+j*.28);cx.fillStyle='#1c1e1a';cx.beginPath();cx.arc(x,y,r*.1,0,7);cx.fill();cx.fillStyle=['#b8bcc4','#e8322b','#b04cff'][(i+j)%3];cx.beginPath();cx.arc(x,y,r*.05,0,7);cx.fill()}
+    cx.restore();return}
   for(const off of[-.2,.2]){cx.fillStyle=fl?'#fff':dark;rr(r*.2,off*r-r*.08,r*1.4,r*.16,4);cx.fill();cx.fillStyle=fl?'#fff':lite;rr(r*1.45,off*r-r*.11,r*.18,r*.22,4);cx.fill()}
   cx.fillStyle=fl?'#fff':dark;rr(-r*.55,-r*.48,r*.95,r*.96,r*.2);cx.fill();
   cx.fillStyle=fl?'#fff':lite;rr(-r*.5,-r*.43,r*.85,r*.86,r*.18);cx.fill();
@@ -533,9 +587,9 @@ function drawBoss(e){
 function seesPlayer(e){
   if(P.broken>0)return false;
   const fly=V().fly;
-  const ptx=Math.floor(P.x/TS),pty=Math.floor(P.y/TS);if(!fly&&tile(ptx,pty)===4)return false; // hidden in bush
+  const ptx=Math.floor(P.x/TS),pty=Math.floor(P.y/TS);if(!fly&&!e.T.fly&&tile(ptx,pty)===4)return false; // hidden in bush
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);if(d>(e.T.range||8)*TS)return false;
-  if(fly)return true; // a helicopter is up in the air: walls do not hide it
+  if(fly||e.T.fly||e.bk==='titan')return true; // in the air: walls do not hide anything
   const n=Math.ceil(d/16);for(let i=1;i<n;i++){const t=tile(Math.floor((e.x+dx*i/n)/TS),Math.floor((e.y+dy*i/n)/TS));if(t===1||t===2)return false}
   return true;
 }
@@ -548,6 +602,7 @@ function updEnemy(e,dt){
   if(e.T===TOWER_T)return updTower(e,dt);
   enemyRocket(e,dt);
   e.think-=dt;e.cd-=dt;
+  if(e.T.fly)return updFlyer(e,dt);
   const sees=seesPlayer(e);
   if(e.think<=0){
     e.think=rnd(.8,2);
@@ -559,7 +614,7 @@ function updEnemy(e,dt){
     else if(Math.random()<.3)e.dir=Math.random()*4|0;
   }
   if(e.T.k==='fast'){e.dodgeT=Math.max(0,(e.dodgeT||0)-dt);if(e.dodgeT<=0){
-    for(const b of bullets){if(!b.mine||b.dead)continue;if(b.roll==null)b.roll=Math.random();if(b.roll>.88||1.1-b.life<.108)continue;const rx=e.x-b.x,ry=e.y-b.y,v2=b.vx*b.vx+b.vy*b.vy;const t=(rx*b.vx+ry*b.vy)/v2;
+    for(const b of bullets){if(!b.mine||b.dead)continue;if(b.roll==null)b.roll=Math.random();if(b.roll>.88||(now-(b.born||0))/1000<.108)continue;const rx=e.x-b.x,ry=e.y-b.y,v2=b.vx*b.vx+b.vy*b.vy;const t=(rx*b.vx+ry*b.vy)/v2;
       if(t<=0||t>.9)continue;const qx=rx-b.vx*t,qy=ry-b.vy*t;if(qx*qx+qy*qy>(e.r+14)**2)continue;
       // threat: move perpendicular to the shot, to the side we are already on
       let px=-b.vy,py=b.vx;if(px*qx+py*qy<0){px=-px;py=-py}if(qx*qx+qy*qy<4){if(Math.random()<.5){px=-px;py=-py}}
@@ -579,20 +634,21 @@ function updEnemy(e,dt){
     if(Math.random()<.5&&e.cd<1.5&&!sees){fireFrom(e,e.ang,false);e.cd=rnd(...e.T.cd)}// shoot the wall
     e.dir=(e.dir+(Math.random()<.5?1:3))%4;e.think=rnd(.6,1.4);
   }
-  if(sees&&e.cd<=0&&Math.abs(angDiff(e.tur,Math.atan2(P.y-e.y,P.x-e.x)))<.25){if(e.T.k==='sniper'){e.aimT=.9;snd(1400,.25,'sine',.03,1800)}else if(e.T.mg){fireFrom(e,e.tur+rnd(-.06,.06),false);e.burst=(e.burst||0)+1;if(e.burst>=8){e.burst=0;e.cd=rnd(1.2,2)}else e.cd=.12}else{fireFrom(e,e.tur,false);e.cd=rnd(...e.T.cd)*(level<3?1.3:1)}}
+  if(!e.T.noGun&&sees&&e.cd<=0&&Math.abs(angDiff(e.tur,Math.atan2(P.y-e.y,P.x-e.x)))<.25){if(e.T.k==='sniper'){e.aimT=.9;snd(1400,.25,'sine',.03,1800)}else if(e.T.mg){fireFrom(e,e.tur+rnd(-.06,.06),false);e.burst=(e.burst||0)+1;if(e.burst>=8){e.burst=0;e.cd=rnd(1.2,2)}else e.cd=.12}else{fireFrom(e,e.tur,false);e.cd=rnd(...e.T.cd)*(level<3?1.3:1)}}
 }
 
 /* ---------- bullets ---------- */
-function fireFrom(t,a,mine){
+function fireFrom(t,a,mine,eoff){
   const isP=t===P;const st=isP?stats():null;const v=isP?V():null;
-  const air=!isP&&V().fly&&seesPlayer(t); // shots at a helicopter go over walls
+  const air=!isP&&((V().fly&&seesPlayer(t))||!!(t.T&&t.T.fly)); // shots at a helicopter go over walls
   const big=isP&&P.buff.star>0;
   const shots=[];const nb=isP&&!v.fly?barrelsOf():1;
-  for(const off of barrelOffs(nb))shots.push({o:0,off:off*t.r});
+  for(const off of barrelOffs(nb))shots.push({o:0,off:(eoff||off)*t.r});
+  if(!isP&&t.T&&t.T.mg>1&&eoff==null)shots.push({o:0,off:-.3*t.r}),shots[0].off=.3*t.r;
   if(isP&&P.buff.triple>0)shots.push({o:-0.4,off:0},{o:0.4,off:0});
   for(const {o,off} of shots){const aa=a+o+(isP&&v.mg?rnd(-.05,.05):0);const len=t.r*(t.T&&t.T.k==='sniper'?2:isP&&v.fly?.9:1.3);const px=Math.cos(a+Math.PI/2)*off,py=Math.sin(a+Math.PI/2)*off;
     const bs=isP?v.bs:(t.T&&t.T.bs)||300;
-    bullets.push({x:t.x+px+Math.cos(aa)*len,y:t.y+py+Math.sin(aa)*len,vx:Math.cos(aa)*bs,vy:Math.sin(aa)*bs,mine:isP,dmg:isP?st.dmg*(big?2:1):(t.T&&t.T.dmg)||1,small:!isP&&t.T&&t.T.mg,heavy:!isP&&t.T&&t.T.dmg>1,big,life:isP?v.life:(t.T&&t.T.blife)||2.2,owner:t,col:isP?'#fff6a8':'#ffffff',mg:isP&&!!v.mg,rocket:isP&&!!v.fly,air:isP?!!v.fly:air,splash:isP?v.splash||0:0,rk:isP&&v.fly?RK():null,tgt:isP&&v.fly?P.aimE:null,land:isP&&v.fly?Math.max(4,Math.min(P.aimD?P.aimD-len:1e9,v.bs*v.life)):0})}
+    bullets.push({x:t.x+px+Math.cos(aa)*len,y:t.y+py+Math.sin(aa)*len,vx:Math.cos(aa)*bs,vy:Math.sin(aa)*bs,mine:isP,dmg:isP?st.dmg*(big?2:1):(t.T&&t.T.dmg)||1,small:!isP&&t.T&&t.T.mg,heavy:!isP&&t.T&&t.T.dmg>1,big,life:isP?v.life:(t.T&&t.T.blife)||2.2,owner:t,born:now,col:isP?'#fff6a8':'#ffffff',mg:isP&&!!v.mg,rocket:isP&&!!v.fly,air:isP?!!v.fly:air,splash:isP?v.splash||0:0,rk:isP&&v.fly?RK():null,tgt:isP&&v.fly?P.aimE:null,land:isP&&v.fly?Math.max(4,Math.min(P.aimD?P.aimD-len:1e9,v.bs*v.life)):0})}
   if(isP){if(v.mg)snd(big?380:760,.035,'square',.03,big?200:480);else if(v.fly)snd(big?150:210,.16,'sawtooth',.05,big?60:90);else snd(big?260:420,.09,'square',.05,big?120:200)}else if(t.T&&t.T.mg)snd(600,.03,'square',.015,400);else snd(t.T&&t.T.dmg>1?120:220,.1,'square',.04,t.T&&t.T.dmg>1?60:140);
   if(isP&&v.mg)burst(t.x+Math.cos(a)*t.r*1.5,t.y+Math.sin(a)*t.r*1.5,['#fff','#ffe08a'],1,60,3);
   else if(!(t.T&&t.T.mg))burst(t.x+Math.cos(a)*t.r*1.4,t.y+Math.sin(a)*t.r*1.4,['#fff','#ffe08a'],4,90,4);
@@ -603,6 +659,7 @@ function updBullets(dt){
     if(b.erk&&ERK[b.erk].home&&b.life>ERK_LIFE/3&&P.broken<=0){ // enemy homing rocket: steers only during the first 2/3 of its flight
       const want=Math.atan2(P.y-b.y,P.x-b.x),a=Math.atan2(b.vy,b.vx),na=a+Math.max(-ERK[b.erk].home*dt,Math.min(ERK[b.erk].home*dt,angDiff(a,want))),v_=Math.hypot(b.vx,b.vy);b.vx=Math.cos(na)*v_;b.vy=Math.sin(na)*v_}
     if(b.erk&&Math.random()<dt*18)parts.push({x:b.x,y:b.y,vx:rnd(-12,12),vy:rnd(-12,12),life:.35,max:.35,col:'rgba(200,200,200,.55)',r:rnd(3,5)});
+    if(b.mine&&!b.land&&b.rk&&b.rk.home&&b.tgt&&!b.tgt.dead){const want=Math.atan2(b.tgt.y-b.y,b.tgt.x-b.x),a=Math.atan2(b.vy,b.vx),na=a+Math.max(-5*dt,Math.min(5*dt,angDiff(a,want))),v_=Math.hypot(b.vx,b.vy);b.vx=Math.cos(na)*v_;b.vy=Math.sin(na)*v_}
     if(b.mine&&b.land&&b.rk&&b.rk.home&&b.tgt&&!b.tgt.dead){ // homing: steer to the target and come down on it
       const want=Math.atan2(b.tgt.y-b.y,b.tgt.x-b.x),a=Math.atan2(b.vy,b.vx),na=a+Math.max(-5*dt,Math.min(5*dt,angDiff(a,want))),v_=Math.hypot(b.vx,b.vy);
       b.vx=Math.cos(na)*v_;b.vy=Math.sin(na)*v_;b.land=(b.flown||0)+Math.hypot(b.tgt.x-b.x,b.tgt.y-b.y);b.life=Math.max(b.life,.3)}
@@ -617,11 +674,11 @@ function updBullets(dt){
       if(t===1&&b.mg){b.dead=true;const k=tkey(tx,ty);const n=(chips.get(k)||0)+1; // machine gun: 3 hits break a brick
         if(n>=3){chips.delete(k);breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],10,160,6);snd(150,.12,'sawtooth',.04,60)}
         else{chips.set(k,n);burst(b.x,b.y,[world.brick,world.mortar],3,100,3);snd(500,.03,'square',.02)}}
-      else if(t===1){breakTile(tx,ty);b.dead=true;burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],10,160,6);snd(150,.12,'sawtooth',.04,60)}
+      else if(t===1){breakTile(tx,ty);b.dead=true;if(b.rocket)rocketBlast(b,null);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],10,160,6);snd(150,.12,'sawtooth',.04,60)}
       else if(t===2){b.dead=true;if(b.big){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,['#ccd','#889'],12,180,6);boomSnd(false)}else{burst(b.x,b.y,'#fff',5,120,3);snd(900,.05,'square',.03)}}
       if(b.dead)break;
       if(b.mine){
-        for(const e of enemies){if(e.dead||e.spawn>0)continue;if(hitsE(e,b.x,b.y,4)){b.dead=true;hitEnemy(e,b.dmg);if(b.splash)rocketBlast(b,e);break}}
+        for(const e of enemies){if(e.dead||e.spawn>0)continue;if(hitsE(e,b.x,b.y,4)){b.dead=true;hitEnemy(e,b.dmg);if(b.splash){stunE(e,b);rocketBlast(b,e)}break}}
         for(const c of crates){if(!c.dead&&(c.x-b.x)**2+(c.y-b.y)**2<22*22){b.dead=true;bumpCrate(c);break}}
       }else if(P.broken<=0&&(P.x-b.x)**2+(P.y-b.y)**2<(P.r+3)**2){b.dead=true;hitPlayer(b.dmg)}
     }
@@ -629,6 +686,11 @@ function updBullets(dt){
   // bullets cancel each other
   for(let i=0;i<bullets.length;i++){const a=bullets[i];if(a.dead||!a.mine||a.land)continue;for(let j=0;j<bullets.length;j++){const b=bullets[j];if(b.dead||b.mine)continue;if((a.x-b.x)**2+(a.y-b.y)**2<14*14){a.dead=b.dead=true;burst(a.x,a.y,['#fff','#ffe08a'],8,120,4);snd(700,.06,'triangle',.05)}}}
   bullets=bullets.filter(b=>!b.dead);
+}
+function groundRocket(){ // rocket from the pod of the tank / hovertank: flies low, hits walls and enemies, small blast
+  const R_=RK(),big=P.buff.star>0,a=P.tur+(R_.gap<.5?rnd(-.05,.05):0),side=(P.rkN%2?1:-1),ox=-Math.sin(P.tur)*side*P.r*.7,oy=Math.cos(P.tur)*side*P.r*.7;
+  bullets.push({x:P.x+ox+Math.cos(a)*P.r,y:P.y+oy+Math.sin(a)*P.r,vx:Math.cos(a)*520,vy:Math.sin(a)*520,mine:true,dmg:.6*R_.dmg*(big?2:1),big,rocket:true,rk:R_,tgt:P.aimE,splash:45,life:1.4*RANGE,owner:P});
+  snd(big?150:210,.16,'sawtooth',.05,big?60:90);burst(P.x+ox,P.y+oy,['#fff','#bbb'],4,70,3);
 }
 function heliGun(st){ // helicopter chin machine gun: fires down at the target spot
   const m=V().heliMg,big=P.buff.star>0;const L=P.r*1.2;
@@ -847,7 +909,7 @@ fb.addEventListener('pointerup',fUp);fb.addEventListener('pointercancel',fUp);
 
 /* ---------- update ---------- */
 function nearestTarget(rad){
-  let best=null,bd=rad||7*TS;
+  let best=null,bd=rad||7*TS*RANGE;
   for(const e of enemies){if(e.dead||e.spawn>0)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){
     // line of sight (bricks ok to shoot through? prefer clear)
     let clear=true;const n=Math.ceil(d/16);for(let i=1;i<n;i++){const t=tile(Math.floor((P.x+(e.x-P.x)*i/n)/TS),Math.floor((P.y+(e.y-P.y)*i/n)/TS));if(t===2&&!V().fly){clear=false;break}}
@@ -883,7 +945,7 @@ function update(dt){
       else if(!vv.fly&&Math.random()<dt*10)parts.push({x:P.x-Math.cos(P.ang)*20,y:P.y-Math.sin(P.ang)*20,vx:rnd(-10,10),vy:rnd(-10,10),life:.5,max:.5,col:'rgba(255,255,255,.7)',r:rnd(3,6)});
     }
     // turret
-    const vv=V();const tgt=nearestTarget(vv.aim||vv.heliMg?7*TS*1.5:7*TS);let want=P.ang;const tgtD=tgt?Math.hypot(tgt.x-P.x,tgt.y-P.y):0;
+    const vv=V();const tgt=nearestTarget((vv.aim||vv.heliMg?7*TS*1.5:7*TS)*RANGE);let want=P.ang;const tgtD=tgt?Math.hypot(tgt.x-P.x,tgt.y-P.y):0;
     P.aimD=tgt?tgtD:null;P.aimE=tgt; // helicopter shots come down on this spot
     let wallAim=false;
     if(tgt)want=Math.atan2(tgt.y-P.y,tgt.x-P.x);
@@ -895,11 +957,14 @@ function update(dt){
     }
     P.tur+=angDiff(P.tur,want)*Math.min(1,dt*10);
     const aimed=(tgt||wallAim)&&Math.abs(angDiff(P.tur,want))<.15;
-    const near=!tgt||!(vv.heliMg)||tgtD<=7*TS; // helicopter rockets auto-fire only at the usual distance
+    const near=!tgt||!(vv.heliMg)||tgtD<=7*TS*RANGE; // helicopter rockets auto-fire only at the usual distance
     if(vv.fly){const R_=RK();if(P.rkN==null||P.rkId!==R_.id){P.rkN=0;P.rkId=R_.id}
       const midBurst=P.rkN>0&&R_.gap<.5; // a rapid burst keeps going once started
       if(P.cd<=0&&(midBurst||firing||(autoFire&&aimed&&near))){fireFrom(P,P.tur,true);P.rkN++;if(P.rkN>=R_.n){P.rkN=0;P.cd=R_.cd}else P.cd=R_.gap}}
     else if(P.cd<=0&&(firing||(autoFire&&aimed&&near))){fireFrom(P,P.tur,true);P.cd=st.cd*(firing?1:1.35)}
+    if(!vv.fly){const R_=RK();if(P.rkN==null||P.rkId!==R_.id){P.rkN=0;P.rkId=R_.id}P.rcd=(P.rcd||0)-dt; // tank & hovertank rocket pod: same series as the helicopter
+      const midBurst=P.rkN>0&&R_.gap<.5;
+      if(P.rcd<=0&&(midBurst||firing||(autoFire&&tgt&&tgtD<=7*TS*RANGE&&Math.abs(angDiff(P.tur,want))<.25))){groundRocket();P.rkN++;if(P.rkN>=R_.n){P.rkN=0;P.rcd=R_.cd}else P.rcd=R_.gap}}
     if(vv.heliMg&&P.cd2<=0&&(firing||(autoFire&&aimed))){heliGun(st);P.cd2=st.mgcd*(firing?1:1.35)}
   }
   cam.x+=(P.x-cam.x)*Math.min(1,dt*6);cam.y+=(P.y-cam.y)*Math.min(1,dt*6);
@@ -945,12 +1010,13 @@ function drawTank(x,y,ang,tur,col,s,o){
   cx.fillStyle='rgba(255,255,255,.25)';rr(-s*.75,-s*.48,s*1.5,s*.35,s*.18);cx.fill();
   cx.rotate(tur-ang);
   // barrels (1-3, parallel)
-  const nb=o.barrels||1;let bw=nb>1?.24:.34,bl=1.35;
+  const nb=o.cls==='rkt'||o.cls==='rkh'?0:o.barrels||1;let bw=nb>1?.24:.34,bl=1.35;
   if(o.cls==='fast'){bl=1.05;bw=.26}else if(o.cls==='tough'){bl=1.2;bw=.46}else if(o.cls==='sniper'){bl=2.1;bw=.2}
   if(o.aim>0){cx.save();cx.strokeStyle=`rgba(255,70,50,${.6+.3*Math.sin(now/50)})`;cx.lineWidth=3.5;cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(s*bl,0);cx.lineTo(o.aimLen||s*12,0);cx.stroke();cx.restore()}
   for(const bo of barrelOffs(nb)){const y0=bo*s;
     cx.fillStyle=o.flash?'#fff':dark;rr(0,y0-s*bw/2,s*bl,s*bw,s*.1);cx.fill();
     cx.fillStyle=o.flash?'#fff':col;rr(s*(bl-.2),y0-s*(bw/2+.04),s*.28,s*(bw+.08),s*.08);cx.fill()}
+  if(o.cls==='rkt'||o.cls==='rkh'){const n=o.cls==='rkh'?3:2;cx.fillStyle=o.flash?'#fff':'#3a3e44';rr(-s*.35,-s*.5,s*1.25,s*1.0,s*.15);cx.fill();for(let i=0;i<n;i++)for(const yy of[-.22,.22]){cx.fillStyle='#1c1e1a';cx.beginPath();cx.arc(s*(.75-i*.32),yy*s,s*.13,0,7);cx.fill();cx.fillStyle=i%2?'#b04cff':'#e8322b';cx.beginPath();cx.arc(s*(.75-i*.32),yy*s,s*.07,0,7);cx.fill()}}
   if(o.cls==='sniper'){cx.fillStyle='#22262b';rr(s*.1,-s*.62,s*.7,s*.22,s*.1);cx.fill();cx.fillStyle='#ff4a3a';cx.beginPath();cx.arc(s*.8,-s*.51,s*.08,0,7);cx.fill()}
   // turret
   cx.fillStyle=o.flash?'#fff':col;cx.beginPath();cx.arc(0,0,s*.56,0,Math.PI*2);cx.fill();
@@ -989,7 +1055,8 @@ function drawHover(x,y,ang,tur,col,s,o){
     cx.fillStyle='rgba(0,0,0,.35)';for(let i=0;i<4;i++){cx.beginPath();cx.arc(s*(.35+i*.16),y0,s*.04,0,7);cx.fill()}}
   // small turret
   cx.fillStyle=fl?'#fff':col;cx.beginPath();cx.arc(0,0,s*.42,0,7);cx.fill();cx.strokeStyle=dark;cx.lineWidth=2.5;cx.stroke();
-  cx.fillStyle='#fff';cx.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*.4-Math.PI/2,a2=a+Math.PI*.2;cx.lineTo(Math.cos(a)*s*.24,Math.sin(a)*s*.24);cx.lineTo(Math.cos(a2)*s*.1,Math.sin(a2)*s*.1)}cx.closePath();cx.fill();
+  if(o.eyes){for(const ey of[-1,1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(s*.1,ey*s*.18,s*.15,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(s*.16,ey*s*.18,s*.08,0,7);cx.fill()}}
+  else{cx.fillStyle='#fff';cx.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*.4-Math.PI/2,a2=a+Math.PI*.2;cx.lineTo(Math.cos(a)*s*.24,Math.sin(a)*s*.24);cx.lineTo(Math.cos(a2)*s*.1,Math.sin(a2)*s*.1)}cx.closePath();cx.fill()}
   cx.restore();
 }
 function drawHeli(x,y,ang,tur,col,s,o){
@@ -1006,14 +1073,14 @@ function drawHeli(x,y,ang,tur,col,s,o){
   // skids
   cx.strokeStyle='#2c3036';cx.lineWidth=s*.09;cx.lineCap='round';for(const side of[-1,1]){cx.beginPath();cx.moveTo(-s*.75,side*s*.55);cx.lineTo(s*.65,side*s*.55);cx.stroke()}
   // stub wings with rocket pods (1-3 per side by Multi cannon)
-  const nb=o.barrels||1;
-  cx.fillStyle=fl?'#fff':dark;rr(-s*.25,-s*.95,s*.42,s*1.9,s*.12);cx.fill();
+  const nb=o.barrels==null?1:o.barrels;
+  if(nb){cx.fillStyle=fl?'#fff':dark;rr(-s*.25,-s*.95,s*.42,s*1.9,s*.12);cx.fill()}
   for(const side of[-1,1]){for(let k=0;k<nb;k++){const yy=side*(s*.62+k*s*.17);cx.fillStyle=fl?'#fff':'#3a3e44';rr(-s*.35,yy-s*.08,s*.75,s*.16,s*.08);cx.fill();cx.fillStyle='#e8c34a';cx.beginPath();cx.arc(s*.4,yy,s*.05,0,7);cx.fill()}}
   // fuselage
   cx.fillStyle=fl?'#fff':col;cx.beginPath();cx.ellipse(0,0,s*.95,s*.5,0,0,7);cx.fill();
   cx.fillStyle='rgba(255,255,255,.22)';cx.beginPath();cx.ellipse(-s*.1,-s*.2,s*.65,s*.16,0,0,7);cx.fill();
   // cockpit glass
-  cx.fillStyle='#8fd3f0';cx.beginPath();cx.ellipse(s*.48,0,s*.38,s*.32,0,0,7);cx.fill();
+  cx.fillStyle=o.enemy?'#ff7a66':'#8fd3f0';cx.beginPath();cx.ellipse(s*.48,0,s*.38,s*.32,0,0,7);cx.fill();
   cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.ellipse(s*.55,-s*.12,s*.16,s*.07,-.4,0,7);cx.fill();
   // chin gun
   cx.fillStyle='#2c3036';rr(s*.75,-s*.06,s*.45,s*.12,s*.05);cx.fill();
@@ -1057,11 +1124,14 @@ function render(){
   // pickups
   for(const p of pickups){if(p.k==='coin')coinDraw(p.x,p.y,p.t+p.x,9);else{const b=Math.sin(p.t*4)*3;const blink=p.t>20&&Math.floor(p.t*6)%2;if(blink)continue;cx.fillStyle='rgba(30,33,27,.85)';cx.beginPath();cx.arc(p.x,p.y+b,18,0,7);cx.fill();cx.strokeStyle='#ffad00';cx.lineWidth=3;cx.stroke();cx.font='22px system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(BUFFS[p.k].ico,p.x,p.y+b+1)}}
   // enemies
+  const flyers=[];
   for(const e of enemies){
     if(e.stun>0){cx.font='18px system-ui';cx.textAlign='center';for(let i=0;i<3;i++){const a=now/250+i*2.1;cx.fillText('💫',e.x+Math.cos(a)*e.r*.8,e.y-e.r-14+Math.sin(a)*5)}}
+    if(e.boss&&e.bk==='titan'){flyers.push(e);continue}
     if(e.boss){if(e.spawn>0){cx.globalAlpha=Math.max(0,1-e.spawn/1.5);drawBoss(e);cx.globalAlpha=1}else drawBoss(e);continue}
     if(e.spawn>0){const k=1-e.spawn;cx.save();cx.translate(e.x,e.y);cx.rotate(now/200);cx.strokeStyle=e.col.c;cx.lineWidth=4;for(let i=0;i<4;i++){cx.rotate(Math.PI/2);cx.beginPath();cx.moveTo(6,0);cx.lineTo(10+k*16,0);cx.stroke()}cx.restore();continue}
-    if(e.T===TOWER_T)drawTower(e);else drawTank(e.x,e.y,e.ang,e.tur,freezeT>0?'#bfe6ff':e.col.c,e.r,{eyes:1,angry:seesPlayer(e),tread:e.tread,flash:e.hit>0,cls:e.T.k,aim:e.aimT,aimLen:Math.hypot(P.x-e.x,P.y-e.y)});
+    if(e.T.fly){flyers.push(e);continue}
+    if(e.T===TOWER_T)drawTower(e);else if(e.T.hover)drawHover(e.x,e.y,e.ang,e.tur,freezeT>0?'#bfe6ff':e.col.c,e.r,{eyes:1,flash:e.hit>0,barrels:e.T.mg>1?2:1});else drawTank(e.x,e.y,e.ang,e.tur,freezeT>0?'#bfe6ff':e.col.c,e.r,{eyes:1,angry:seesPlayer(e),tread:e.tread,flash:e.hit>0,cls:e.T.k,aim:e.aimT,aimLen:Math.hypot(P.x-e.x,P.y-e.y)});
     if(freezeT>0){cx.font='16px system-ui';cx.textAlign='center';cx.fillText('❄️',e.x,e.y-e.r-12)}
     if(e.max>1){const w=e.r*2;cx.fillStyle='rgba(0,0,0,.25)';rr(e.x-w/2,e.y-e.r-12,w,6,3);cx.fill();cx.fillStyle='#7bd64a';rr(e.x-w/2,e.y-e.r-12,w*Math.max(0,e.hp/e.max),6,3);cx.fill()}
   }
@@ -1069,6 +1139,7 @@ function render(){
   if(P){
     if(V().fly){}else if(P.broken>0){drawVeh(P.x,P.y,P.ang,P.tur,'#999',P.r,{});cx.font='26px system-ui';cx.textAlign='center';cx.fillText('🔧',P.x+Math.sin(now/120)*6,P.y-34);if(Math.random()<.3)parts.push({x:P.x+rnd(-8,8),y:P.y,vx:rnd(-10,10),vy:-50,life:.8,max:.8,col:'rgba(90,90,90,.6)',r:rnd(5,9)})}
     else if(!(P.inv>0&&Math.floor(now/90)%2))drawVeh(P.x,P.y,P.ang,P.tur,(SKINS.find(s=>s.id===skin)||SKINS[0]).c,P.r,{tread:P.tread,flash:P.hitFlash>.15,barrels:barrelsOf()});
+    if(!V().fly&&P.broken<=0){cx.save();cx.translate(P.x,P.y);cx.rotate(P.tur);for(const side of[-1,1]){cx.fillStyle='#2c3036';rr(-P.r*.55,side*P.r*.7-4,P.r*.8,8,3);cx.fill();cx.fillStyle=RK().tip;cx.beginPath();cx.arc(P.r*.25,side*P.r*.7,2.6,0,7);cx.fill()}cx.restore()}
     if(P.buff.shield>0&&P.broken<=0){cx.strokeStyle=`rgba(80,190,255,${.5+Math.sin(now/100)*.2})`;cx.lineWidth=4;cx.beginPath();cx.arc(P.x,P.y,P.r+12,0,7);cx.stroke();cx.fillStyle='rgba(80,190,255,.15)';cx.fill()}
     if(P.buff.magnet>0&&P.broken<=0){const rr_=stats().mag*2;cx.save();cx.strokeStyle=`rgba(255,210,70,${.25+.12*Math.sin(now/150)})`;cx.lineWidth=3;cx.setLineDash([10,10]);cx.lineDashOffset=-now/30;cx.beginPath();cx.arc(P.x,P.y,rr_,0,7);cx.stroke();cx.restore()}
     if(P.buff.star>0){cx.font='16px system-ui';cx.textAlign='center';cx.fillText('⭐',P.x+Math.cos(now/150)*28,P.y+Math.sin(now/150)*28)}
@@ -1084,6 +1155,10 @@ function render(){
     cx.fillStyle=b.mine?(b.big?'#ff6a00':'#ffde3a'):'#fff';cx.strokeStyle=b.mine?'#b85a00':'#e8322b';cx.lineWidth=2.5;cx.beginPath();cx.arc(b.x,b.y,b.big?8:b.mine?5.5:b.small?3:b.huge?10:b.heavy?7.5:5,0,7);cx.fill();cx.stroke()}
   // bushes on top
   for(let i=0;i<bushes.length;i+=2)drawBush(bushes[i]*TS,bushes[i+1]*TS,bushes[i],bushes[i+1]);
+  // enemy helicopters above walls and bushes
+  for(const e of flyers){if(e.boss){cx.globalAlpha=e.spawn>0?Math.max(0,1-e.spawn/1.5):1;drawBoss(e);cx.globalAlpha=1;continue}drawHeli(e.x,e.y,e.ang,e.tur,freezeT>0?'#bfe6ff':e.col.c,e.r*.95,{flash:e.hit>0,barrels:e.T.rk?Math.min(3,e.T.rk.salvo/2+.5|0):0,enemy:1,mg:e.T.mg});
+    if(e.stun>0){cx.font='18px system-ui';cx.textAlign='center';cx.fillText('💫',e.x,e.y-e.r-14)}
+    if(e.max>1){const w=e.r*2;cx.fillStyle='rgba(0,0,0,.25)';rr(e.x-w/2,e.y-e.r-16,w,6,3);cx.fill();cx.fillStyle='#7bd64a';rr(e.x-w/2,e.y-e.r-16,w*Math.max(0,e.hp/e.max),6,3);cx.fill()}}
   // helicopter flies above walls and bushes
   if(P&&V().fly){if(P.broken>0){drawHeli(P.x,P.y,P.ang,P.tur,'#999',P.r,{});cx.font='26px system-ui';cx.textAlign='center';cx.fillText('🔧',P.x+Math.sin(now/120)*6,P.y-34)}
     else if(!(P.inv>0&&Math.floor(now/90)%2))drawHeli(P.x,P.y,P.ang,P.tur,(SKINS.find(s=>s.id===skin)||SKINS[0]).c,P.r,{flash:P.hitFlash>.15,barrels:barrelsOf()})}
@@ -1148,14 +1223,14 @@ $('playBtn').onclick=()=>beginGame(false);
 $('freeBtn').onclick=()=>{initAudio();$('start').hidden=true;$('free').hidden=false;drawFree()};
 $('freeBack').onclick=()=>{$('free').hidden=true;$('start').hidden=false};
 $('freePlay').onclick=()=>{if(!freeCfg.cls.length){say(tr('Выбери хотя бы одного врага','Pick at least one enemy'));return}beginGame(true)};
-const CLS_NM={norm:['Обычный','Normal'],fast:['Быстрый','Fast'],tough:['Крепкий','Tough'],sniper:['Снайпер','Sniper']};
+const CLS_NM={norm:['Обычный','Normal'],fast:['Быстрый','Fast'],tough:['Крепкий','Tough'],sniper:['Снайпер','Sniper'],rkt:['','Rocket tank'],rkh:['','Heavy rocket tank'],hov:['','Hovertank'],hovh:['','Heavy hovertank'],hel:['','Scout heli'],helg:['','Gunship'],helh:['','Heavy heli']};
 function drawFree(){
   $('fWorlds').innerHTML=WORLDS.map((w,i)=>`<button class="fopt${freeCfg.w===i?' on':''}" data-w="${i}"><i style="background:linear-gradient(135deg,${w.g1} 50%,${w.brick} 50%)"></i>${tr(w.ru,w.en)}</button>`).join('');
   $('fCls').innerHTML=ETYPES.map(t=>`<button class="fopt${freeCfg.cls.includes(t.k)?' on':''}" data-c="${t.k}"><canvas width="68" height="68" data-cl="${t.k}"></canvas>${tr(...CLS_NM[t.k])}</button>`).join('');
-  $('fCls').querySelectorAll('canvas').forEach(c=>{const g=c.getContext('2d');cx=g;g.translate(34,34);drawTank(0,0,0,0,COLORS[1].c,t2r(c.dataset.cl),{eyes:1,cls:c.dataset.cl});cx=mainCx});
+  $('fCls').querySelectorAll('canvas').forEach(c=>{const g=c.getContext('2d');cx=g;g.translate(34,34);const T=ETYPES.find(t=>t.k===c.dataset.cl);if(T.fly){g.scale(.72,.72);drawHeli(0,0,0,0,COLORS[1].c,T.r,{enemy:1,barrels:T.rk?1:0})}else if(T.hover)drawHover(0,0,0,0,COLORS[1].c,Math.min(19,T.r),{eyes:1,barrels:T.mg>1?2:1});else drawTank(0,0,0,0,COLORS[1].c,t2r(c.dataset.cl),{eyes:1,cls:c.dataset.cl});cx=mainCx});
   $('fBoss').classList.toggle('on',!!freeCfg.boss);
 }
-function t2r(k){return k==='tough'?19:k==='fast'?14:16}
+function t2r(k){return k==='tough'||k==='rkh'?19:k==='fast'?14:16}
 $('fWorlds').onclick=e=>{const b=e.target.closest('button');if(!b)return;freeCfg.w=+b.dataset.w;store.set('free',freeCfg);snd(660,.08,'triangle');say(tr(WORLDS[freeCfg.w].ru,WORLDS[freeCfg.w].en));drawFree()};
 $('fCls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.c;const i=freeCfg.cls.indexOf(k);if(i>=0)freeCfg.cls.splice(i,1);else{freeCfg.cls.push(k);say(tr(...CLS_NM[k]))}store.set('free',freeCfg);snd(i>=0?520:880,.07,'triangle');drawFree()};
 $('fBoss').onclick=()=>{freeCfg.boss=!freeCfg.boss;store.set('free',freeCfg);snd(660,.08,'triangle');drawFree()};
@@ -1179,7 +1254,7 @@ function drawShop(){
     for(const u of UPS){const l=up[u.id];const max=l>=u.max;const c=upCost(u,l);
       let pips='';for(let i=0;i<u.max;i++)pips+=`<i class="${i<l?'on':''}"></i>`;
       h+=`<div class="it"><div class="ic">${u.id==='multi'?`<canvas width="92" height="92" data-mb="${Math.min(3,l+2)}"></canvas>`:u.ico}</div><div class="nm">${upName(u,l)[0]}<small>${upName(u,l)[1]}</small><div class="lvls">${pips}</div></div><button class="buy ${max?'max':coins<c?'no':''}" data-u="${u.id}">${max?'MAX':COIN_MINI+c}</button></div>`}
-    if(veh==='heli'){h+=`<div class="sub">Rockets</div>`;
+    {h+=`<div class="sub">Rockets</div>`;
       for(const r of ROCKETS){const own=rkOwn.includes(r.id),sel=rk===r.id;
         h+=`<div class="it"><div class="ic"><canvas width="92" height="92" data-rk="${r.id}"></canvas></div><div class="nm">${r.en}<small>${r.den}</small></div><button class="buy ${sel?'sel':own?'':coins<r.price?'no':''}" data-rkb="${r.id}">${sel?'✓':own?'Use':COIN_MINI+r.price}</button></div>`}}
   }else if(shopTab==='veh'){
