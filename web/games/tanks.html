@@ -327,7 +327,8 @@ const solidHover=t=>t===1||t===2;
 function tankBlocked(t,x,y){
   if(circleHitsTiles(x,y,t.r,t===P&&V().water?solidHover:solidT))return true;
   const all=[P,...enemies];
-  for(const o of all){if(!o||o===t||o.dead||o.spawn>0||(o===P&&V().fly))continue;const dx=o.x-x,dy=o.y-y,rr=o.r+t.r-4;if(dx*dx+dy*dy<rr*rr&&dx*dx+dy*dy<(o.x-t.x)**2+(o.y-t.y)**2)return true}
+  for(const o of all){if(!o||o===t||o.dead||o.spawn>0||(o===P&&V().fly))continue;
+    if(o.T===TOWER_T){if(crossDist(o,x,y)<t.r-2&&crossDist(o,t.x,t.y)>=t.r-2)return true;continue}const dx=o.x-x,dy=o.y-y,rr=o.r+t.r-4;if(dx*dx+dy*dy<rr*rr&&dx*dx+dy*dy<(o.x-t.x)**2+(o.y-t.y)**2)return true}
   return false;
 }
 function moveTank(t,dx,dy){
@@ -367,6 +368,8 @@ function spawnEnemy(forceColor){
   const col=forceColor||COLORS[Math.random()*COLORS.length|0];
   const hpMul=1+Math.max(0,level-3)*.15;
   enemies.push({x:s.x,y:s.y,r:T.r,T,col,hp:T.hp*hpMul,max:T.hp*hpMul,dir:(Math.random()*4|0),ang:0,tur:0,spd:T.spd*(1+Math.min(.4,level*.03)),cd:rnd(1.5,3),think:rnd(.5,1.5),spawn:1,tread:0,hit:0,alert:0,aimT:0,hold:false,rkT:pickErk()});
+  if(T===TOWER_T){const e=enemies[enemies.length-1];e.hp=e.max=Math.round(rnd(100,150));e.tur=Math.random()*7;
+    for(let ty=Math.floor((e.y-e.r)/TS);ty<=Math.floor((e.y+e.r)/TS);ty++)for(let tx=Math.floor((e.x-e.r)/TS);tx<=Math.floor((e.x+e.r)/TS);tx++)if(tile(tx,ty))mods.set(tkey(tx,ty),{t:0,at:now+60000})}
 }
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
 /* Enemy anti-air rockets: fired only while the player flies the helicopter.
@@ -382,27 +385,82 @@ function enemyRocket(e,dt){
   snd(170,.18,'sawtooth',.04,80);burst(e.x+Math.cos(a)*e.r,e.y+Math.sin(a)*e.r,['#fff','#bbb'],5,80,4);
 }
 /* Rare stationary defense point */
-const TOWER_T={k:'tower',hp:14,spd:0,r:24,cd:[2,3],coins:12,range:9,dmg:1,bs:360};
+/* Bunker: a cross made of 5x5 cells without the corners (ALEX's drawing), 100-150 hp, gun turret in the middle */
+const BC=26; // one cell of the bunker, px
+const TOWER_T={k:'tower',hp:125,spd:0,r:BC*2.5,cd:[1.8,2.6],coins:50,range:10,dmg:1,bs:380};
+function crossDist(e,x,y){ // distance from a point to the bunker's cross shape (0 inside)
+  const dx=Math.abs(x-e.x),dy=Math.abs(y-e.y);
+  const d1=Math.hypot(Math.max(0,dx-BC*2.5),Math.max(0,dy-BC*1.5)),d2=Math.hypot(Math.max(0,dx-BC*1.5),Math.max(0,dy-BC*2.5));return Math.min(d1,d2)}
+function hitsE(e,x,y,pad){return e.T===TOWER_T?crossDist(e,x,y)<pad:(e.x-x)**2+(e.y-y)**2<(e.r+pad)**2}
+/* Bunker side guns: every one is different. Rocket pods fire only at the helicopter (like all enemy rockets). */
+const BGUNS=[
+ {k:'mg',x:0,y:-2,cd:[1.4,2]},       // machine gun: bursts of 8 small bullets
+ {k:'heavy',x:0,y:2,cd:[3,4]},       // heavy cannon: slow big shell, 2 segments
+ {k:'spread',x:2,y:0,cd:[2.2,3]},    // shotgun cannon: 3 shells in a fan
+ {k:'sniper',x:-2,y:0,cd:[3.5,4.5]}, // long gun: fast shell, far
+ {k:'rk',erk:'weak',salvo:3,x:-1.1,y:-1.1,cd:[4,6]}, // pod: salvo of 3 weak rockets
+ {k:'rk',erk:'norm',salvo:1,x:1.1,y:-1.1,cd:[3.5,5]},// pod: normal rocket
+ {k:'rk',erk:'homing',salvo:1,x:1.1,y:1.1,cd:[5,7]}, // pod: homing rocket (first 2/3 of flight)
+ {k:'rk',erk:'weak',salvo:2,x:-1.1,y:1.1,cd:[3,4.5]},// pod: pair of weak rockets
+];
+function bunkerGuns(e,dt,sees){
+  if(!e.guns)e.guns=BGUNS.map(g=>({...g,tur:Math.random()*7,t:rnd(1,3),burst:0}));
+  for(const g of e.guns){const gx=e.x+g.x*BC,gy=e.y+g.y*BC,a=Math.atan2(P.y-gy,P.x-gx),d=Math.hypot(P.x-gx,P.y-gy);
+    const range=g.k==='sniper'?13*TS:10*TS,can=sees&&d<range&&(g.k!=='rk'||V().fly);
+    g.tur+=Math.max(-2.5*dt,Math.min(2.5*dt,angDiff(g.tur,can?a:g.tur+.3)));g.t-=dt;
+    if(!can||g.t>0||Math.abs(angDiff(g.tur,a))>.15)continue;
+    const c=Math.cos(g.tur),s_=Math.sin(g.tur),L=BC*.9,air=!!V().fly,shot=(aa,sp,dmg,o)=>bullets.push(Object.assign({x:gx+Math.cos(aa)*L,y:gy+Math.sin(aa)*L,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,mine:false,dmg,life:2.6,owner:e,air},o||{}));
+    if(g.k==='mg'){shot(g.tur+rnd(-.06,.06),420,.2,{small:true});snd(600,.03,'square',.015,400);g.burst++;if(g.burst>=8){g.burst=0;g.t=rnd(...g.cd)}else g.t=.11}
+    else if(g.k==='heavy'){shot(g.tur,300,2,{heavy:true});boomSnd(false);burst(gx+c*L,gy+s_*L,['#fff','#ffd34d','#888'],10,140,6);g.t=rnd(...g.cd)}
+    else if(g.k==='spread'){for(const o of[-.2,0,.2])shot(g.tur+o,360,.7);snd(200,.1,'square',.04,120);g.t=rnd(...g.cd)}
+    else if(g.k==='sniper'){shot(g.tur,600,1.5,{life:2.4});snd(900,.12,'square',.04,300);g.t=rnd(...g.cd)}
+    else{const K=ERK[g.erk];for(let i=0;i<g.salvo;i++){const aa=g.tur+(i-(g.salvo-1)/2)*.12;bullets.push({x:gx+Math.cos(aa)*L,y:gy+Math.sin(aa)*L,vx:Math.cos(aa)*K.bs,vy:Math.sin(aa)*K.bs,mine:false,dmg:K.dmg,erk:g.erk,air:true,life:ERK_LIFE,owner:e})}
+      snd(170,.18,'sawtooth',.04,80);burst(gx,gy,['#fff','#bbb'],6,80,4);g.t=rnd(...g.cd)}}
+}
+function drawBunkerGuns(e){
+  if(!e.guns)return;const C=BC,fl=e.hit>0;
+  for(const g of e.guns){cx.save();cx.translate(g.x*C,g.y*C);cx.rotate(g.tur);
+    if(g.k==='rk'){cx.fillStyle=fl?'#fff':'#3a3e44';rr(-C*.42,-C*.42,C*.84,C*.84,5);cx.fill();const K=ERK[g.erk];
+      for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){cx.fillStyle='#1c1e1a';cx.beginPath();cx.arc(C*.18*a+C*.12,C*.18*b,C*.13,0,7);cx.fill();cx.fillStyle=K.tip;cx.beginPath();cx.arc(C*.18*a+C*.12,C*.18*b,C*.07,0,7);cx.fill()}}
+    else{const bar={mg:[1.05,.14,2],heavy:[1.1,.36,1],spread:[.85,.18,3],sniper:[1.6,.14,1]}[g.k];
+      for(let i=0;i<bar[2];i++){const y=bar[2]===1?0:(i-(bar[2]-1)/2)*C*(g.k==='spread'?.24:.16);cx.save();if(g.k==='spread')cx.rotate((i-1)*.2);cx.fillStyle=fl?'#fff':'#2c3036';rr(0,y-C*bar[1]/2,C*bar[0],C*bar[1],3);cx.fill();cx.restore()}
+      if(g.k==='heavy'){cx.fillStyle='#454a52';rr(C*.9,-C*.24,C*.25,C*.48,3);cx.fill()}
+      if(g.k==='sniper'){cx.fillStyle='#ff4a3a';cx.beginPath();cx.arc(C*.3,-C*.22,3,0,7);cx.fill()}
+      cx.fillStyle=fl?'#fff':shade(e.col.c,-.3);cx.beginPath();cx.arc(0,0,C*.42,0,7);cx.fill();cx.fillStyle=fl?'#fff':'#5d6058';cx.beginPath();cx.arc(0,0,C*.32,0,7);cx.fill()}
+    cx.restore()}
+}
 function updTower(e,dt){
   const sees=seesPlayer(e);const want=sees?Math.atan2(P.y-e.y,P.x-e.x):e.tur+dt*.4;
   e.tur+=Math.max(-2.2*dt,Math.min(2.2*dt,angDiff(e.tur,want)));e.cd-=dt;
-  if(sees&&e.cd<=0&&Math.abs(angDiff(e.tur,want))<.15){for(const side of[-1,1]){const c=Math.cos(e.tur+Math.PI/2)*side*7,s_=Math.sin(e.tur+Math.PI/2)*side*7;e.x+=c;e.y+=s_;fireFrom(e,e.tur,false);e.x-=c;e.y-=s_}e.cd=rnd(...e.T.cd)}
+  if(sees&&e.cd<=0&&Math.abs(angDiff(e.tur,want))<.15){const c=Math.cos(e.tur),s_=Math.sin(e.tur),L=BC*1.9;
+    for(const side of[-1,1]){const ox=-s_*side*6,oy=c*side*6;bullets.push({x:e.x+c*L+ox,y:e.y+s_*L+oy,vx:c*e.T.bs,vy:s_*e.T.bs,mine:false,dmg:e.T.dmg,life:2.6,owner:e,air:!!V().fly})}
+    snd(160,.12,'square',.05,90);burst(e.x+c*L,e.y+s_*L,['#fff','#ffe08a'],6,100,4);e.cd=rnd(...e.T.cd)}
+  bunkerGuns(e,dt,sees);
 }
 function drawTower(e){
-  const r=e.r,fl=e.hit>0,col=freezeT>0?'#bfe6ff':e.col.c;
+  const C=BC,fl=e.hit>0,col=freezeT>0?'#bfe6ff':e.col.c;
+  const cross=(k,o)=>{const a=C*1.5*k+o,b=C*2.5*k+o;cx.beginPath();cx.moveTo(-a,-b);cx.lineTo(a,-b);cx.lineTo(a,-a);cx.lineTo(b,-a);cx.lineTo(b,a);cx.lineTo(a,a);cx.lineTo(a,b);cx.lineTo(-a,b);cx.lineTo(-a,a);cx.lineTo(-b,a);cx.lineTo(-b,-a);cx.lineTo(-a,-a);cx.closePath()};
   cx.save();cx.translate(e.x,e.y);
-  cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.arc(4,6,r*1.15,0,7);cx.fill();
-  // sandbag ring
-  for(let i=0;i<12;i++){const a=i*Math.PI/6;cx.fillStyle=i%2?'#a08a5c':'#8e794e';cx.beginPath();cx.ellipse(Math.cos(a)*r*.98,Math.sin(a)*r*.98,r*.3,r*.2,a+Math.PI/2,0,7);cx.fill()}
-  // concrete octagon
-  cx.fillStyle=fl?'#fff':'#6b6e66';cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8;cx.lineTo(Math.cos(a)*r*.82,Math.sin(a)*r*.82)}cx.closePath();cx.fill();
-  cx.strokeStyle='#44463f';cx.lineWidth=3;cx.stroke();
-  cx.strokeStyle=col;cx.lineWidth=4;cx.beginPath();cx.arc(0,0,r*.62,0,7);cx.stroke();
-  // twin-gun turret
+  cx.save();cx.translate(6,8);cx.fillStyle='rgba(0,0,0,.3)';cross(1,0);cx.fill();cx.restore();
+  // concrete cross
+  cx.fillStyle=fl?'#fff':'#6e7168';cross(1,0);cx.fill();
+  cx.save();cross(1,0);cx.clip();cx.strokeStyle=fl?'#fff':'#4f524a';cx.lineWidth=10;cx.stroke();cx.restore();
+  // slab joints (the grid from the drawing)
+  cx.strokeStyle='rgba(30,32,28,.45)';cx.lineWidth=2;cx.beginPath();
+  for(const k of[-.5,.5]){cx.moveTo(k*C,-1.5*C);cx.lineTo(k*C,1.5*C);cx.moveTo(-1.5*C,k*C);cx.lineTo(1.5*C,k*C)}
+  for(const k of[-1.5,1.5]){cx.moveTo(k*C,-1.5*C);cx.lineTo(k*C,1.5*C);cx.moveTo(-1.5*C,k*C);cx.lineTo(1.5*C,k*C)}cx.stroke();
+  // firing slits on the four arms
+  // bolts on the corners
+  cx.fillStyle='rgba(255,255,255,.25)';for(const[a,b]of[[-1,-2],[1,-2],[-1,2],[1,2],[-2,-1],[2,-1],[-2,1],[2,1]]){cx.beginPath();cx.arc(a*C*1.15,b*C*1.05,2.5,0,7);cx.fill()}
+  drawBunkerGuns(e);
+  // team-coloured ring around the gun pit
+  cx.strokeStyle=col;cx.lineWidth=4;cx.beginPath();cx.arc(0,0,C*.78,0,7);cx.stroke();
+  // twin heavy guns + armoured turret
   cx.rotate(e.tur);
-  for(const y of[-7,7]){cx.fillStyle=fl?'#fff':'#2c3036';rr(0,y-3.5,r*1.35,7,3);cx.fill()}
-  cx.fillStyle=fl?'#fff':col;cx.beginPath();cx.arc(0,0,r*.46,0,7);cx.fill();cx.strokeStyle=shade(e.col.c,-.3);cx.lineWidth=2.5;cx.stroke();
-  for(const ey of[-1,1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(r*.12,ey*r*.18,r*.13,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(r*.17,ey*r*.18,r*.07,0,7);cx.fill()}
+  for(const y of[-6,6]){cx.fillStyle=fl?'#fff':'#2c3036';rr(0,y-4,C*1.9,8,3);cx.fill();cx.fillStyle=fl?'#fff':'#454a52';rr(C*1.7,y-5,C*.3,10,3);cx.fill()}
+  cx.fillStyle=fl?'#fff':shade(e.col.c,-.3);rr(-C*.6,-C*.55,C*1.15,C*1.1,C*.25);cx.fill();
+  cx.fillStyle=fl?'#fff':col;rr(-C*.52,-C*.47,C*1,C*.95,C*.22);cx.fill();
+  for(const ey of[-1,1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(C*.12,ey*C*.2,C*.14,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(C*.18,ey*C*.2,C*.07,0,7);cx.fill()}
   cx.restore();
 }
 const BOSS_T={k:'boss',hp:400,spd:28,r:66,coins:100,range:13,dmg:3,bs:300,blife:3};
@@ -486,8 +544,8 @@ function updEnemy(e,dt){
   if(e.spawn>0){e.spawn-=dt;return}
   e.hit=Math.max(0,e.hit-dt);
   if(freezeT>0)return;
-  enemyRocket(e,dt);
   if(e.T===TOWER_T)return updTower(e,dt);
+  enemyRocket(e,dt);
   e.think-=dt;e.cd-=dt;
   const sees=seesPlayer(e);
   if(e.think<=0){
@@ -562,7 +620,7 @@ function updBullets(dt){
       else if(t===2){b.dead=true;if(b.big){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,['#ccd','#889'],12,180,6);boomSnd(false)}else{burst(b.x,b.y,'#fff',5,120,3);snd(900,.05,'square',.03)}}
       if(b.dead)break;
       if(b.mine){
-        for(const e of enemies){if(e.dead||e.spawn>0)continue;if((e.x-b.x)**2+(e.y-b.y)**2<(e.r+4)**2){b.dead=true;hitEnemy(e,b.dmg);if(b.splash)rocketBlast(b,e);break}}
+        for(const e of enemies){if(e.dead||e.spawn>0)continue;if(hitsE(e,b.x,b.y,4)){b.dead=true;hitEnemy(e,b.dmg);if(b.splash)rocketBlast(b,e);break}}
         for(const c of crates){if(!c.dead&&(c.x-b.x)**2+(c.y-b.y)**2<22*22){b.dead=true;bumpCrate(c);break}}
       }else if(P.broken<=0&&(P.x-b.x)**2+(P.y-b.y)**2<(P.r+3)**2){b.dead=true;hitPlayer(b.dmg)}
     }
@@ -581,15 +639,15 @@ function landShot(b){ // a shot from the helicopter hits the ground (and whateve
   if(t===1){if(b.rocket||b.big){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],10,160,6)}
     else{const k=tkey(tx,ty);const n=(chips.get(k)||0)+1;if(n>=3){chips.delete(k);breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],10,160,6)}else chips.set(k,n)}}
   else if(t===2&&b.big){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,['#ccd','#889'],12,180,6)}
-  if(b.rocket){if(b.rk&&b.rk.stun)burst(b.x,b.y,['#bfe6ff','#3fa7ff'],10,180,5);let hit=null;for(const e of enemies){if(e.dead||e.spawn>0)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+8){hit=e;break}}
+  if(b.rocket){if(b.rk&&b.rk.stun)burst(b.x,b.y,['#bfe6ff','#3fa7ff'],10,180,5);let hit=null;for(const e of enemies){if(e.dead||e.spawn>0)continue;if(hitsE(e,b.x,b.y,8)){hit=e;break}}
     if(hit){hitEnemy(hit,b.dmg);stunE(hit,b)}rocketBlast(b,hit);return}
-  for(const e of enemies){if(e.dead||e.spawn>0)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+5){hitEnemy(e,b.dmg);return}}
+  for(const e of enemies){if(e.dead||e.spawn>0)continue;if(hitsE(e,b.x,b.y,5)){hitEnemy(e,b.dmg);return}}
   burst(b.x,b.y,t===3?['#cfefff','#fff']:['rgba(200,190,160,.9)','#8a8070'],4,80,3); // missed: dust or splash on the ground
 }
 function stunE(e,b){if(!b.rk||!b.rk.stun||e.dead)return;e.stun=Math.max(e.stun||0,b.rk.stun*(e.boss?.5:1));burst(e.x,e.y,['#bfe6ff','#3fa7ff','#fff'],8,140,4)}
 function rocketBlast(b,hit){ // helicopter rocket: half damage to other enemies around the hit
   burst(b.x,b.y,['#fff','#ffd34d','#ff8a1f','#777'],16,220,8);boomSnd(false);shake=Math.max(shake,4);
-  for(const o of enemies){if(o===hit||o.dead||o.spawn>0)continue;if(Math.hypot(o.x-b.x,o.y-b.y)<b.splash+o.r){hitEnemy(o,b.dmg*.5);stunE(o,b)}}
+  for(const o of enemies){if(o===hit||o.dead||o.spawn>0)continue;if(hitsE(o,b.x,b.y,b.splash)){hitEnemy(o,b.dmg*.5);stunE(o,b)}}
 }
 function hitEnemy(e,d){
   e.hp-=d;e.hit=.15;if(e.boss)drawGoal();burst(e.x,e.y,['#fff',e.col.c],5,120,4);
