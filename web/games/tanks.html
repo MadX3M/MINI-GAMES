@@ -5696,11 +5696,13 @@ const R3=(()=>{
     for(const s of[-1,1]){const d=decal('07',1.1,.55);d.position.set(-.6,.38,s*1.88);d.rotation.y=s>0?0:Math.PI;tur.add(d);const d2=decal('07',.9,.45);d2.position.set(.3,.86,s*1.44);d2.rotation.y=s>0?0:Math.PI;tur.add(d2)}
     // gun mantlet + twin 2x152 barrels (each twice as long as the hull), muzzle brakes
     box(tur,body,1.3,.95,2.5,2.9,.55,0);box(tur,lite,.5,.75,2.3,3.55,.55,0);box(tur,met,.4,.25,.5,3.5,1.1,0);for(const q of[-1,1])box(tur,met,.9,.12,.12,3.1,.05,q*1.0);
-    for(const s of[-1,1]){const z=s*.62;
-      const b=lathe([[0,.58],[1.8,.58],[1.8,.5],[3.2,.5],[3.2,.56],[3.6,.56],[3.6,.4],[5.6,.4],[5.6,.45],[5.9,.45],[5.9,.37],[11,.33],[11,.4],[11.4,.4],[11.4,.31],[19.2,.29],[19.2,.47],[20.8,.47],[20.8,.44],[21.2,.44]],body);
+    /* barrels: as many as bought in the shop (Double shot), 3x shorter than the drawing (ALEX 2026-12-21 23:51) */
+    const nb=Math.max(1,o.n||1),bsp=Math.min(1.24,2.4/nb),rs=nb>2?Math.max(.55,2/nb):1;
+    for(let i=0;i<nb;i++){const z=(i-(nb-1)/2)*bsp,LS=1/3;
+      const b=lathe([[0,.58],[1.8,.58],[1.8,.5],[3.2,.5],[3.2,.56],[3.6,.56],[3.6,.4],[5.6,.4],[5.6,.45],[5.9,.45],[5.9,.37],[11,.33],[11,.4],[11.4,.4],[11.4,.31],[19.2,.29],[19.2,.47],[20.8,.47],[20.8,.44],[21.2,.44]].map(([y,r_])=>[y*LS,r_*rs]),body);
       b.rotation.z=-Math.PI/2;b.position.set(3.4,.55,z);tur.add(b);
-      for(const x of[22.9,23.6])for(const q of[-1,1])box(tur,dark,.32,.12,.5,x,.55+q*.32,z);
-      cyl(tur,dark,.27,.6,24.4,.55,z,0,0,Math.PI/2)}
+      for(const x of[3.4+6.55,3.4+6.85])for(const q of[-1,1])box(tur,dark,.18,.12*rs,.5*rs,x,.55+q*.32*rs,z);
+      cyl(tur,dark,.27*rs,.3,3.4+7.1,.55,z,0,0,Math.PI/2)}
     // remote sensor turret with machine gun (AI), antenna
     const rws=new T.Group();rws.position.set(-1.2,1.24,-.6);tur.add(rws);
     cyl(rws,met,.45,.18,0,.09,0);box(rws,body,.75,.5,.6,0,.45,0);box(rws,lite,.5,.18,.5,-.05,.78,0);
@@ -5875,7 +5877,7 @@ const R3=(()=>{
     }
     // player
     if(P&&state!=='menu'){const v=V(),sk=(SKINS.find(s=>s.id===skin)||SKINS[0]).c,br=P.broken>0;const n=barrelsOf();
-      const g=ent('p'+v.id+n,P,()=>v.id==='heli'?mHeli(P.r,{pods:1,mg:Math.min(3,n),blades:3}):v.id==='hover'?mHover(P.r,{barrels:n}):mGrif(P.r,{rk:RK().tip}));
+      const g=ent('p'+v.id+n,P,()=>v.id==='heli'?mHeli(P.r,{pods:1,mg:Math.min(3,n),blades:3}):v.id==='hover'?mHover(P.r,{barrels:n}):mGrif(P.r,{rk:RK().tip,n}));
       const u=g.userData;setCol(g,br?'#999':sk,P.hitFlash>.15);
       if(u.fly){place(g,P.x,P.y,P.tur);u.rot.rotation.y+=br?.05:.6;u.tr.rotation.z+=.8;u.air.position.y=br?30:HELI_H+Math.sin(now/400)*4;u.air.rotation.z=P.moveA!=null?-.18:0}
       else{place(g,P.x,P.y,P.ang);u.tur.rotation.y=-(P.tur-P.ang);if(u.hull)u.hull.position.y=4+Math.sin(now/250)*2.5}
@@ -5954,7 +5956,7 @@ const R3=(()=>{
   function hangarFrame(){
     if(!init())return false;size();if(!HS)buildHangar();
     const v=V(),n=barrelsOf(),sk=(SKINS.find(s=>s.id===skin)||SKINS[0]).c,key=v.id+n;
-    if(key!==hvKey){if(hv)turn.remove(hv);hvKey=key;const r=18;hv=v.id==='heli'?mHeli(r,{pods:1,mg:Math.min(3,n),blades:3,alt:62}):v.id==='hover'?mHover(r,{barrels:n}):mGrif(r,{rk:RK().tip});hv.scale.setScalar(v.id==='tank'?3.2:4.2);hv.position.y=16;turn.add(hv)}
+    if(key!==hvKey){if(hv)turn.remove(hv);hvKey=key;const r=18;hv=v.id==='heli'?mHeli(r,{pods:1,mg:Math.min(3,n),blades:3,alt:62}):v.id==='hover'?mHover(r,{barrels:n}):mGrif(r,{rk:RK().tip,n});hv.scale.setScalar(v.id==='tank'?4:4.2);hv.position.y=16;turn.add(hv)}
     setCol(hv,sk,false);const u=hv.userData;if(u.rot){u.rot.rotation.y+=.05;u.tr.rotation.z+=.08;u.air.position.y=62+Math.sin(now/500)*3}if(u.hull)u.hull.position.y=4+Math.sin(now/300)*2;if(u.tur)u.tur.rotation.y=Math.sin(now/1400)*.5;
     turn.rotation.y=now/4000;
     const port=H>W*1.05,k=port?1050:760;HC.position.set(k*.78,k*.62,k*.78);HC.lookAt(0,60,0);HC.aspect=W/H;
