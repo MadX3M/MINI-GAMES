@@ -284,7 +284,7 @@ up=ups[V().id];
 /* Helicopter rocket types: bought in the shop (Upgrades tab with the helicopter picked) */
 const ROCKETS=[
  {id:'std',price:0,en:'Rocket',den:'Normal rocket with a small blast',cd:1,dmg:1,tip:'#c4473a'},
- {id:'stun',price:150,en:'Stun rocket',den:'Enemies in the blast freeze for 1.5 s',cd:1,dmg:1,stun:1.5,tip:'#3fa7ff'},
+ {id:'stun',price:150,en:'Stun rocket',den:'Enemies in the blast freeze for 1.5 s. One rocket every 5 s',cd:1,dmg:1,stun:1.5,fixCd:5,tip:'#3fa7ff'},
  {id:'homing',price:200,en:'Homing rocket',den:'Turns to follow its target',cd:1,dmg:1,home:1,tip:'#5fd35a'},
  {id:'rapid',price:150,en:'Rapid rockets',den:'Fire twice as often, but weaker',cd:.5,dmg:.55,tip:'#ffb020'},
 ];
@@ -348,7 +348,7 @@ function burst(x,y,col,n,sp,sz){for(let i=0;i<n;i++){const a=Math.random()*Math.
 function floater(x,y,txt,col){floaters.push({x,y,txt,col:col||'#fff',life:1})}
 
 /* ---------- player ---------- */
-function stats(){const v=V();const bcd=Math.max(.16,.5-up.gun*.04),bdmg=1+up.power*.5;return{mgcd:v.heliMg?bcd*v.heliMg.cd:0,mgdmg:v.heliMg?bdmg*v.heliMg.dmg:0,maxHp:Math.max(2,Math.round((5+up.armor)*v.hp)),cd:Math.max(.16,.5-up.gun*.04)*v.cd*(v.fly?RK().cd:1),dmg:(1+up.power*.5)*v.dmg*(v.fly?RK().dmg:1),spd:165*(1+up.speed*.06)*v.spd,multi:up.multi,mag:80+up.magnet*35,luck:.14+up.luck*.04,regen:.06*(1+up.repair*.6)}}
+function stats(){const v=V();const bcd=Math.max(.16,.5-up.gun*.04),bdmg=1+up.power*.5;return{mgcd:v.heliMg?bcd*v.heliMg.cd:0,mgdmg:v.heliMg?bdmg*v.heliMg.dmg:0,maxHp:Math.max(2,Math.round((5+up.armor)*v.hp)),cd:v.fly&&RK().fixCd?RK().fixCd:Math.max(.16,.5-up.gun*.04)*v.cd*(v.fly?RK().cd:1),dmg:(1+up.power*.5)*v.dmg*(v.fly?RK().dmg:1),spd:165*(1+up.speed*.06)*v.spd,multi:up.multi,mag:80+up.magnet*35,luck:.14+up.luck*.04,regen:.06*(1+up.repair*.6)}}
 function newPlayer(){const s=stats();return{x:TS/2,y:TS/2,r:18,ang:-Math.PI/2,tur:-Math.PI/2,hp:s.maxHp,cd:0,cd2:0,inv:2,buff:{},broken:0,tread:0,lastHit:-1e9,hitFlash:0}}
 
 /* ---------- enemies ---------- */
@@ -363,11 +363,48 @@ function spawnEnemy(forceColor){
   let T;
   if(freeMode){const ok=ETYPES.filter(t=>freeCfg.cls.includes(t.k));if(!ok.length)return;T=ok[Math.random()*ok.length|0]}
   else{const pool=level<2?[0,0,1,2]:[0,1,1,2,3,3];T=ETYPES[pool[Math.random()*pool.length|0]]}
+  if(Math.random()<.06&&!enemies.some(e=>e.T===TOWER_T))T=TOWER_T; // rare defense point, one at a time
   const col=forceColor||COLORS[Math.random()*COLORS.length|0];
   const hpMul=1+Math.max(0,level-3)*.15;
-  enemies.push({x:s.x,y:s.y,r:T.r,T,col,hp:T.hp*hpMul,max:T.hp*hpMul,dir:(Math.random()*4|0),ang:0,tur:0,spd:T.spd*(1+Math.min(.4,level*.03)),cd:rnd(1.5,3),think:rnd(.5,1.5),spawn:1,tread:0,hit:0,alert:0,aimT:0,hold:false});
+  enemies.push({x:s.x,y:s.y,r:T.r,T,col,hp:T.hp*hpMul,max:T.hp*hpMul,dir:(Math.random()*4|0),ang:0,tur:0,spd:T.spd*(1+Math.min(.4,level*.03)),cd:rnd(1.5,3),think:rnd(.5,1.5),spawn:1,tread:0,hit:0,alert:0,aimT:0,hold:false,rkT:pickErk()});
 }
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+/* Enemy anti-air rockets: fired only while the player flies the helicopter.
+   Homing rockets steer only during the first 2/3 of their flight. */
+const ERK={weak:{dmg:.5,bs:360,tip:'#b8bcc4',sz:.75},norm:{dmg:1,bs:330,tip:'#e8322b',sz:1},homing:{dmg:1,bs:300,tip:'#b04cff',sz:1,home:2.2}};
+const ERK_LIFE=2.6;
+function pickErk(){const r=Math.random();return r<.4?'weak':r<.8?'norm':'homing'}
+function enemyRocket(e,dt){
+  e.rcd=(e.rcd==null?rnd(2,5):e.rcd)-dt;
+  if(e.rcd>0||!V().fly||P.broken>0||!seesPlayer(e))return;
+  e.rcd=rnd(4,7);const K=ERK[e.rkT||(e.rkT=pickErk())];const a=Math.atan2(P.y-e.y,P.x-e.x);
+  bullets.push({x:e.x+Math.cos(a)*e.r,y:e.y+Math.sin(a)*e.r,vx:Math.cos(a)*K.bs,vy:Math.sin(a)*K.bs,mine:false,dmg:K.dmg,erk:e.rkT,air:true,life:ERK_LIFE,owner:e});
+  snd(170,.18,'sawtooth',.04,80);burst(e.x+Math.cos(a)*e.r,e.y+Math.sin(a)*e.r,['#fff','#bbb'],5,80,4);
+}
+/* Rare stationary defense point */
+const TOWER_T={k:'tower',hp:14,spd:0,r:24,cd:[2,3],coins:12,range:9,dmg:1,bs:360};
+function updTower(e,dt){
+  const sees=seesPlayer(e);const want=sees?Math.atan2(P.y-e.y,P.x-e.x):e.tur+dt*.4;
+  e.tur+=Math.max(-2.2*dt,Math.min(2.2*dt,angDiff(e.tur,want)));e.cd-=dt;
+  if(sees&&e.cd<=0&&Math.abs(angDiff(e.tur,want))<.15){for(const side of[-1,1]){const c=Math.cos(e.tur+Math.PI/2)*side*7,s_=Math.sin(e.tur+Math.PI/2)*side*7;e.x+=c;e.y+=s_;fireFrom(e,e.tur,false);e.x-=c;e.y-=s_}e.cd=rnd(...e.T.cd)}
+}
+function drawTower(e){
+  const r=e.r,fl=e.hit>0,col=freezeT>0?'#bfe6ff':e.col.c;
+  cx.save();cx.translate(e.x,e.y);
+  cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.arc(4,6,r*1.15,0,7);cx.fill();
+  // sandbag ring
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;cx.fillStyle=i%2?'#a08a5c':'#8e794e';cx.beginPath();cx.ellipse(Math.cos(a)*r*.98,Math.sin(a)*r*.98,r*.3,r*.2,a+Math.PI/2,0,7);cx.fill()}
+  // concrete octagon
+  cx.fillStyle=fl?'#fff':'#6b6e66';cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8;cx.lineTo(Math.cos(a)*r*.82,Math.sin(a)*r*.82)}cx.closePath();cx.fill();
+  cx.strokeStyle='#44463f';cx.lineWidth=3;cx.stroke();
+  cx.strokeStyle=col;cx.lineWidth=4;cx.beginPath();cx.arc(0,0,r*.62,0,7);cx.stroke();
+  // twin-gun turret
+  cx.rotate(e.tur);
+  for(const y of[-7,7]){cx.fillStyle=fl?'#fff':'#2c3036';rr(0,y-3.5,r*1.35,7,3);cx.fill()}
+  cx.fillStyle=fl?'#fff':col;cx.beginPath();cx.arc(0,0,r*.46,0,7);cx.fill();cx.strokeStyle=shade(e.col.c,-.3);cx.lineWidth=2.5;cx.stroke();
+  for(const ey of[-1,1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(r*.12,ey*r*.18,r*.13,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(r*.17,ey*r*.18,r*.07,0,7);cx.fill()}
+  cx.restore();
+}
 const BOSS_T={k:'boss',hp:400,spd:28,r:66,coins:100,range:13,dmg:3,bs:300,blife:3};
 function spawnBoss(){
   if(boss)return;
@@ -449,6 +486,8 @@ function updEnemy(e,dt){
   if(e.spawn>0){e.spawn-=dt;return}
   e.hit=Math.max(0,e.hit-dt);
   if(freezeT>0)return;
+  enemyRocket(e,dt);
+  if(e.T===TOWER_T)return updTower(e,dt);
   e.think-=dt;e.cd-=dt;
   const sees=seesPlayer(e);
   if(e.think<=0){
@@ -501,7 +540,10 @@ function fireFrom(t,a,mine){
 }
 function updBullets(dt){
   for(const b of bullets){
-    b.life-=dt;if(b.life<=0){b.dead=true;if(b.land){landShot(b);continue}if(b.rocket)burst(b.x,b.y,['#fff','#ffb347','#888'],8,120,5);continue}
+    b.life-=dt;if(b.life<=0){b.dead=true;if(b.erk)burst(b.x,b.y,['#fff','#ffb347','#888'],8,120,5);if(b.land){landShot(b);continue}if(b.rocket)burst(b.x,b.y,['#fff','#ffb347','#888'],8,120,5);continue}
+    if(b.erk&&ERK[b.erk].home&&b.life>ERK_LIFE/3&&P.broken<=0){ // enemy homing rocket: steers only during the first 2/3 of its flight
+      const want=Math.atan2(P.y-b.y,P.x-b.x),a=Math.atan2(b.vy,b.vx),na=a+Math.max(-ERK[b.erk].home*dt,Math.min(ERK[b.erk].home*dt,angDiff(a,want))),v_=Math.hypot(b.vx,b.vy);b.vx=Math.cos(na)*v_;b.vy=Math.sin(na)*v_}
+    if(b.erk&&Math.random()<dt*18)parts.push({x:b.x,y:b.y,vx:rnd(-12,12),vy:rnd(-12,12),life:.35,max:.35,col:'rgba(200,200,200,.55)',r:rnd(3,5)});
     if(b.mine&&b.land&&b.rk&&b.rk.home&&b.tgt&&!b.tgt.dead){ // homing: steer to the target and come down on it
       const want=Math.atan2(b.tgt.y-b.y,b.tgt.x-b.x),a=Math.atan2(b.vy,b.vx),na=a+Math.max(-5*dt,Math.min(5*dt,angDiff(a,want))),v_=Math.hypot(b.vx,b.vy);
       b.vx=Math.cos(na)*v_;b.vy=Math.sin(na)*v_;b.land=(b.flown||0)+Math.hypot(b.tgt.x-b.x,b.tgt.y-b.y);b.life=Math.max(b.life,.3)}
@@ -794,7 +836,7 @@ function update(dt){
     P.tur+=angDiff(P.tur,want)*Math.min(1,dt*10);
     const aimed=(tgt||wallAim)&&Math.abs(angDiff(P.tur,want))<.15;
     const near=!tgt||!(vv.heliMg)||tgtD<=7*TS; // helicopter rockets auto-fire only at the usual distance
-    if(P.cd<=0&&(firing||(autoFire&&aimed&&near))){fireFrom(P,P.tur,true);P.cd=st.cd*(firing?1:1.35)}
+    if(P.cd<=0&&(firing||(autoFire&&aimed&&near))){fireFrom(P,P.tur,true);P.cd=st.cd*(firing||(vv.fly&&RK().fixCd)?1:1.35)}
     if(vv.heliMg&&P.cd2<=0&&(firing||(autoFire&&aimed))){heliGun(st);P.cd2=st.mgcd*(firing?1:1.35)}
   }
   cam.x+=(P.x-cam.x)*Math.min(1,dt*6);cam.y+=(P.y-cam.y)*Math.min(1,dt*6);
@@ -956,7 +998,7 @@ function render(){
     if(e.stun>0){cx.font='18px system-ui';cx.textAlign='center';for(let i=0;i<3;i++){const a=now/250+i*2.1;cx.fillText('💫',e.x+Math.cos(a)*e.r*.8,e.y-e.r-14+Math.sin(a)*5)}}
     if(e.boss){if(e.spawn>0){cx.globalAlpha=Math.max(0,1-e.spawn/1.5);drawBoss(e);cx.globalAlpha=1}else drawBoss(e);continue}
     if(e.spawn>0){const k=1-e.spawn;cx.save();cx.translate(e.x,e.y);cx.rotate(now/200);cx.strokeStyle=e.col.c;cx.lineWidth=4;for(let i=0;i<4;i++){cx.rotate(Math.PI/2);cx.beginPath();cx.moveTo(6,0);cx.lineTo(10+k*16,0);cx.stroke()}cx.restore();continue}
-    drawTank(e.x,e.y,e.ang,e.tur,freezeT>0?'#bfe6ff':e.col.c,e.r,{eyes:1,angry:seesPlayer(e),tread:e.tread,flash:e.hit>0,cls:e.T.k,aim:e.aimT,aimLen:Math.hypot(P.x-e.x,P.y-e.y)});
+    if(e.T===TOWER_T)drawTower(e);else drawTank(e.x,e.y,e.ang,e.tur,freezeT>0?'#bfe6ff':e.col.c,e.r,{eyes:1,angry:seesPlayer(e),tread:e.tread,flash:e.hit>0,cls:e.T.k,aim:e.aimT,aimLen:Math.hypot(P.x-e.x,P.y-e.y)});
     if(freezeT>0){cx.font='16px system-ui';cx.textAlign='center';cx.fillText('❄️',e.x,e.y-e.r-12)}
     if(e.max>1){const w=e.r*2;cx.fillStyle='rgba(0,0,0,.25)';rr(e.x-w/2,e.y-e.r-12,w,6,3);cx.fill();cx.fillStyle='#7bd64a';rr(e.x-w/2,e.y-e.r-12,w*Math.max(0,e.hp/e.max),6,3);cx.fill()}
   }
@@ -971,6 +1013,9 @@ function render(){
   // bullets
   for(const b of bullets){
     const fall=b.land?1+.6*Math.max(0,1-(b.flown||0)/b.land):1; // higher = bigger, comes down to the ground
+    if(b.erk){const K=ERK[b.erk],a=Math.atan2(b.vy,b.vx);cx.save();cx.translate(b.x,b.y);cx.rotate(a);cx.scale(K.sz*1.1,K.sz*1.1);cx.fillStyle='#ffb347';cx.globalAlpha=.6+.4*Math.random();cx.beginPath();cx.moveTo(-15,0);cx.lineTo(-7,-4);cx.lineTo(-7,4);cx.closePath();cx.fill();cx.globalAlpha=1;
+      cx.fillStyle='#4a4e55';rr(-8,-3.5,16,7,3.5);cx.fill();cx.fillStyle=K.tip;cx.beginPath();cx.arc(7,0,3.8,0,7);cx.fill();
+      if(K.home&&b.life>ERK_LIFE/3&&Math.floor(now/120)%2){cx.fillStyle='#fff';cx.beginPath();cx.arc(7,0,1.8,0,7);cx.fill()}cx.restore();continue}
     if(b.rocket){const a=Math.atan2(b.vy,b.vx);cx.save();cx.translate(b.x,b.y);cx.rotate(a);const rs=fall*(b.rk&&b.rk.id==='rapid'?.75:1);cx.scale(rs,rs);cx.fillStyle=b.big?'#ff6a00':'#ffb347';cx.beginPath();cx.moveTo(-14,0);cx.lineTo(-7,-4);cx.lineTo(-7,4);cx.closePath();cx.globalAlpha=.6+.4*Math.random();cx.fill();cx.globalAlpha=1;cx.fillStyle='#e8e4d8';rr(-8,-3.5,16,7,3.5);cx.fill();cx.fillStyle=b.rk?b.rk.tip:'#c4473a';cx.beginPath();cx.arc(7,0,3.5,0,7);cx.fill();cx.restore();continue}
     if(b.mg){cx.fillStyle=b.big?'#ff6a00':'#ffde3a';cx.strokeStyle='#b85a00';cx.lineWidth=1.5;cx.beginPath();cx.arc(b.x,b.y,(b.big?5:3.5)*fall,0,7);cx.fill();cx.stroke();continue}
     cx.fillStyle=b.mine?(b.big?'#ff6a00':'#ffde3a'):'#fff';cx.strokeStyle=b.mine?'#b85a00':'#e8322b';cx.lineWidth=2.5;cx.beginPath();cx.arc(b.x,b.y,b.big?8:b.mine?5.5:b.small?3:b.huge?10:b.heavy?7.5:5,0,7);cx.fill();cx.stroke()}
