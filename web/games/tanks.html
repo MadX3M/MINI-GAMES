@@ -381,7 +381,7 @@ for(const T of ETYPES){const m=T.k==='sniper'?3:RANGE;T.range=E_RANGE[T.k];if(T.
    Enemies come at your level, or one below / one above. Enemy hp grows like your damage does, their damage like your armor. */
 function playerLevel(){let n=0;for(const k in up)n+=up[k];return n+rkOwn.filter(r=>r!=='std').length}
 function enemyLevel(){return Math.max(0,playerLevel()+(Math.random()*3|0)-1)}
-function lvHp(L){return .7*Math.pow(1.047,L)}
+function lvHp(L){return .35*Math.pow(1.047,L)}/* halved (ALEX 2026-12-21 23:08) */
 function lvDmg(L){return .75*Math.pow(1.016,L)}
 function setLevel(e,L){e.lv=L;e.dm=lvDmg(L);const m=lvHp(L);e.hp*=m;e.max*=m}
 function spawnEnemy(forceColor){
@@ -781,7 +781,8 @@ function updPickups(dt){
   }
   pickups=pickups.filter(p=>!p.dead);
 }
-function addCoins(n){coins+=n;store.set('coins',coins);$('coins').textContent=coins;const c=$('cpill');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
+let coinHalf=0;/* every reward is worth half (ALEX 2026-12-21) */
+function addCoins(n){coinHalf+=n/2;n=Math.floor(coinHalf);coinHalf-=n;coins+=n;store.set('coins',coins);$('coins').textContent=coins;const c=$('cpill');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
 
 /* ---------- learning tasks ---------- */
 const NUM_RU=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять'];
@@ -829,7 +830,7 @@ function updCrates(dt){
 }
 function taskDone(){
   const msg=tr('Молодец!','Well done!');
-  addCoins(5);floater(P.x,P.y-40,'+5','#ffd34d');
+  addCoins(5);floater(P.x,P.y-40,'+2.5','#ffd34d');
   floater(P.x,P.y-70,'⭐','#ffd34d');say(msg,true);snd(880,.12,'triangle',.08);setTimeout(()=>snd(1175,.2,'triangle',.08),130);
   task=null;crates.forEach(c=>{c.dead=true;burst(c.x,c.y,'#c98a3a',10,150,5)});crates=[];
   drawTask();taskTimer=3.5;
@@ -874,7 +875,7 @@ function levelUp(){
   addCoins(20);
   level++;if(level>best){best=level;store.set('best',best)}
   const w=WORLDS[(level-1)%WORLDS.length];
-  banner(tr('Уровень ','Level ')+level+'!<br><small style="font-size:22px">'+tr(w.ru,w.en)+' · +20</small>');
+  banner(tr('Уровень ','Level ')+level+'!<br><small style="font-size:22px">'+tr(w.ru,w.en)+' · +10</small>');
   say(tr('Ура! Уровень ','Hooray! Level ')+level+'!');
   for(let i=0;i<5;i++)setTimeout(()=>snd(523*Math.pow(1.26,i),.15,'triangle',.08),i*110);
   burst(P.x,P.y,['#ffd34d','#ff6fb1','#3a8ef0','#7bd64a','#fff'],60,380,8);
@@ -994,8 +995,8 @@ function update(dt){
   updBullets(dt);updPickups(dt);updCrates(dt);
   if(state!=='play')return;
   // spawns
-  spawnTimer-=dt;const want=Math.max(1,Math.min(8,2+Math.floor((freeMode?3:level)*0.8))-(boss?2:0));
-  if(spawnTimer<=0){spawnTimer=rnd(1.5,3.5);if(enemies.length<want)spawnEnemy()}
+  spawnTimer-=dt;const want=Math.max(1,2*Math.min(8,2+Math.floor((freeMode?3:level)*0.8))-(boss?4:0));/* twice as many enemies (ALEX 2026-12-21) */
+  if(spawnTimer<=0){spawnTimer=rnd(.75,1.75);if(enemies.length<want)spawnEnemy()}
   bonusTimer-=dt;if(bonusTimer<=0){bonusTimer=rnd(18,30);const s=freeSpot(P.x,P.y,4*FS,8*FS);if(s)dropBonus(s.x,s.y)}
   coinTimer-=dt;if(coinTimer<=0){coinTimer=.7;const near=pickups.filter(p=>p.k==='coin').length;if(near<14){const s=freeSpot(P.x,P.y,4*FS,11*FS);if(s)pickups.push({k:'coin',x:s.x,y:s.y,vx:0,vy:0,t:1})}}
   if(freeMode&&freeCfg.boss&&!boss){bossTimer-=dt;if(bossTimer<=0)spawnBoss()}
