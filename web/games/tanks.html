@@ -5758,9 +5758,9 @@ const R3=(()=>{
   function mTank3(r,o){
     const tex=armorTex(),std=(c,x)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.2},x||{}));
     const body=std('#d9d5c8',{map:tex}),lite=std('#ebe7dc',{map:tex}),dark=std('#26272a',{roughness:.9}),met=std('#5a5c60',{metalness:.55,roughness:.45}),rub=std('#1c1c1b',{roughness:1}),
-      lens=new T.MeshStandardMaterial({color:'#3a6cff',emissive:'#2a5cff',emissiveIntensity:1.6}),lamp=new T.MeshStandardMaterial({color:'#fff6d8',emissive:'#ffe9a8',emissiveIntensity:1.4});
+      lens=new T.MeshStandardMaterial(o.enemy?{color:'#ff3a2a',emissive:'#ff2a1a',emissiveIntensity:1.8}:{color:'#3a6cff',emissive:'#2a5cff',emissiveIntensity:1.6}),warm=new T.MeshStandardMaterial({color:o.rk||'#ff8a3a',roughness:.5}),lamp=new T.MeshStandardMaterial({color:'#fff6d8',emissive:'#ffe9a8',emissiveIntensity:1.4});
     tex.repeat.set(.22,.22);
-    const root=new T.Group(),g=new T.Group();root.add(g);const k=r*2.5/9.6;g.scale.setScalar(k);
+    const v=o.v||'',lo=!!o.lo,root=new T.Group(),g=new T.Group();root.add(g);const k=r*2.5/9.6;g.scale.setScalar(k);
     const add=(par,m,x,y,z,rx,ry,rz)=>{m.position.set(x||0,y||0,z||0);m.rotation.set(rx||0,ry||0,rz||0);m.castShadow=m.receiveShadow=true;par.add(m);return m};
     const box=(par,mat,sx,sy,sz,x,y,z,rx,ry,rz)=>{const m=new T.Mesh(BOX,mat);m.scale.set(sx,sy,sz);return add(par,m,x,y,z,rx,ry,rz)};
     const cyl=(par,mat,rad,len,x,y,z,rx,ry,rz,seg)=>{const m=new T.Mesh(seg?new T.CylinderGeometry(.5,.5,1,seg):CYL,mat);m.scale.set(rad*2,len,rad*2);return add(par,m,x,y,z,rx,ry,rz)};
@@ -5768,17 +5768,17 @@ const R3=(()=>{
     // running gear: belt, 7 road wheels with hubs, rear sprocket, front idler, return rollers, track links
     for(const s of[-1,1]){const z=s*2.2;
       {const P=[[-4.45,1.2],[-4.15,1.62],[-3.55,1.62],[3.9,1.25],[4.5,.85],[4.1,.32],[3.45,0],[-3.4,0],[-4.15,.42]],sh=shp(P),cx=P.reduce((q,v)=>q+v[0],0)/P.length,cy=P.reduce((q,v)=>q+v[1],0)/P.length,h=shp(P.map(([x,y])=>[cx+(x-cx)*.965,cy+(y-cy)*.8]).reverse());sh.holes.push(h);const gg=new T.ExtrudeGeometry(sh,{depth:1.0,bevelEnabled:false});gg.translate(0,0,-.5);add(g,new T.Mesh(gg,rub),0,0,z)}
-      for(let i=0;i<7;i++){const x=-3.0+i*1.1;cyl(g,met,.43,.85,x,.45,z,X);cyl(g,dark,.26,.88,x,.45,z,X);cyl(g,lite,.12,.92,x,.45,z,X);for(let b=0;b<5;b++){const a=b*Math.PI*.4;cyl(g,dark,.035,.93,x+Math.cos(a)*.18,.45+Math.sin(a)*.18,z,X)}}
-      cyl(g,met,.52,.9,-3.92,1.2,z,X);for(let t=0;t<10;t++){const a=t*Math.PI/5;box(g,met,.14,.18,.92,-3.92+Math.cos(a)*.55,1.2+Math.sin(a)*.55,z,0,0,a)}cyl(g,dark,.25,.95,-3.92,1.2,z,X);
+      for(let i=0;i<7;i++){const x=-3.0+i*1.1;cyl(g,met,.43,.85,x,.45,z,X);cyl(g,dark,.26,.88,x,.45,z,X);cyl(g,lite,.12,.92,x,.45,z,X);if(!lo)for(let b=0;b<5;b++){const a=b*Math.PI*.4;cyl(g,dark,.035,.93,x+Math.cos(a)*.18,.45+Math.sin(a)*.18,z,X)}}
+      cyl(g,met,.52,.9,-3.92,1.2,z,X);if(!lo)for(let t=0;t<10;t++){const a=t*Math.PI/5;box(g,met,.14,.18,.92,-3.92+Math.cos(a)*.55,1.2+Math.sin(a)*.55,z,0,0,a)}cyl(g,dark,.25,.95,-3.92,1.2,z,X);
       cyl(g,met,.38,.85,4.1,.8,z,X);cyl(g,dark,.18,.9,4.1,.8,z,X);
-      for(let i=0;i<34;i++){const x=-3.4+i*.205;box(g,dark,.12,.08,1.06,x,-.02,z)}
+      if(!lo)for(let i=0;i<34;i++){const x=-3.4+i*.205;box(g,dark,.12,.08,1.06,x,-.02,z)}
       // lower skirt plates, upper skirt panels, ERA blocks, front skirt
       for(let i=0;i<6;i++)box(g,body,1.05,.42,.1,-2.45+i*1.1,.92,s*2.72);
       for(let i=0;i<4;i++){box(g,body,1.4,.82,.1,-4.1+i*1.45,1.55,s*2.78);box(g,met,.16,.1,.14,-3.5+i*1.45,1.98,s*2.8)}
-      for(let i=0;i<4;i++){box(g,lite,.5,.84,.22,1.4+i*.55,1.55,s*2.86);box(g,met,.1,.08,.26,1.4+i*.55,1.98,s*2.88)}
+      if(v!=='fast')for(let i=0;i<(v==='tough'||v==='boss'?8:4);i++){box(g,lite,.5,.84,.22,(v==='tough'||v==='boss'?-2.9:1.4)+i*.55,1.55,s*2.86);box(g,met,.1,.08,.26,1.4+i*.55,1.98,s*2.88)}
       box(g,body,1.2,.6,.1,4.05,1.45,s*2.75,0,0,-.35);box(g,dark,.25,.12,.04,4.0,1.5,s*2.82);
       // side grille, rear box, lights, tow hooks
-      box(g,dark,1.0,.28,.06,-3.9,2.1,s*2.74);for(let i=0;i<5;i++)box(g,met,.95,.03,.07,-3.9,1.99+i*.055,s*2.75);
+      box(g,dark,1.0,.28,.06,-3.9,2.1,s*2.74);if(!lo)for(let i=0;i<5;i++)box(g,met,.95,.03,.07,-3.9,1.99+i*.055,s*2.75);
       box(g,body,.3,.7,.9,-4.95,1.75,s*2.0);cyl(g,dark,.2,.1,-5.12,1.85,s*2.1,0,0,X);cyl(g,lamp,.08,.11,-5.13,1.85,s*2.3,0,0,X);
       for(const q of[-.14,.14])cyl(g,lamp,.08,.08,4.72,1.72,s*1.4+q,0,0,X-.35);box(g,met,.4,.22,.6,4.6,1.7,s*1.4,0,0,-.35);
       const hk=new T.Mesh(new T.TorusGeometry(.16,.05,6,12),met);add(g,hk,4.95,1.0,s*1.1,0,X,0);const hk2=new T.Mesh(new T.TorusGeometry(.16,.05,6,12),met);add(g,hk2,-5.05,1.0,s*1.1,0,X,0)}
@@ -5787,7 +5787,7 @@ const R3=(()=>{
     add(g,EX([[-4.85,1.15],[4.95,1.15],[4.8,1.68],[1.83,2.38],[-4.75,2.38],[-4.88,2.2]],5.4,.06,lite));
     for(const z of[-.85,.85]){add(g,EX([[-.45,0],[.45,0],[.3,.18],[-.3,.18]],.7,0,body),2.85,2.05+(-0.18),z,0,0,-.24);box(g,dark,.4,.06,.5,2.85,2.12,z,0,0,-.24)}
     for(const [x,z] of[[3.6,-1.6],[3.6,1.6],[-1.2,-1.9],[-2.4,1.9]])box(g,body,.9,.06,.6,x,x>3?1.98:2.42,z,0,0,x>3?-.24:0);
-    for(const z of[-1.3,-.45,.45,1.3]){box(g,dark,.95,.05,.7,-4.1,2.41,z);for(let i=0;i<4;i++)box(g,met,.9,.04,.04,-4.1,2.44,z-.25+i*.17)}
+    for(const z of[-1.3,-.45,.45,1.3]){box(g,dark,.95,.05,.7,-4.1,2.41,z);if(!lo)for(let i=0;i<4;i++)box(g,met,.9,.04,.04,-4.1,2.44,z-.25+i*.17)}
     for(const z of[-1.5,1.5])cyl(g,met,.16,1.2,-5.0,.8,z,0,0,X);
     for(const z of[-.6,.6])box(g,met,.12,.35,.12,4.85,1.2,z);box(g,met,.2,.4,.12,-4.95,1.2,0);
     // turret: side silhouette extruded across with chamfered cheeks
@@ -5802,11 +5802,16 @@ const R3=(()=>{
       const sm=new T.Group();sm.position.set(-.75,.78,s*1.95);sm.rotation.set(s*-.5,0,.35);tur.add(sm);box(sm,met,.45,.45,.25,0,0,0);
       for(const [a,b] of[[-.12,-.12],[.12,-.12],[-.12,.12],[.12,.12]])cyl(sm,dark,.08,.5,b,a,s*.25,X,0,0)}
     // gun(s): octagonal mantlet, thick sleeves, box sleeve, slotted barrel, box muzzle brake; count = barrels bought
-    const nb=Math.max(1,o.n||1),bsp=Math.min(.75,2.4/nb),rs=nb>2?.75:1;
+    if(v==='rkt'||v==='rkh'||v==='hydra'){/* enemy rocket tanks: launcher box instead of the cannon */const nr=v==='rkt'?2:v==='rkh'?3:4,bx=new T.Group();bx.position.set(.7,1.0,0);bx.rotation.z=.22;tur.add(bx);
+      for(const zz of(v==='hydra'?[-1.15,1.15]:[0])){box(bx,body,2.2,1.5,v==='hydra'?2.0:2.3,0,.55,zz);box(bx,met,2.3,.12,v==='hydra'?2.1:2.4,0,1.33,zz);
+        for(let a_=0;a_<nr;a_++)for(let b_=0;b_<nr;b_++){const y=.55+(a_-(nr-1)/2)*(1.2/nr),z=zz+(b_-(nr-1)/2)*((v==='hydra'?1.7:2.0)/nr);cyl(bx,dark,.42/nr*1.6,.1,1.12,y,z,0,0,X);cyl(bx,warm,.18/nr*1.6,.11,1.13,y,z,0,0,X)}}}
+    else{const nb=v==='boss'?2:v==='fast'?2:Math.max(1,o.n||1),gs=v==='sniper'?[1.7,.75]:v==='fast'?[1.05,.5]:v==='tough'?[1,1.25]:v==='boss'?[1.1,1.2]:[1,1];
+    const bsp=Math.min(.75,2.4/nb),rs=nb>2?.75:1;
     box(tur,body,.6,.9,Math.min(2.8,.95+bsp*(nb-1)),2.35,.68,0);
-    for(let i=0;i<nb;i++){const z=(i-(nb-1)/2)*bsp,gg=new T.Group();gg.position.set(2.55,.8,z);gg.scale.setScalar(rs);tur.add(gg);
+    for(let i=0;i<nb;i++){const z=(i-(nb-1)/2)*bsp,gg=new T.Group();gg.position.set(2.55,.8,z);gg.scale.set(rs*gs[0],rs*gs[1],rs*gs[1]);tur.add(gg);
       cyl(gg,met,.42,.5,.1,0,0,0,0,X,8);cyl(gg,body,.3,1.0,.75,0,0,0,0,X);cyl(gg,lite,.36,.22,.55,0,0,0,0,X);box(gg,body,.5,.6,.6,1.35,0,0);
       cyl(gg,body,.22,1.9,2.5,0,0,0,0,X);box(gg,dark,1.4,.08,.46,2.45,0,0);box(gg,lite,.7,.55,.55,3.7,0,0);for(const q of[-.11,.11]){box(gg,dark,.12,.25,.58,3.62+q,0,0)}cyl(gg,dark,.17,.72,3.72,0,0,0,0,X)}
+    }
     // coax MG, RWS with MG, camera dome, cupola, periscopes, antennas, exhaust
     box(tur,met,.4,.2,.2,2.0,1.15,.55);cyl(tur,dark,.04,1.1,2.6,1.15,.55,0,0,X);
     const rw=new T.Group();rw.position.set(-.6,1.33,.6);tur.add(rw);cyl(rw,met,.45,.15,0,0,0);box(rw,met,.45,.35,.5,0,.27,0);box(rw,dark,.3,.2,.25,.1,.32,-.35);box(rw,met,.7,.18,.18,.2,.55,0);cyl(rw,dark,.05,1.6,1.25,.55,0,0,0,X);box(rw,met,.35,.25,.08,.15,.4,.28);
@@ -5814,6 +5819,8 @@ const R3=(()=>{
     cyl(tur,met,.5,.18,-.9,1.35,-.95,0,0,0,8);cyl(tur,lite,.42,.12,-.9,1.48,-.95,0,0,0,8);for(let i=0;i<4;i++){const a=i*X+.4;box(tur,dark,.16,.08,.08,-.9+Math.cos(a)*.47,1.38,-.95+Math.sin(a)*.47,0,-a,0)}
     box(tur,body,.5,.3,.55,.9,1.35,.75);box(tur,dark,.06,.18,.4,1.16,1.35,.75);
     cyl(tur,dark,.03,2.6,-2.4,2.55,1.35);cyl(tur,dark,.03,2.0,-2.4,2.25,-1.35);cyl(tur,met,.1,.5,-2.0,1.5,1.0);
+    if(v==='boss')for(const zz of[-1.5,1.5]){const w=new T.Group();w.position.set(3.2,2.4,zz);g.add(w);cyl(w,met,.4,.25,0,0,0);box(w,met,.6,.4,.5,0,.3,0);cyl(w,dark,.07,1.6,.9,.35,0,0,0,X)}
+    if(v==='tough'||v==='boss')for(const s2 of[-1,1])box(tur,lite,1.6,.5,.3,-.2,.35,s2*2.0);
     const T2=new T.Group();T2.position.set(-.75*k,2.4*k,0);root.add(T2);const tg=new T.Group();tg.scale.setScalar(k);tg.add(tur);T2.add(tg);
     root.userData={tur:T2,body:[body],lite:[lite],camo:true};return root}
   function mHov2(r,o){
@@ -5942,8 +5949,28 @@ const R3=(()=>{
     const blade=lam('#1d1f22');for(let i=0;i<(o.blades||2);i++){const b=part(rot,BOX,blade,r*4.6,r*.04,r*.22,0,0,0);b.rotation.y=i*Math.PI/(o.blades||2);b.castShadow=true}
     const tr=new T.Group();tr.position.set(-r*2.9,r*.35,r*.12);air.add(tr);part(tr,BOX,blade,r*1.1,r*.16,r*.03,0,0,0);
     g.userData={air,rot,tr,body:[body],fly:1};return g}
+  /* enemies (ALEX 2026-12-22 "обнови модели всех вражин по аналогии с эскизами"): built from the same detailed models as the player's, red sensors, lighter detail */
+  /* merge every non-moving part into one mesh per material (fewer draw calls); moving parts (turret, rotors, gatlings, hover hull) stay separate */
+  function bakeModel(root){const u=root.userData,anim=new Set([root]);for(const k of['tur','rot','rot2','tr','air','hull'])if(u[k]&&u[k].isObject3D)anim.add(u[k]);for(const x of u.spins||[])anim.add(x);
+    root.updateMatrixWorld(true);const meshes=[];root.traverse(m=>{if(m.isMesh&&m.visible&&!m.material.transparent&&!Array.isArray(m.material))meshes.push(m)});
+    const B=new Map();for(const m of meshes){let a=m.parent;while(a&&!anim.has(a))a=a.parent;if(!a)continue;const rel=new T.Matrix4().copy(a.matrixWorld).invert().multiply(m.matrixWorld);
+      if(rel.determinant()<0)continue;const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();if(!geo.attributes.normal||!geo.attributes.uv)continue;geo.applyMatrix4(rel);
+      let bm=B.get(a);if(!bm)B.set(a,bm=new Map());let l=bm.get(m.material);if(!l)bm.set(m.material,l=[]);l.push(geo);m.parent.remove(m)}
+    for(const [a,bm] of B)for(const [mat,l] of bm){let n=0;for(const g_ of l)n+=g_.attributes.position.count;const P_=new Float32Array(n*3),N_=new Float32Array(n*3),U_=new Float32Array(n*2);let o=0;
+      for(const g_ of l){const c=g_.attributes.position.count;P_.set(g_.attributes.position.array,o*3);N_.set(g_.attributes.normal.array,o*3);U_.set(g_.attributes.uv.array,o*2);o+=c}
+      const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(P_,3));bg.setAttribute('normal',new T.Float32BufferAttribute(N_,3));bg.setAttribute('uv',new T.Float32BufferAttribute(U_,2));
+      const mm=new T.Mesh(bg,mat);mm.castShadow=mm.receiveShadow=true;a.add(mm)}
+    return root}
+  function enemyize(g){const seen=new Set(),hsl={};g.traverse(m=>{if(!m.isMesh)return;const M=m.material;if(seen.has(M))return;seen.add(M);
+    if(M.emissive&&M.emissiveIntensity>0){M.emissive.getHSL(hsl);if(hsl.h>.42&&hsl.h<.8&&hsl.s>.3){M.emissive.set('#ff2a1a');M.color.set('#ff4a3a')}}
+    else if(M.isMeshBasicMaterial){M.color.getHSL(hsl);if(hsl.h>.42&&hsl.h<.8&&hsl.s>.3)M.color.set('#ff5a3a')}});g.userData.camo=false;return bakeModel(g)}
+  function mEnemy(e){const k=e.T.k,rk=e.T.rk?'#ff8a3a':null;
+    if(e.T.fly)return enemyize(mHeli2(e.r*.95,{rk:'#ff8a3a',lo:1}));
+    if(e.T.hover)return enemyize(mHov2(e.r,{rk:'#ff8a3a',n:e.T.mg>1?2:1,lo:1}));
+    return enemyize(mTank3(e.r,{enemy:1,lo:1,v:k==='rkt'?'rkt':k==='rkh'?'rkh':k,rk}))}
   function mBoss(e){
-    if(e.bk==='titan'){const g=mHeli(e.r*.62,{pods:3,mg:3,blades:4,alt:HELI_H+30});g.userData.bossBody='#4d5348';return g}
+    if(e.bk==='titan'){const g=enemyize(mHeli2(e.r*.62,{rk:'#ff5a3a',lo:1}));g.userData.bossBody='#4d5348';return g}
+    if(e.bk==='mammoth'||e.bk==='hydra'){const g=enemyize(mTank3(e.r*.92,{enemy:1,lo:1,v:e.bk==='hydra'?'hydra':'boss',rk:'#ff5a3a'}));g.userData.bossBody='#5a5f55';g.userData.boss=1;return g}
     const r=e.r,g=new T.Group(),body=lam('#5a5f55'),dark=lam('#2f322d'),gun=lam('#26292c'),lite=lam('#767c70'),red=lam('#c4473a',{emissive:'#ff2a1a',emissiveIntensity:.6});
     for(const s of[-1,1]){part(g,BOX,dark,r*2.3,r*.45,r*.42,0,r*.23,s*r*.95);part(g,BOX,dark,r*2.1,r*.4,r*.3,0,r*.21,s*r*.58)}
     part(g,BOX,body,r*2.1,r*.4,r*1.55,0,r*.55,0);part(g,BOX,lite,r*1.4,r*.12,r*1.1,-r*.25,r*.79,0);
@@ -6075,18 +6102,16 @@ const R3=(()=>{
       let g;
       if(e.boss)g=ent('boss'+e.bk,e,()=>mBoss(e));
       else if(e.T===TOWER_T)g=ent('tower'+(e.guns?e.guns.length:0),e,()=>mTower(e));
-      else if(e.T.fly)g=ent('heli'+e.T.k,e,()=>mHeli(e.r*.95,{pods:e.T.rk?Math.min(3,e.T.rk.salvo/2+.5|0):0,mg:e.T.mg,blades:e.T.k==='helh'?4:e.T.k==='helg'?3:2}));
-      else if(e.T.hover)g=ent('hov'+e.T.k,e,()=>mHover(e.r,{eyes:1,barrels:e.T.mg>1?2:1}));
-      else g=ent('tank'+e.T.k,e,()=>mTank(e.r,{eyes:1,cls:e.T.k,rk:e.T.rk?'#ff8a3a':null}));
+      else g=ent('en2'+e.T.k,e,()=>mEnemy(e));
       const u=g.userData,col=e.boss?(fz?'#a9d4ee':(u.bossBody||'#5a5f55')):(fz?'#bfe6ff':e.col.c);setCol(g,col,e.hit>0);
-      if(u.fly){place(g,e.x,e.y,e.tur);u.rot.rotation.y+=.5;u.tr.rotation.z+=.7;u.air.position.y=(e.boss?HELI_H+30:HELI_H)+Math.sin(now/400+e.x)*4;u.air.rotation.z=-.12;}
+      if(u.fly){place(g,e.x,e.y,e.tur);u.rot.rotation.y+=.5;if(u.rot2)u.rot2.rotation.y=-u.rot.rotation.y;u.tr.rotation.z+=.7;if(u.spins&&e.cd<.3)for(const sp of u.spins)sp.rotation.x+=.45;u.air.position.y=(e.boss?HELI_H+30:HELI_H)+Math.sin(now/400+e.x)*4;u.air.rotation.z=-.12;}
       else{place(g,e.x,e.y,e.T===TOWER_T?0:e.ang);if(u.tur)u.tur.rotation.y=-(e.tur-(e.T===TOWER_T?0:e.ang));if(u.hull)u.hull.position.y=4+Math.sin(now/250+e.x)*2.5}
       if(u.guns&&e.guns)e.guns.forEach((gg,i)=>{if(u.guns[i])u.guns[i].rotation.y=-gg.tur});
       g.visible=!(e.boss&&e.spawn>0&&Math.floor(now/100)%2);
     }
     // player
     if(P&&state!=='menu'){const v=V(),sk=(SKINS.find(s=>s.id===skin)||SKINS[0]).c,br=P.broken>0;const n=barrelsOf();
-      const g=ent('p'+v.id+n,P,()=>v.id==='heli'?mHeli2(P.r,{rk:RK().tip}):v.id==='hover'?mHov2(P.r,{rk:RK().tip,n}):mTank3(P.r,{rk:RK().tip,n}));
+      const g=ent('p'+v.id+n,P,()=>bakeModel(v.id==='heli'?mHeli2(P.r,{rk:RK().tip}):v.id==='hover'?mHov2(P.r,{rk:RK().tip,n}):mTank3(P.r,{rk:RK().tip,n})));
       const u=g.userData;setCol(g,br?'#999':sk,P.hitFlash>.15);
       if(u.fly){place(g,P.x,P.y,P.tur);u.rot.rotation.y+=br?.05:.6;u.tr.rotation.z+=.8;if(u.rot2)u.rot2.rotation.y=-u.rot.rotation.y;if(u.spins&&(firing||autoFire))for(const sp of u.spins)sp.rotation.x+=.45;u.air.position.y=br?30:HELI_H+Math.sin(now/400)*4;u.air.rotation.z=P.moveA!=null?-.18:0}
       else{place(g,P.x,P.y,P.ang);u.tur.rotation.y=-(P.tur-P.ang);if(u.hull)u.hull.position.y=4+Math.sin(now/250)*2.5;if(u.spins&&(firing||autoFire))for(const sp of u.spins)sp.rotation.x+=.45}
@@ -6177,7 +6202,7 @@ const R3=(()=>{
     if(port)HC.setViewOffset(W,H,0,H*.28,W,H);else HC.setViewOffset(W,H,Math.min(230,W*.24),0,W,H);
     HC.updateProjectionMatrix();rd.render(HS,HC);return true}
   function show(on){if(cv3)cv3.style.display=on?'block':'none'}
-  return {_setCol:(g,c)=>setCol(g,c,false),_m:{mTank3:(r,o)=>mTank3(r,o||{}),mHeli2:(r,o)=>mHeli2(r,o||{}),mGrif:(r,o)=>mGrif(r,o||{}),mHov2:(r,o)=>mHov2(r,o||{})},frame,hangarFrame,proj,unproj,show,get ok(){return ok},HELI_H,avail:!!T};
+  return {_setCol:(g,c)=>setCol(g,c,false),_m:{mEnemy,mBoss,mTank3:(r,o)=>mTank3(r,o||{}),mHeli2:(r,o)=>mHeli2(r,o||{}),mGrif:(r,o)=>mGrif(r,o||{}),mHov2:(r,o)=>mHov2(r,o||{})},frame,hangarFrame,proj,unproj,show,get ok(){return ok},HELI_H,avail:!!T};
 })();
 function scr(x,y,h){return view3d&&R3.ok?R3.proj(x,y,h||0):{x:W/2+(x-cam.x)*scale,y:H/2+(y-cam.y)*scale}}
 function render(){
