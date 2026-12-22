@@ -4626,7 +4626,7 @@ let mods=new Map();
 const tkey=(x,y)=>x+','+y;
 /* hangars (ALEX 2026-12-22): a grid of hangars across the endless map, built from special blocks that nothing can change.
    Their tiles come from hangarTile() before any map change, so shells, bombs, bosses and map cleanup can't touch them. */
-const HG=40,HW=5,HD=4,hangars=new Map();
+const HG=126,HW=5,HD=4,hangars=new Map();
 function hangarIJ(i,j){const k=i+','+j;let h=hangars.get(k);if(!h){const tx0=3+i*HG,ty0=-6+j*HG;h={i,j,tx0,ty0,w:HW,d:HD,x:(tx0+HW/2)*TS,y:(ty0+HD/2)*TS,doorX:(tx0+HW/2)*TS,doorY:(ty0+HD)*TS};hangars.set(k,h)}return h}
 function nearestHangar(x,y){return hangarIJ(Math.round((x/TS-5.5)/HG),Math.round((y/TS+4)/HG))}
 function hangarTile(tx,ty){const i=Math.round((tx-5.5)/HG),j=Math.round((ty+4)/HG),x0=3+i*HG,y0=-6+j*HG;
