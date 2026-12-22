@@ -5295,7 +5295,7 @@ function startLevel(first){
   mods=new Map();chips.clear();enemies=[];bullets=[];pickups=[];crates=[];
   const keepHp=P&&!first?P.hp:null;P=newPlayer();if(keepHp)P.hp=Math.min(stats().maxHp,Math.max(keepHp,P.hp));
   cam.x=P.x;cam.y=P.y;cruise=null;mvGoal=null;bossWait=false;hangarBoss=null;joy=null;task=null;taskTimer=2.5;spawnTimer=1;bonusTimer=12;coinTimer=0;freezeT=0;
-  placeHangar();makeGoal();drawHearts();drawTask();
+  placeHangar();/* start on the 3rd cell in front of the hangar gate, centred (ALEX 2026-12-22) */P.x=hangar.doorX;P.y=hangar.doorY+TS*2.5;P.ang=P.tur=Math.PI/2;cam.x=P.x;cam.y=P.y;makeGoal();drawHearts();drawTask();
   state='play';
   if(first)say(tr('Поехали!','Let\'s go!'));
 }
@@ -5313,7 +5313,7 @@ function enterHangar(){
 function exitHangar(){
   $('shop').hidden=true;$('shop').classList.remove('hangar');$('shopTtl').textContent='Shop';$('shopClose').textContent='OK';
   hangarHud.forEach(i=>$(i).hidden=false);showCoins();
-  P.x=hangar.doorX;P.y=hangar.doorY+TS*1.2;P.ang=P.tur=Math.PI/2;P.inv=2;P.hp=stats().maxHp;drawHearts();cam.x=P.x;cam.y=P.y;
+  P.x=hangar.doorX;P.y=hangar.doorY+TS*2.5;P.ang=P.tur=Math.PI/2;P.inv=2;P.hp=stats().maxHp;drawHearts();cam.x=P.x;cam.y=P.y;
   /* a hidden boss comes back once the player leaves the safe zone (see update) */
   spawnTimer=2.5;state='play';last=performance.now()}
 function edgeArrow(x,y,fill,label,h){const s=scr(x,y,h||0);if(s.x>=20&&s.x<=W-20&&s.y>=20&&s.y<=H-20&&!(s.z>1))return false;const a=Math.atan2(s.y-H/2,s.x-W/2);const ex=Math.max(46,Math.min(W-46,W/2+Math.cos(a)*W)),ey=Math.max(110,Math.min(H-110,H/2+Math.sin(a)*H));
@@ -5392,7 +5392,7 @@ function update(dt){
   P.inv=Math.max(0,P.inv-dt);P.hitFlash=Math.max(0,P.hitFlash-dt);P.cd-=dt;P.cd2=(P.cd2||0)-dt;
   freezeT=Math.max(0,freezeT-dt);
   const repairing=P.hp<st.maxHp&&P.broken<=0&&now-P.lastHit>3000;if(repairing){P.hp=Math.min(st.maxHp,P.hp+st.regen*dt)}drawHearts(repairing);
-  if(P.broken>0){P.broken-=dt;if(P.broken<=0){/* respawn at the nearest hangar (ALEX 2026-12-22) */const h=nearestHangar(P.x,P.y);hangar=h;P.x=h.doorX;P.y=h.doorY+TS*1.2;P.ang=P.tur=Math.PI/2;cruise=null;mvGoal=null;joy=null;cam.x=P.x;cam.y=P.y;bullets=bullets.filter(b=>b.mine);
+  if(P.broken>0){P.broken-=dt;if(P.broken<=0){/* respawn at the nearest hangar (ALEX 2026-12-22) */const h=nearestHangar(P.x,P.y);hangar=h;P.x=h.doorX;P.y=h.doorY+TS*2.5;P.ang=P.tur=Math.PI/2;cruise=null;mvGoal=null;joy=null;cam.x=P.x;cam.y=P.y;bullets=bullets.filter(b=>b.mine);
       P.hp=st.maxHp;P.inv=3;drawHearts();snd(660,.15,'triangle',.08);say(tr('Готово! Едем дальше!','Fixed! Let\'s go!'))}}
   else if(state==='play'){
     let mx=0,my=0;
