@@ -4626,7 +4626,7 @@ let mods=new Map();
 const tkey=(x,y)=>x+','+y;
 function tile(tx,ty){const m=mods.get(tkey(tx,ty));if(m)return m.t;return baseTile(tx,ty)}
 const chips=new Map(); // bricks hit by the machine gun
-function breakTile(tx,ty){mods.set(tkey(tx,ty),{t:0,at:now})}
+function breakTile(tx,ty){const t0=tile(tx,ty);if(t0===5||t0===6)return;/* hangar can't be destroyed */mods.set(tkey(tx,ty),{t:0,at:now})}
 const solidT=t=>t===1||t===2||t===3||t===5;
 
 /* ---------- state ---------- */
@@ -4723,7 +4723,7 @@ function moveTank(t,dx,dy){
 function freeSpot(cx0,cy0,rmin,rmax){
   for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2,d=rnd(rmin,rmax)*TS;const tx=Math.floor((cx0+Math.cos(a)*d)/TS),ty=Math.floor((cy0+Math.sin(a)*d)/TS);
     if(tile(tx,ty)!==0)continue;let ok=true;for(let yy=-1;yy<=1&&ok;yy++)for(let xx=-1;xx<=1;xx++)if(solidT(tile(tx+xx,ty+yy))&&(xx===0||yy===0)){}
-    const x=tx*TS+TS/2,y=ty*TS+TS/2;if(circleHitsTiles(x,y,18))continue;return{x,y,tx,ty}}
+    const x=tx*TS+TS/2,y=ty*TS+TS/2;if(circleHitsTiles(x,y,18)||inPeace(x,y))continue;return{x,y,tx,ty}}
   return null;
 }
 function angDiff(a,b){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d}
@@ -4781,6 +4781,7 @@ const ERK={weak:{dmg:.5,bs:360,tip:'#b8bcc4',sz:.75},norm:{dmg:1,bs:330,tip:'#e8
 const ERK_LIFE=3;
 function pickErk(){const r=Math.random();return r<.4?'weak':r<.8?'norm':'homing'}
 function fireERK(e,x,y,a,kind,salvo){ // enemy rocket salvo; over walls if the player or the shooter is in the air
+  if(inPeace(x,y)||inPeace(P.x,P.y))return;
   const air=!!V().fly||!!(e.T&&e.T.fly)||e.bk==='titan';
   for(let i=0;i<salvo;i++){const K=ERK[kind==='mix'?pickErk():kind];const aa=a+(i-(salvo-1)/2)*.12;
     bullets.push({x:x+Math.cos(aa)*14,y:y+Math.sin(aa)*14,vx:Math.cos(aa)*K.bs,vy:Math.sin(aa)*K.bs,mine:false,dmg:K.dmg,erk:kind==='mix'?Object.keys(ERK).find(k=>ERK[k]===K):kind,air,life:ERK_LIFE,owner:e})}
@@ -4920,23 +4921,26 @@ function updBoss(e,dt){
   if(e.spawn>0){e.spawn-=dt;return}
   e.hit=Math.max(0,e.hit-dt);
   if(freezeT>0)return;
-  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);
+  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy),peace=inPeace(P.x,P.y)||inPeace(e.x,e.y);
   // every boss has rockets (any vehicle)
-  e.rcd-=dt;if(e.rcd<=0&&P.broken<=0&&d<e.T.range*TS){const a=Math.atan2(dy,dx);
-    if(e.bk==='hydra'){e.rcd=rnd(3.5,5);for(const side of[-1,1]){const ox=-Math.sin(e.tur)*side*e.r*.3,oy=Math.cos(e.tur)*side*e.r*.3;fireERK(e,e.x+ox,e.y+oy,a,'mix',3)}}
+  /* Hydra = the rocket boss (ALEX 2026-12-22): a big barrage of 5 waves, then a long reload to drive up and shoot it */
+  if(e.bk==='hydra'&&e.barr>0){e.bt-=dt;if(e.bt<=0&&!peace){const a=Math.atan2(dy,dx);for(const side of[-1,1]){const ox=-Math.sin(e.tur)*side*e.r*.3,oy=Math.cos(e.tur)*side*e.r*.3;fireERK(e,e.x+ox,e.y+oy,a,'mix',4)}e.barr--;e.bt=.45;if(!e.barr){e.rcd=rnd(9,11);floater(e.x,e.y-e.r-30,'RELOADING','#9be36a')}}}
+  e.rcd-=dt;if(e.rcd<=0&&!(e.barr>0)&&!peace&&P.broken<=0&&d<e.T.range*TS){const a=Math.atan2(dy,dx);
+    if(e.bk==='hydra'){e.barr=5;e.bt=0;e.rcd=99}
     else if(e.bk==='titan'){e.rcd=rnd(4,6);fireERK(e,e.x,e.y,a,'mix',4)}
     else{e.rcd=rnd(4.5,6.5);for(const t of bossTurrets(e))fireERK(e,t.x,t.y,a,'mix',1)}}
   if(e.bk==='titan')return updTitan(e,dt,dx,dy,d);
   e.ang+=Math.max(-.35*dt,Math.min(.35*dt,angDiff(e.ang,Math.atan2(dy,dx))));
   if(d>4*TS){const vx=Math.cos(e.ang)*e.T.spd*dt,vy=Math.sin(e.ang)*e.T.spd*dt;
     const nx=e.x+vx*8,ny=e.y+vy*8,r=e.r;
-    for(let ty=Math.floor((ny-r)/TS);ty<=Math.floor((ny+r)/TS);ty++)for(let tx=Math.floor((nx-r)/TS);tx<=Math.floor((nx+r)/TS);tx++){if(tile(tx,ty)===1){const cxp=Math.max(tx*TS,Math.min(nx,tx*TS+TS)),cyp=Math.max(ty*TS,Math.min(ny,ty*TS+TS));if((cxp-nx)**2+(cyp-ny)**2<r*r){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],8,140,6);if(Math.random()<.3)snd(120,.1,'sawtooth',.03,50)}}}
-    if(moveTank(e,vx,vy))e.tread+=e.T.spd*dt;else e.ang+=.8*dt;
+    for(let ty=Math.floor((ny-r)/TS);ty<=Math.floor((ny+r)/TS);ty++)for(let tx=Math.floor((nx-r)/TS);tx<=Math.floor((nx+r)/TS);tx++){const t_=tile(tx,ty);if(t_===2||t_===4){const cxp=Math.max(tx*TS,Math.min(nx,tx*TS+TS)),cyp=Math.max(ty*TS,Math.min(ny,ty*TS+TS));if((cxp-nx)**2+(cyp-ny)**2<r*r){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,t_===2?['#ccd','#889','#fff']:[world.bush,world.bush2,'#6b4a2a'],10,160,6)}}if(t_===1){const cxp=Math.max(tx*TS,Math.min(nx,tx*TS+TS)),cyp=Math.max(ty*TS,Math.min(ny,ty*TS+TS));if((cxp-nx)**2+(cyp-ny)**2<r*r){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],8,140,6);if(Math.random()<.3)snd(120,.1,'sawtooth',.03,50)}}}
+    /* the boss crushes bricks, steel and trees and drives over water; only the hangar stops it (ALEX 2026-12-22) */
+    if(!circleHitsTiles(e.x+vx,e.y+vy,e.r*.8,t=>t===5)){e.x+=vx;e.y+=vy;e.tread+=e.T.spd*dt}else e.ang+=.8*dt;
   }
   e.tur+=Math.max(-1.1*dt,Math.min(1.1*dt,angDiff(e.tur,Math.atan2(dy,dx))));
   e.cd-=dt;
   const inRange=P.broken<=0&&d<e.T.range*TS;
-  if(e.bk!=='hydra'&&inRange&&e.cd<=0&&Math.abs(angDiff(e.tur,Math.atan2(dy,dx)))<.2){
+  if(!peace&&e.bk!=='hydra'&&inRange&&e.cd<=0&&Math.abs(angDiff(e.tur,Math.atan2(dy,dx)))<.2){
     e.cd=rnd(2.6,3.4);
     for(const off of[-.2,.2]){const c=Math.cos(e.tur),s_=Math.sin(e.tur),L=e.r*1.55;
       bullets.push({x:e.x+c*L-s_*off*e.r,y:e.y+s_*L+c*off*e.r,vx:c*e.T.bs,vy:s_*e.T.bs,mine:false,dmg:e.T.dmg,heavy:true,huge:true,life:e.T.blife,owner:e,air:!!V().fly})}
@@ -4944,7 +4948,7 @@ function updBoss(e,dt){
   }
   // two machine-gun turrets
   bossTurrets(e).forEach((t,i)=>{const a=Math.atan2(P.y-t.y,P.x-t.x);e.t2[i]+=angDiff(e.t2[i],a)*Math.min(1,dt*3);e.cd2[i]-=dt;
-    if(inRange&&e.cd2[i]<=0&&Math.hypot(P.x-t.x,P.y-t.y)<RNG.mg*TS){const aa=e.t2[i]+rnd(-.08,.08);bullets.push({x:t.x+Math.cos(aa)*16,y:t.y+Math.sin(aa)*16,vx:Math.cos(aa)*360,vy:Math.sin(aa)*360,mine:false,dmg:.2,small:true,life:RNG.mg*TS/360,owner:e,air:!!V().fly});snd(600,.03,'square',.015,400);
+    if(!peace&&!(e.bk==='hydra'&&!(e.barr>0))&&inRange&&e.cd2[i]<=0&&Math.hypot(P.x-t.x,P.y-t.y)<RNG.mg*TS){const aa=e.t2[i]+rnd(-.08,.08);bullets.push({x:t.x+Math.cos(aa)*16,y:t.y+Math.sin(aa)*16,vx:Math.cos(aa)*360,vy:Math.sin(aa)*360,mine:false,dmg:.2,small:true,life:RNG.mg*TS/360,owner:e,air:!!V().fly});snd(600,.03,'square',.015,400);
       e.burst2[i]++;if(e.burst2[i]>=8){e.burst2[i]=0;e.cd2[i]=rnd(1.4,2.2)}else e.cd2[i]=.12}});
 }
 function drawBoss(e){
@@ -4980,7 +4984,7 @@ function drawBoss(e){
   cx.restore();
 }
 function seesPlayer(e){
-  if(P.broken>0)return false;
+  if(P.broken>0||inPeace(P.x,P.y)||inPeace(e.x,e.y))return false;
   const fly=V().fly;
   const ptx=Math.floor(P.x/TS),pty=Math.floor(P.y/TS);if(!fly&&!e.T.fly&&tile(ptx,pty)===4)return false; // hidden in bush
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);if(d>(e.T.range||8)*TS)return false;
@@ -5050,6 +5054,7 @@ function fireFrom(t,a,mine,eoff){
 }
 function updBullets(dt){
   for(const b of bullets){
+    if(inPeace(b.x,b.y)){b.dead=true;continue} // shots vanish in the no-fire zone
     b.life-=dt;if(b.life<=0){b.dead=true;if(b.erk)burst(b.x,b.y,['#fff','#ffb347','#888'],8,120,5);if(b.land){landShot(b);continue}if(b.rocket)burst(b.x,b.y,['#fff','#ffb347','#888'],8,120,5);continue}
     if(b.erk&&ERK[b.erk].home&&b.life>ERK_LIFE/3&&P.broken<=0){ // enemy homing rocket: steers only during the first 2/3 of its flight
       const want=Math.atan2(P.y-b.y,P.x-b.x),a=Math.atan2(b.vy,b.vx),na=a+Math.max(-ERK[b.erk].home*dt,Math.min(ERK[b.erk].home*dt,angDiff(a,want))),v_=Math.hypot(b.vx,b.vy);b.vx=Math.cos(na)*v_;b.vy=Math.sin(na)*v_}
@@ -5276,6 +5281,7 @@ function placeHangar(){const tx0=3,ty0=-6,W_=5,D_=4;hangar={tx0,ty0,w:W_,d:D_};
   for(let ty=ty0-1;ty<=ty0+D_+2;ty++)for(let tx=tx0-1;tx<=tx0+W_;tx++)set(tx,ty,0);
   for(let ty=ty0;ty<ty0+D_;ty++)for(let tx=tx0;tx<tx0+W_;tx++){const wall=ty===ty0||tx===tx0||tx===tx0+W_-1;set(tx,ty,wall?5:6)}
   hangar.x=(tx0+W_/2)*TS;hangar.y=(ty0+D_/2)*TS;hangar.doorX=hangar.x;hangar.doorY=(ty0+D_)*TS}
+function inPeace(x,y){const h=hangar,m=6*TS;return !!h&&state!=='menu'&&x>h.tx0*TS-m&&x<(h.tx0+h.w)*TS+m&&y>h.ty0*TS-m&&y<(h.ty0+h.d)*TS+m} // no-fire zone, 6 cells around the hangar (ALEX 2026-12-22)
 function inHangar(x,y){const h=hangar;return h&&x>(h.tx0+1)*TS&&x<(h.tx0+h.w-1)*TS&&y>(h.ty0+1)*TS&&y<(h.ty0+h.d-.35)*TS}
 function enterHangar(){
   state='hangar';hangarBoss=boss&&!boss.dead?boss:null;enemies=[];bullets=[];pickups=pickups.filter(p=>p.k==='coin');boss=null;
@@ -5291,8 +5297,11 @@ function exitHangar(){
 function edgeArrow(x,y,fill,label,h){const s=scr(x,y,h||0);if(s.x>=20&&s.x<=W-20&&s.y>=20&&s.y<=H-20&&!(s.z>1))return false;const a=Math.atan2(s.y-H/2,s.x-W/2);const ex=Math.max(46,Math.min(W-46,W/2+Math.cos(a)*W)),ey=Math.max(110,Math.min(H-110,H/2+Math.sin(a)*H));
   cx.save();cx.translate(ex,ey);cx.fillStyle=fill;cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(0,0,20,0,7);cx.fill();cx.stroke();cx.font='20px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(label,0,1);cx.rotate(a);cx.beginPath();cx.moveTo(30,0);cx.lineTo(22,-8);cx.lineTo(22,8);cx.closePath();cx.fill();cx.restore();return true}
 function hangarSign(){if(!hangar||!P||state==='menu')return;cx.setTransform(DPR,0,0,DPR,0,0);
+  {const h=hangar,m=6*TS,x0=h.tx0*TS-m,x1=(h.tx0+h.w)*TS+m,y0=h.ty0*TS-m,y1=(h.ty0+h.d)*TS+m,c=[scr(x0,y0),scr(x1,y0),scr(x1,y1),scr(x0,y1)];
+    if(!c.some(p=>p.z>1)){cx.beginPath();c.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath();cx.fillStyle='rgba(120,220,120,.07)';cx.fill();cx.setLineDash([14,10]);cx.lineDashOffset=-now/60;cx.lineWidth=3;cx.strokeStyle='rgba(140,235,140,.55)';cx.stroke();cx.setLineDash([])}}
+  const closed=boss&&!boss.dead;
   if(!edgeArrow(hangar.x,hangar.y,'#3a7bd5','🔧')){const s=scr(hangar.doorX,hangar.doorY-TS*.2,view3d&&R3.ok?150:0);const y=view3d&&R3.ok?s.y:s.y-hangar.d*TS*scale-14;
-    cx.font='900 '+Math.max(14,Math.round(22*scale))+'px Nunito,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,.55)';cx.strokeText('🔧 HANGAR',s.x,y);cx.fillStyle='#ffd34d';cx.fillText('🔧 HANGAR',s.x,y)}}
+    cx.font='900 '+Math.max(14,Math.round(22*scale))+'px Nunito,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,.55)';const L=closed?'⛔ HANGAR CLOSED':'🔧 HANGAR · SAFE ZONE';cx.strokeText(L,s.x,y);cx.fillStyle=closed?'#ff7a66':'#ffd34d';cx.fillText(L,s.x,y)}}
 
 /* ---------- HUD ---------- */
 const HEART_ON='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z" fill="#ff4b5c" stroke="#c2233a" stroke-width="1.6"/></svg>';
@@ -5382,21 +5391,22 @@ function update(dt){
     P.tur+=angDiff(P.tur,want)*Math.min(1,dt*10);
     const aimed=(tgt||wallAim)&&Math.abs(angDiff(P.tur,want))<.15;
     const near=!tgt||!(vv.heliMg)||tgtD<=RNG.rocket*TS; // helicopter rockets auto-fire only at the usual distance
-    if(vv.fly){const R_=RK();if(P.rkN==null||P.rkId!==R_.id){P.rkN=0;P.rkId=R_.id}
+    const peace=inPeace(P.x,P.y);
+    if(peace){}else if(vv.fly){const R_=RK();if(P.rkN==null||P.rkId!==R_.id){P.rkN=0;P.rkId=R_.id}
       const midBurst=P.rkN>0&&R_.gap<.5; // a rapid burst keeps going once started
       if(P.cd<=0&&(midBurst||firing||(autoFire&&aimed&&near))){fireFrom(P,P.tur,true);P.rkN++;if(P.rkN>=R_.n){P.rkN=0;P.cd=R_.cd}else P.cd=R_.gap}}
     else if(P.cd<=0&&(firing||(autoFire&&aimed&&near))){fireFrom(P,P.tur,true);P.cd=st.cd*(firing?1:1.35)}
-    if(!vv.fly){const R_=RK();if(P.rkN==null||P.rkId!==R_.id){P.rkN=0;P.rkId=R_.id}P.rcd=(P.rcd||0)-dt; // tank & hovertank rocket pod: same series as the helicopter
+    if(!vv.fly&&!peace){const R_=RK();if(P.rkN==null||P.rkId!==R_.id){P.rkN=0;P.rkId=R_.id}P.rcd=(P.rcd||0)-dt; // tank & hovertank rocket pod: same series as the helicopter
       const midBurst=P.rkN>0&&R_.gap<.5;
       if(P.rcd<=0&&(midBurst||firing||(autoFire&&tgt&&tgtD<=RNG.rocket*TS&&Math.abs(angDiff(P.tur,want))<.25))){groundRocket();P.rkN++;if(P.rkN>=R_.n){P.rkN=0;P.rcd=R_.cd}else P.rcd=R_.gap}}
-    if(vv.heliMg&&P.cd2<=0&&(firing||(autoFire&&aimed))){heliGun(st);P.cd2=st.mgcd*(firing?1:1.35)}
+    if(!peace&&vv.heliMg&&P.cd2<=0&&(firing||(autoFire&&aimed))){heliGun(st);P.cd2=st.mgcd*(firing?1:1.35)}
   }
   cam.x+=(P.x-cam.x)*Math.min(1,dt*6);cam.y+=(P.y-cam.y)*Math.min(1,dt*6);
   for(const e of enemies){const lx=e.x,ly=e.y;updEnemy(e,dt);if(dt>0){e.mvx=(e.x-lx)/dt;e.mvy=(e.y-ly)/dt}} // remember how enemies move (for aim lead)
   enemies=enemies.filter(e=>!e.dead&&(e.boss||Math.hypot(e.x-P.x,e.y-P.y)<22*FS*TS));
   updBullets(dt);updPickups(dt);updCrates(dt);
   if(state!=='play')return;
-  if(state==='play'&&P.broken<=0&&inHangar(P.x,P.y)){enterHangar();return}
+  if(state==='play'&&P.broken<=0&&inHangar(P.x,P.y)){if(boss&&!boss.dead){if(!P.hcT||now-P.hcT>2500){P.hcT=now;floater(P.x,P.y-50,'BOSS! HANGAR CLOSED','#ff7a66')}}else{enterHangar();return}}
   // spawns
   spawnTimer-=dt;const want=Math.max(1,2*Math.min(8,2+Math.floor((freeMode?3:level)*0.8))-(boss?4:0));/* twice as many enemies (ALEX 2026-12-21) */
   if(spawnTimer<=0){spawnTimer=rnd(.75,1.75);if(enemies.length<want)spawnEnemy()}
