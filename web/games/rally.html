@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON RALLY</title>
+<title>RALLY</title>
 <meta name="claude:search" content="A retro neon paddle-tennis game: play against the computer (easy, normal or hard) or with a friend on one screen, drag your paddle, bounce the glowing ball past your opponent, or switch to air hockey and shoot a puck into the goal, and use power-ups that grow or shrink paddles and speed up or slow down the ball.">
 <style>
 :root{color-scheme:dark}
@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:#05030f;overflow:hidden;touch-action:n
   font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;color:#e8f7ff}
 body{--u:1}
 #game{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+body.playing #game{cursor:none}
 .corner{position:absolute;top:calc(var(--u)*8px);width:calc(var(--u)*42px);height:calc(var(--u)*42px);border-radius:calc(var(--u)*10px);
   border:calc(var(--u)*2px) solid #00f0ff;background:rgba(0,240,255,.08);color:#00f0ff;padding:0;cursor:pointer;display:grid;place-items:center;
   box-shadow:0 0 calc(var(--u)*10px) rgba(0,240,255,.45);z-index:4}
@@ -69,13 +70,13 @@ h2{margin:0;font-size:calc(var(--u)*48px);color:#fff;text-shadow:0 0 calc(var(--
 <button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
 
 <div class="screen on" id="scrStart">
-  <h1>NEON<span>RALLY</span></h1>
+  <h1><span>RALLY</span></h1>
   <div class="opts" id="opts"></div>
   <button class="big" id="startBtn">START</button>
   <div class="help">
-    <b>Drag</b> your paddle with a finger or the mouse. <b>2 players:</b> each drags on their own side.<br>
+    <b>Drag</b> your paddle with a finger or move the mouse. <b>2 players:</b> each drags on their own side.<br>
     <b>Air hockey:</b> move your round paddle anywhere on your half and shoot the puck into the goal.<br>
-    <b>Keys:</b> Player 1 W A S D &nbsp; Player 2 arrows &nbsp; <b>P</b> pause &nbsp; <b>M</b> sound
+    <b>Keys:</b> Player 1 W A S D &nbsp; Player 2 arrows &nbsp; <b>Space</b> or <b>P</b> pause &nbsp; <b>M</b> sound
   </div>
   <div class="rec" id="recLine"></div>
 </div>
@@ -97,11 +98,11 @@ h2{margin:0;font-size:calc(var(--u)*48px);color:#fff;text-shadow:0 0 calc(var(--
 
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 /* =========================================================
    CONSTANTS  (logical field: X across 0..FW, Y along 0..FL)
-   Player 1 sits at Y = FL (bottom in portrait, left in landscape)
-   Player 2 / CPU sits at Y = 0 (top in portrait, right in landscape)
+   Player 1 sits at Y = FL (bottom)
+   Player 2 / CPU sits at Y = 0 (top)
    ========================================================= */
 const FW = 600 * FS, FL = 1000 * FS;   // big size (FS 2): field doubled in width and length (x4 area); paddles, ball and puck keep their size
 const PAD_T = 18, PAD_OFF = 46, BALL_R = 12, MAX_ANGLE = Math.PI / 3;
@@ -109,10 +110,12 @@ const C1 = '#00f0ff', C2 = '#ff2ef0';
 const OPT_DEF = { game: 'tennis', mode: '1', cpu: 'easy', ball: 'slow', paddle: 'big', points: '5', power: 'on' };
 const BALL_BASE = { slow: 360, normal: 500, fast: 650 };
 const PAD_LEN = { big: 170, normal: 125, small: 90 };
+// the CPU paddle moves at half the player's top speed (ALEX 2026-12-22): levels differ only in reaction, aim and mistakes
+const HUMAN_SP = 3200, HUMAN_HSP = 7000;   // tennis paddle / air hockey mallet top speed (mouse or finger)
 const CPU = {
-  easy:   { speed: 230, react: 0.40, err: 75, miss: 0.30, aim: 0, predict: false, hspeed: 300, atk: 260 },
-  normal: { speed: 420, react: 0.18, err: 34, miss: 0.10, aim: 0.35, predict: true, hspeed: 540, atk: 650 },
-  hard:   { speed: 640, react: 0.07, err: 12, miss: 0.03, aim: 0.8, predict: true, hspeed: 820, atk: 99999 }
+  easy:   { speed: HUMAN_SP / 2, react: 0.42, err: 75, miss: 0.30, aim: 0, predict: false, hspeed: HUMAN_HSP / 2, atk: 260 },
+  normal: { speed: HUMAN_SP / 2, react: 0.28, err: 34, miss: 0.10, aim: 0.35, predict: true, hspeed: HUMAN_HSP / 2, atk: 650 },
+  hard:   { speed: HUMAN_SP / 2, react: 0.18, err: 12, miss: 0.03, aim: 0.8, predict: true, hspeed: HUMAN_HSP / 2, atk: 99999 }
 };
 const POWERS = {
   grow:   { color: '#39ff14', text: 'BIG PADDLE!' },
@@ -204,7 +207,7 @@ function updateRec() {
 }
 
 /* =========================================================
-   LAYOUT  (logical field -> screen, rotates with orientation)
+   LAYOUT  (logical field -> screen, always vertical)
    ========================================================= */
 const cv = $('game'), ctx = cv.getContext('2d');
 let DPR = 1, VW = 0, VH = 0, U = 1, land = false, S = 1, OX = 0, OY = 0;
@@ -213,7 +216,7 @@ function resize() {
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   U = clamp(Math.min(VW / 520, VH / 600), 0.58, 1.6);
   document.body.style.setProperty('--u', U);
-  land = VW > VH;
+  land = false;   // field is always vertical (ALEX 2026-12-14): P1 bottom, P2 top, also on wide screens
   const top = 56 * U, pad = 10 * U;
   const aw = VW - pad * 2, ah = VH - top - pad;
   const sw = land ? FL : FW, sh = land ? FW : FL;   // field size on screen axes
@@ -247,10 +250,11 @@ function startGame() {
   p1 = mkPaddle(1); p2 = mkPaddle(2);
   score = [0, 0]; rally = 0; maxRally = 0; parts = []; pops = []; trail = []; shake = 0;
   orb = null; orbT = rand(5, 8); ballFx = null;
-  cpuMem = { t: 0, tx: FW / 2, err: 0, aim: 0, stuck: 0 };
+  seen = []; cpuMem = { t: 0, tx: FW / 2, err: 0, aim: 0, stuck: 0 };
   ball = { x: FW / 2, y: FL / 2, vx: 0, vy: 0, sp: 0 };
   countdown = 3; state = 'count'; paused = false; serveTo = 1;
   showScreen(null); $('pauseBtn').hidden = false;
+  lockMouse(); setPlaying();
   snd.beep(false);
 }
 function resetBall() {
@@ -269,9 +273,10 @@ function showScreen(id) {
 function setPaused(v) {
   if (state === 'menu' || state === 'over') return;
   paused = v; showScreen(v ? 'scrPause' : null);
-  if (!v) last = performance.now();
+  if (!v) { last = performance.now(); lockMouse(); } else unlockMouse();
+  setPlaying();
 }
-function toMenu() { state = 'menu'; paused = false; $('pauseBtn').hidden = true; buildOpts(); showScreen('scrStart'); }
+function toMenu() { state = 'menu'; paused = false; $('pauseBtn').hidden = true; unlockMouse(); setPlaying(); buildOpts(); showScreen('scrStart'); }
 
 /* ---------- effects ---------- */
 function burst(x, y, color, n = 14, sp = 260) {
@@ -323,7 +328,22 @@ function keyDir(side) {
   return clamp(d, -1, 1);
 }
 
-function predictX() {
+/* CPU reaction like a person's (ALEX 2026-12-22): the computer only "sees" the ball or puck
+   as it was cfg.cpu.react seconds ago (easy 0.42 s, normal 0.28 s, hard 0.18 s), so after every
+   hit it needs a human reaction time before it can respond. Harder = faster reaction. */
+let seen = [], gClock = 0;
+function remember(dt) {
+  gClock += dt;
+  seen.push({ t: gClock, x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy });
+  while (seen.length > 2 && seen[1].t <= gClock - 1) seen.shift();
+}
+function cpuView() {
+  const want = gClock - cfg.cpu.react;
+  let v = seen[0];
+  for (const q of seen) { if (q.t <= want) v = q; else break; }
+  return v || ball;
+}
+function predictX(ball) {
   // where will the ball cross the CPU paddle line (with wall bounces)?
   if (ball.vy >= 0) return FW / 2;
   const t = (ball.y - (p2.y + PAD_T / 2 + BALL_R)) / -ball.vy;
@@ -336,8 +356,9 @@ function updateCPU(dt) {
   const c = cfg.cpu;
   cpuMem.t -= dt;
   if (cpuMem.t <= 0) {
-    cpuMem.t = c.react;
-    if (state === 'play' && ball.vy < 0) cpuMem.tx = (c.predict ? predictX() : ball.x) + cpuMem.err;
+    cpuMem.t = 0.05;
+    const ball = cpuView();
+    if (state === 'play' && ball.vy < 0) cpuMem.tx = (c.predict ? predictX(ball) : ball.x) + cpuMem.err;
     else cpuMem.tx = FW / 2 + (ball.x - FW / 2) * 0.3;
   }
   p2.target = cpuMem.tx;
@@ -385,7 +406,7 @@ function pointTo(side) {
 }
 
 function endGame(winner) {
-  state = 'over'; $('pauseBtn').hidden = true; ballFx = null; orb = null; trail = [];
+  state = 'over'; $('pauseBtn').hidden = true; unlockMouse(); setPlaying(); ballFx = null; orb = null; trail = [];
   const best = +store.get(kBest(cfg.game), '0') || 0, isNew = maxRally > best;
   if (isNew) store.set(kBest(cfg.game), String(maxRally));
   let title, col;
@@ -452,11 +473,11 @@ function keyVec(side) {
   return land ? [dy, -dx] : [dx, dy];
 }
 function cpuHockey(dt) {
-  const c = cfg.cpu, r = malR(p2), sp = Math.hypot(ball.vx, ball.vy);
+  const c = cfg.cpu, r = malR(p2), ball = cpuView(), sp = Math.hypot(ball.vx, ball.vy);
   if (state === 'play' && ball.y < FL / 2 && sp < 40) cpuMem.stuck += dt; else cpuMem.stuck = 0;
   cpuMem.t -= dt;
   if (cpuMem.t > 0) return;
-  cpuMem.t = c.react * 0.6;
+  cpuMem.t = 0.05;
   const homeY = r + 36;
   let tx = FW / 2 + (ball.x - FW / 2) * 0.45, ty = homeY;
   if (state === 'play') {
@@ -498,18 +519,19 @@ function updateHockey(dt) {
   }
   const playing = state === 'play';
   wallT -= dt;
-  const mult = ballFx ? (ballFx.type === 'fast' ? 1.35 : 0.65) : 1, maxPuck = cfg.base * 2.2;
+  const mult = ballFx ? (ballFx.type === 'fast' ? 1.35 : 0.65) : 1, maxPuck = cfg.base * 3 * FS;   // high cap, so a harder hit really sends the puck faster
   const pd = Math.hypot(ball.vx, ball.vy) * mult * dt;
   const md = Math.max(Math.hypot(p1.tx - p1.x, p1.ty - p1.y), Math.hypot(p2.tx - p2.x, p2.ty - p2.y));
-  const n = clamp(Math.ceil(Math.max(pd, Math.min(md, 3000 * dt)) / 5), 1, 60), h = dt / n;
+  const n = clamp(Math.ceil(Math.max(pd, Math.min(md, 7000 * dt)) / 5), 1, 90), h = dt / n;
   const posts = [[FW / 2 - GOAL_W / 2, 0], [FW / 2 + GOAL_W / 2, 0], [FW / 2 - GOAL_W / 2, FL], [FW / 2 + GOAL_W / 2, FL]];
+  // each paddle covers this frame's move evenly over the substeps, so its speed is the real hand speed
+  for (const p of [p1, p2]) {
+    const msp = (p.side === 2 && cfg.mode === '1') ? cfg.cpu.hspeed : (p.kb ? 650 : HUMAN_HSP);
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), k = d > msp * dt ? msp * dt / d : 1;
+    p.vx = dx * k / dt; p.vy = dy * k / dt;
+  }
   for (let i = 0; i < n; i++) {
-    for (const p of [p1, p2]) {
-      const msp = (p.side === 2 && cfg.mode === '1') ? cfg.cpu.hspeed : (p.kb ? 650 : 2800);
-      const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = msp * h;
-      const nx = d <= st ? p.tx : p.x + dx / d * st, ny = d <= st ? p.ty : p.y + dy / d * st;
-      p.vx = (nx - p.x) / h; p.vy = (ny - p.y) / h; p.x = nx; p.y = ny;
-    }
+    for (const p of [p1, p2]) { p.x += p.vx * h; p.y += p.vy * h; }
     if (!playing) continue;
     ball.x += ball.vx * mult * h; ball.y += ball.vy * mult * h;
     // paddles hit the puck
@@ -521,6 +543,9 @@ function updateHockey(dt) {
       const vn = (ball.vx - p.vx) * ux + (ball.vy - p.vy) * uy;
       if (vn < 0) {
         ball.vx -= 1.9 * vn * ux; ball.vy -= 1.9 * vn * uy;
+        // a swipe also drags the puck sideways: the paddle's motion sets the direction (ALEX 2026-12-22)
+        const tx_ = -uy, ty_ = ux, vt = (ball.vx - p.vx) * tx_ + (ball.vy - p.vy) * ty_;
+        ball.vx -= 0.4 * vt * tx_; ball.vy -= 0.4 * vt * ty_;
         const s2 = Math.hypot(ball.vx, ball.vy); if (s2 > maxPuck) { ball.vx *= maxPuck / s2; ball.vy *= maxPuck / s2; }
         if (-vn > 60 && p.hitT <= 0) {
           p.hitT = 0.15; rally++; if (rally > maxRally) maxRally = rally;
@@ -528,7 +553,7 @@ function updateHockey(dt) {
           if (p.side === 1 && cfg.mode === '1') {
             const c = cfg.cpu;
             cpuMem.err = Math.random() < c.miss ? (Math.random() < 0.5 ? -1 : 1) * (malR(p2) + PUCK_R + rand(20, 50)) : rand(-c.err, c.err) * 0.6;
-            cpuMem.aim = rand(-GOAL_W * 0.35, GOAL_W * 0.35); cpuMem.t = Math.min(cpuMem.t, 0.02);
+            cpuMem.aim = rand(-GOAL_W * 0.35, GOAL_W * 0.35);
           }
         }
         lastHitter = p.side;
@@ -580,6 +605,7 @@ function update(dt) {
   pops = pops.filter(q => q.t < 1.3);
   if (shake > 0) shake -= dt;
   if (state === 'menu' || state === 'over') return;
+  if (cfg.mode === '1') remember(dt);
 
   if (cfg.game === 'hockey') updateHockey(dt);
   else {
@@ -587,7 +613,7 @@ function update(dt) {
     for (const p of (cfg.mode === '1' ? [p1] : [p1, p2])) {
       const d = keyDir(p.side);
       if (d) p.target = p.x + d * 900 * dt * 4;
-      movePaddle(p, dt, d ? 720 : 3200);
+      movePaddle(p, dt, d ? 720 : HUMAN_SP);
     }
     if (cfg.mode === '1') updateCPU(dt);
   }
@@ -801,8 +827,39 @@ function loop(now) {
    ========================================================= */
 const ptrs = new Map();
 function sideFor(y) { return cfg.mode === '1' ? 1 : (y > FL / 2 ? 1 : 2); }
+/* Player protection (ALEX 2026-12-14): on a computer the mouse is locked to the field while a game runs.
+   The system cursor is hidden and the paddle itself is the cursor (ALEX: "the paddle is the cursor"):
+   the mouse's own movement moves player 1's paddle, clamped to where that paddle may go, so it can never
+   leave the field. Releasing the lock (Esc, switching window) pauses the game. */
+const FINE = matchMedia('(pointer:fine)').matches;
+const vc = { x: 0, y: 0, on: false };
+const isLocked = () => document.pointerLockElement === cv;
+function lockMouse() {
+  if (!FINE || !cv.requestPointerLock || isLocked()) return;
+  if (p1) { vc.x = p1.x; vc.y = p1.y; }
+  try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+}
+function unlockMouse() { if (isLocked()) try { document.exitPointerLock(); } catch (_) {} }
+function setPlaying() { document.body.classList.toggle('playing', state !== 'menu' && state !== 'over' && !paused); }
+document.addEventListener('pointerlockchange', () => {
+  vc.on = isLocked();
+  if (!vc.on && !paused && (state === 'play' || state === 'serve' || state === 'count')) setPaused(true);
+});
+function lockedMove(e) {
+  if (state === 'menu' || state === 'over' || paused || !cfg) return;
+  const pp = p1;
+  if (cfg.game === 'hockey') {
+    const r = malR(pp);
+    vc.x = clamp(vc.x + e.movementX / S, r, FW - r); vc.y = clamp(vc.y + e.movementY / S, FL / 2 + r, FL - r);
+  } else {
+    const half = pp.cur / 2;
+    vc.x = clamp(vc.x + e.movementX / S, half, FW - half); vc.y = pp.y;
+  }
+  pp.target = vc.x; pp.tx = vc.x; pp.ty = vc.y;
+}
 function ptrMove(e, down) {
   if (state === 'menu' || state === 'over' || paused || !cfg) return;
+  if (isLocked()) { if (e.pointerType === 'mouse') { if (!down) lockedMove(e); return; } }
   const [x, y] = fromScreen(e.clientX, e.clientY);
   let side = ptrs.get(e.pointerId);
   if (down || side === undefined) {
@@ -814,7 +871,7 @@ function ptrMove(e, down) {
   const pp = side === 1 ? p1 : p2;
   pp.target = x; pp.tx = x; pp.ty = y;
 }
-cv.addEventListener('pointerdown', e => { snd.unlock(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} ptrMove(e, true); e.preventDefault(); });
+cv.addEventListener('pointerdown', e => { snd.unlock(); if (e.pointerType === 'mouse' && !isLocked() && !paused && state !== 'menu' && state !== 'over') lockMouse(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} ptrMove(e, true); e.preventDefault(); });
 cv.addEventListener('pointermove', e => ptrMove(e, false));
 const endPtr = e => ptrs.delete(e.pointerId);
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
@@ -823,7 +880,7 @@ addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true;
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (state !== 'menu' && state !== 'over') setPaused(!paused); }
+  if (e.code === 'KeyP' || e.code === 'Escape' || (e.code === 'Space' && state !== 'menu' && state !== 'over')) { if (state !== 'menu' && state !== 'over') setPaused(!paused); }
   else if (e.code === 'KeyM') snd.toggle();
   else if ((e.code === 'Enter' || e.code === 'Space') && (state === 'menu' || (state === 'over' && $('scrEnd').classList.contains('on')))) {
     if (document.activeElement && document.activeElement.tagName === 'BUTTON' && e.code !== 'Space') return;

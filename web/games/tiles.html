@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON TILES</title>
+<title>TILES</title>
 <meta name="claude:search" content="A retro neon tile-matching solitaire: tap two free matching tiles to clear them, a tile is free when nothing is on top and its left or right side is open. Twelve stacked layouts, hint, shuffle and undo, pinch to zoom.">
 <style>
 :root{color-scheme:dark}
@@ -69,7 +69,7 @@ h2{margin:0;font-size:calc(var(--u)*46px);color:#fff;text-shadow:0 0 calc(var(--
 <button class="corner" id="sndBtn" aria-label="Sound on/off"><svg viewBox="0 0 24 24" id="sndIco"></svg></button>
 
 <div class="screen on" id="scrStart">
-  <h1>NEON<span>TILES</span></h1>
+  <h1><span>TILES</span></h1>
   <div class="help">Tap two <b>matching</b> tiles to clear them. Clear every tile to win!<br>
   You can only take a <b>free</b> tile: nothing on top of it, and its left <b>or</b> right side is open.</div>
   <div class="demo" id="demo"></div>
@@ -96,7 +96,7 @@ h2{margin:0;font-size:calc(var(--u)*46px);color:#fff;text-shadow:0 0 calc(var(--
 </div>
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d');
 let DPR=1,VW=0,VH=0;

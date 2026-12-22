@@ -1,7 +1,7 @@
 [package]
 name = "free-mini-games"
 version = "1.0.0"
-description = "FREE MINI GAMES"
+description = "NEON"
 edition = "2021"
 
 [lib]

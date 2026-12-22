@@ -162,7 +162,7 @@ h2{margin:0;font-size:32px;font-weight:900;color:#e3dfc8}
 
 <script>
 'use strict';
-const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from FREE MINI GAMES settings: 1 = classic, 2 = big (2x wider and longer)
+const FS=(()=>{try{return localStorage.getItem('fmg.scale')==='1'?1:2}catch(e){return 2}})();   // field size from NEON platform settings: 1 = classic, 2 = big (2x wider and longer)
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('tanks.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tanks.'+k,JSON.stringify(v))}catch(e){}}};
 
