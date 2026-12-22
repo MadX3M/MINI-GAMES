@@ -111,9 +111,9 @@ const OPT_DEF = { game: 'tennis', mode: '1', cpu: 'easy', ball: 'slow', paddle: 
 const BALL_BASE = { slow: 360, normal: 500, fast: 650 };
 const PAD_LEN = { big: 170, normal: 125, small: 90 };
 const CPU = {
-  easy:   { speed: 230, react: 0.40, err: 75, miss: 0.30, aim: 0, predict: false, hspeed: 300, atk: 260 },
-  normal: { speed: 420, react: 0.18, err: 34, miss: 0.10, aim: 0.35, predict: true, hspeed: 540, atk: 650 },
-  hard:   { speed: 640, react: 0.07, err: 12, miss: 0.03, aim: 0.8, predict: true, hspeed: 820, atk: 99999 }
+  easy:   { speed: 230, react: 0.42, err: 75, miss: 0.30, aim: 0, predict: false, hspeed: 300, atk: 260 },
+  normal: { speed: 420, react: 0.28, err: 34, miss: 0.10, aim: 0.35, predict: true, hspeed: 540, atk: 650 },
+  hard:   { speed: 640, react: 0.18, err: 12, miss: 0.03, aim: 0.8, predict: true, hspeed: 820, atk: 99999 }
 };
 const POWERS = {
   grow:   { color: '#39ff14', text: 'BIG PADDLE!' },
@@ -248,7 +248,7 @@ function startGame() {
   p1 = mkPaddle(1); p2 = mkPaddle(2);
   score = [0, 0]; rally = 0; maxRally = 0; parts = []; pops = []; trail = []; shake = 0;
   orb = null; orbT = rand(5, 8); ballFx = null;
-  cpuMem = { t: 0, tx: FW / 2, err: 0, aim: 0, stuck: 0 };
+  seen = []; cpuMem = { t: 0, tx: FW / 2, err: 0, aim: 0, stuck: 0 };
   ball = { x: FW / 2, y: FL / 2, vx: 0, vy: 0, sp: 0 };
   countdown = 3; state = 'count'; paused = false; serveTo = 1;
   showScreen(null); $('pauseBtn').hidden = false;
@@ -326,7 +326,22 @@ function keyDir(side) {
   return clamp(d, -1, 1);
 }
 
-function predictX() {
+/* CPU reaction like a person's (ALEX 2026-12-22): the computer only "sees" the ball or puck
+   as it was cfg.cpu.react seconds ago (easy 0.42 s, normal 0.28 s, hard 0.18 s), so after every
+   hit it needs a human reaction time before it can respond. Harder = faster reaction. */
+let seen = [], gClock = 0;
+function remember(dt) {
+  gClock += dt;
+  seen.push({ t: gClock, x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy });
+  while (seen.length > 2 && seen[1].t <= gClock - 1) seen.shift();
+}
+function cpuView() {
+  const want = gClock - cfg.cpu.react;
+  let v = seen[0];
+  for (const q of seen) { if (q.t <= want) v = q; else break; }
+  return v || ball;
+}
+function predictX(ball) {
   // where will the ball cross the CPU paddle line (with wall bounces)?
   if (ball.vy >= 0) return FW / 2;
   const t = (ball.y - (p2.y + PAD_T / 2 + BALL_R)) / -ball.vy;
@@ -339,8 +354,9 @@ function updateCPU(dt) {
   const c = cfg.cpu;
   cpuMem.t -= dt;
   if (cpuMem.t <= 0) {
-    cpuMem.t = c.react;
-    if (state === 'play' && ball.vy < 0) cpuMem.tx = (c.predict ? predictX() : ball.x) + cpuMem.err;
+    cpuMem.t = 0.05;
+    const ball = cpuView();
+    if (state === 'play' && ball.vy < 0) cpuMem.tx = (c.predict ? predictX(ball) : ball.x) + cpuMem.err;
     else cpuMem.tx = FW / 2 + (ball.x - FW / 2) * 0.3;
   }
   p2.target = cpuMem.tx;
@@ -455,11 +471,11 @@ function keyVec(side) {
   return land ? [dy, -dx] : [dx, dy];
 }
 function cpuHockey(dt) {
-  const c = cfg.cpu, r = malR(p2), sp = Math.hypot(ball.vx, ball.vy);
+  const c = cfg.cpu, r = malR(p2), ball = cpuView(), sp = Math.hypot(ball.vx, ball.vy);
   if (state === 'play' && ball.y < FL / 2 && sp < 40) cpuMem.stuck += dt; else cpuMem.stuck = 0;
   cpuMem.t -= dt;
   if (cpuMem.t > 0) return;
-  cpuMem.t = c.react * 0.6;
+  cpuMem.t = 0.05;
   const homeY = r + 36;
   let tx = FW / 2 + (ball.x - FW / 2) * 0.45, ty = homeY;
   if (state === 'play') {
@@ -501,18 +517,19 @@ function updateHockey(dt) {
   }
   const playing = state === 'play';
   wallT -= dt;
-  const mult = ballFx ? (ballFx.type === 'fast' ? 1.35 : 0.65) : 1, maxPuck = cfg.base * 2.2;
+  const mult = ballFx ? (ballFx.type === 'fast' ? 1.35 : 0.65) : 1, maxPuck = cfg.base * 3 * FS;   // high cap, so a harder hit really sends the puck faster
   const pd = Math.hypot(ball.vx, ball.vy) * mult * dt;
   const md = Math.max(Math.hypot(p1.tx - p1.x, p1.ty - p1.y), Math.hypot(p2.tx - p2.x, p2.ty - p2.y));
-  const n = clamp(Math.ceil(Math.max(pd, Math.min(md, 3000 * dt)) / 5), 1, 60), h = dt / n;
+  const n = clamp(Math.ceil(Math.max(pd, Math.min(md, 7000 * dt)) / 5), 1, 90), h = dt / n;
   const posts = [[FW / 2 - GOAL_W / 2, 0], [FW / 2 + GOAL_W / 2, 0], [FW / 2 - GOAL_W / 2, FL], [FW / 2 + GOAL_W / 2, FL]];
+  // each paddle covers this frame's move evenly over the substeps, so its speed is the real hand speed
+  for (const p of [p1, p2]) {
+    const msp = (p.side === 2 && cfg.mode === '1') ? cfg.cpu.hspeed : (p.kb ? 650 : 7000);
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), k = d > msp * dt ? msp * dt / d : 1;
+    p.vx = dx * k / dt; p.vy = dy * k / dt;
+  }
   for (let i = 0; i < n; i++) {
-    for (const p of [p1, p2]) {
-      const msp = (p.side === 2 && cfg.mode === '1') ? cfg.cpu.hspeed : (p.kb ? 650 : 2800);
-      const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = msp * h;
-      const nx = d <= st ? p.tx : p.x + dx / d * st, ny = d <= st ? p.ty : p.y + dy / d * st;
-      p.vx = (nx - p.x) / h; p.vy = (ny - p.y) / h; p.x = nx; p.y = ny;
-    }
+    for (const p of [p1, p2]) { p.x += p.vx * h; p.y += p.vy * h; }
     if (!playing) continue;
     ball.x += ball.vx * mult * h; ball.y += ball.vy * mult * h;
     // paddles hit the puck
@@ -524,6 +541,9 @@ function updateHockey(dt) {
       const vn = (ball.vx - p.vx) * ux + (ball.vy - p.vy) * uy;
       if (vn < 0) {
         ball.vx -= 1.9 * vn * ux; ball.vy -= 1.9 * vn * uy;
+        // a swipe also drags the puck sideways: the paddle's motion sets the direction (ALEX 2026-12-22)
+        const tx_ = -uy, ty_ = ux, vt = (ball.vx - p.vx) * tx_ + (ball.vy - p.vy) * ty_;
+        ball.vx -= 0.4 * vt * tx_; ball.vy -= 0.4 * vt * ty_;
         const s2 = Math.hypot(ball.vx, ball.vy); if (s2 > maxPuck) { ball.vx *= maxPuck / s2; ball.vy *= maxPuck / s2; }
         if (-vn > 60 && p.hitT <= 0) {
           p.hitT = 0.15; rally++; if (rally > maxRally) maxRally = rally;
@@ -531,7 +551,7 @@ function updateHockey(dt) {
           if (p.side === 1 && cfg.mode === '1') {
             const c = cfg.cpu;
             cpuMem.err = Math.random() < c.miss ? (Math.random() < 0.5 ? -1 : 1) * (malR(p2) + PUCK_R + rand(20, 50)) : rand(-c.err, c.err) * 0.6;
-            cpuMem.aim = rand(-GOAL_W * 0.35, GOAL_W * 0.35); cpuMem.t = Math.min(cpuMem.t, 0.02);
+            cpuMem.aim = rand(-GOAL_W * 0.35, GOAL_W * 0.35);
           }
         }
         lastHitter = p.side;
@@ -583,6 +603,7 @@ function update(dt) {
   pops = pops.filter(q => q.t < 1.3);
   if (shake > 0) shake -= dt;
   if (state === 'menu' || state === 'over') return;
+  if (cfg.mode === '1') remember(dt);
 
   if (cfg.game === 'hockey') updateHockey(dt);
   else {
