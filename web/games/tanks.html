@@ -4576,7 +4576,30 @@ function plural(n){const a=n%10,b=n%100;if(a===1&&b!==11)return 0;if(a>=2&&a<=4&
 let ac=null;
 function initAudio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 function snd(f,d,type,vol,slide){if(muted||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
-function boomSnd(big){if(muted||!ac)return;try{const t=ac.currentTime,len=big?.5:.25,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=big?700:1200;s.buffer=b;g.gain.value=big?.35:.2;s.connect(f);f.connect(g);g.connect(ac.destination);s.start(t)}catch(e){}}
+function boomSnd(big){sfx(big?'expB':'expS')}
+/* weapon sounds made from filtered noise + low thumps, closer to real shots and blasts (ALEX 2026-12-22) */
+let NZ=null,BUS=null;const sfxLast={};
+function sfxInit(){if(NZ)return;const n=ac.sampleRate*2;NZ=ac.createBuffer(1,n,ac.sampleRate);const d=NZ.getChannelData(0);let b=0;for(let i=0;i<n;i++){d[i]=Math.random()*2-1}
+  BUS=ac.createDynamicsCompressor();BUS.threshold.value=-16;BUS.knee.value=12;BUS.ratio.value=5;BUS.attack.value=.002;BUS.release.value=.18;BUS.connect(ac.destination)}
+function nz(t,dur,vol,ft,f0,f1,q,att){const s=ac.createBufferSource();s.buffer=NZ;const f=ac.createBiquadFilter();f.type=ft;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);if(q)f.Q.value=q;
+  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(att||.003));g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(BUS);s.start(t,Math.random()*1.5);s.stop(t+dur+.05)}
+function thump(t,dur,vol,f0,f1){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(BUS);o.start(t);o.stop(t+dur+.02)}
+function sfx(k,x,y,v){if(muted||!ac)return;try{sfxInit();const t=ac.currentTime;const gap={mg:.035,hit:.03,ping:.04,chip:.03,cannon:.025}[k]||.015;if(t-(sfxLast[k]||0)<gap)return;sfxLast[k]=t;
+  let V=v||1;if(x!=null&&P){const d=Math.hypot(x-P.x,y-P.y)/TS;V*=Math.max(.12,1-d/34)}const r=.9+Math.random()*.2;
+  switch(k){
+    case 'cannon':nz(t,.04,.5*V,'highpass',2500,0,.7);nz(t,.45,.55*V,'lowpass',3200*r,240,.8);thump(t,.28,.75*V,140*r,38);break;
+    case 'heavy':nz(t,.05,.55*V,'highpass',2000,0,.7);nz(t,.8,.7*V,'lowpass',2200*r,120,.9);thump(t,.5,1*V,95*r,28);break;
+    case 'mg':nz(t,.05,.42*V,'bandpass',1700*r,700,.8);nz(t,.1,.25*V,'lowpass',2600,300);thump(t,.06,.35*V,190*r,70);break;
+    case 'sniper':nz(t,.03,.6*V,'highpass',3500,0,.7);nz(t,.9,.35*V,'lowpass',2600,160,.6);thump(t,.2,.5*V,160,45);break;
+    case 'shotgun':nz(t,.06,.55*V,'highpass',1600,0,.7);nz(t,.35,.6*V,'lowpass',2400*r,260);thump(t,.2,.6*V,120,45);break;
+    case 'rocket':nz(t,.06,.3*V,'highpass',1800);nz(t,.55,.32*V,'bandpass',500*r,2200,1.2,.03);nz(t,.6,.25*V,'lowpass',500,120,0,.02);thump(t,.18,.35*V,90,40);break;
+    case 'expS':nz(t,.05,.6*V,'highpass',1500);nz(t,.75,.8*V,'lowpass',1800*r,160,.7);thump(t,.5,.9*V,80*r,30);break;
+    case 'expB':nz(t,.06,.7*V,'highpass',1200);nz(t,1.6,1*V,'lowpass',1300*r,90,.7,.01);nz(t+.08,1.2,.45*V,'lowpass',500,60,0,.05);thump(t,1.1,1.1*V,62*r,22);break;
+    case 'brick':nz(t,.3,.45*V,'lowpass',1400*r,300,.8);for(let i=1;i<5;i++)nz(t+i*.035+Math.random()*.03,.05,.18*V,'bandpass',800+Math.random()*1200,0,2);thump(t,.15,.4*V,110,50);break;
+    case 'chip':nz(t,.06,.22*V,'bandpass',1500*r,0,1.5);break;
+    case 'ping':{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(2600*r,t);o.frequency.exponentialRampToValueAtTime(1500*r,t+.18);g.gain.setValueAtTime(.12*V,t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g);g.connect(BUS);o.start(t);o.stop(t+.2);nz(t,.03,.25*V,'highpass',3000);break}
+    case 'hit':nz(t,.12,.4*V,'bandpass',900*r,400,1.4);thump(t,.12,.45*V,160,60);{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.setValueAtTime(420*r,t);g.gain.setValueAtTime(.05*V,t);g.gain.exponentialRampToValueAtTime(.0001,t+.08);o.connect(g);g.connect(BUS);o.start(t);o.stop(t+.1)}break;
+  }}catch(e){}}
 function say(t,queue){return;/* voice removed (ALEX 2026-12-21) */if(muted)return;try{const sy=window.speechSynthesis;if(!sy)return;if(!queue)sy.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang==='en'?'en-US':'ru-RU';u.rate=.9;u.pitch=1.15;const v=sy.getVoices().find(x=>(lang==='en'?/^en/i:/^ru/i).test(x.lang));if(v)u.voice=v;sy.speak(u)}catch(e){}}
 
 /* ---------- canvas ---------- */
@@ -4811,7 +4834,7 @@ function fireERK(e,x,y,a,kind,salvo){ // enemy rocket salvo; over walls if the p
   const air=!!V().fly||!!(e.T&&e.T.fly)||e.bk==='titan';
   for(let i=0;i<salvo;i++){const K=ERK[kind==='mix'?pickErk():kind];const aa=a+(i-(salvo-1)/2)*.12;
     bullets.push({x:x+Math.cos(aa)*14,y:y+Math.sin(aa)*14,vx:Math.cos(aa)*K.bs,vy:Math.sin(aa)*K.bs,mine:false,dmg:K.dmg,erk:kind==='mix'?Object.keys(ERK).find(k=>ERK[k]===K):kind,air,life:ERK_LIFE,owner:e})}
-  snd(170,.18,'sawtooth',.04,80);burst(x,y,['#fff','#bbb'],5,80,4);
+  sfx('rocket',x,y,.8);burst(x,y,['#fff','#bbb'],5,80,4);
 }
 function enemyRocket(e,dt){
   e.rcd=(e.rcd==null?rnd(2,5):e.rcd)-dt;const L=e.T.rk;
@@ -4869,10 +4892,10 @@ function bunkerGuns(e,dt,sees){
     g.tur+=Math.max(-2.5*dt,Math.min(2.5*dt,angDiff(g.tur,can?a:g.tur+.3)));g.t-=dt;
     if(!can||g.t>0||Math.abs(angDiff(g.tur,a))>.15)continue;
     const c=Math.cos(g.tur),s_=Math.sin(g.tur),L=BC*.9,air=!!V().fly,shot=(aa,sp,dmg,o)=>bullets.push(Object.assign({x:gx+Math.cos(aa)*L,y:gy+Math.sin(aa)*L,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,mine:false,dmg,life:range/sp+.1,owner:e,air},o||{}));
-    if(g.k==='mg'){shot(g.tur+rnd(-.06,.06),420,.2,{small:true});snd(600,.03,'square',.015,400);g.burst++;if(g.burst>=8){g.burst=0;g.t=rnd(...g.cd)}else g.t=.11}
-    else if(g.k==='heavy'){shot(g.tur,300,2,{heavy:true});boomSnd(false);burst(gx+c*L,gy+s_*L,['#fff','#ffd34d','#888'],10,140,6);g.t=rnd(...g.cd)}
-    else if(g.k==='spread'){for(const o of[-.2,0,.2])shot(g.tur+o,360,.7);snd(200,.1,'square',.04,120);g.t=rnd(...g.cd)}
-    else if(g.k==='sniper'){shot(g.tur,600,1.5);snd(900,.12,'square',.04,300);g.t=rnd(...g.cd)}
+    if(g.k==='mg'){shot(g.tur+rnd(-.06,.06),420,.2,{small:true});sfx('mg',e.x,e.y,.6);g.burst++;if(g.burst>=8){g.burst=0;g.t=rnd(...g.cd)}else g.t=.11}
+    else if(g.k==='heavy'){shot(g.tur,300,2,{heavy:true});sfx('heavy',e.x,e.y,.8);burst(gx+c*L,gy+s_*L,['#fff','#ffd34d','#888'],10,140,6);g.t=rnd(...g.cd)}
+    else if(g.k==='spread'){for(const o of[-.2,0,.2])shot(g.tur+o,360,.7);sfx('shotgun',e.x,e.y,.7);g.t=rnd(...g.cd)}
+    else if(g.k==='sniper'){shot(g.tur,600,1.5);sfx('sniper',e.x,e.y,.7);g.t=rnd(...g.cd)}
     else{fireERK(e,gx,gy,g.tur,g.erk,g.salvo);g.t=rnd(...g.cd)}}
 }
 function drawBunkerGuns(e){
@@ -4892,7 +4915,7 @@ function updTower(e,dt){
   e.tur+=Math.max(-2.2*dt,Math.min(2.2*dt,angDiff(e.tur,want)));e.cd-=dt;
   if(sees&&e.cd<=0&&Math.abs(angDiff(e.tur,want))<.15){const c=Math.cos(e.tur),s_=Math.sin(e.tur),L=BC*1.9;
     for(const side of[-1,1]){const ox=-s_*side*6,oy=c*side*6;bullets.push({x:e.x+c*L+ox,y:e.y+s_*L+oy,vx:c*e.T.bs,vy:s_*e.T.bs,mine:false,dmg:e.T.dmg,life:e.T.range*TS/e.T.bs+.1,owner:e,air:!!V().fly})}
-    snd(160,.12,'square',.05,90);burst(e.x+c*L,e.y+s_*L,['#fff','#ffe08a'],6,100,4);e.cd=rnd(...e.T.cd)}
+    sfx('heavy',e.x,e.y,.8);burst(e.x+c*L,e.y+s_*L,['#fff','#ffe08a'],6,100,4);e.cd=rnd(...e.T.cd)}
   bunkerGuns(e,dt,sees);
 }
 function drawTower(e){
@@ -4940,7 +4963,7 @@ function updTitan(e,dt,dx,dy,d){ // flying boss: circles the player, twin machin
   e.vx=(e.vx||0)+(Math.cos(a)*150-(e.vx||0))*Math.min(1,dt*1.5);e.vy=(e.vy||0)+(Math.sin(a)*150-(e.vy||0))*Math.min(1,dt*1.5);{const x0=e.x,y0=e.y;e.x+=e.vx*dt;e.y+=e.vy*dt;keepOut(e,x0,y0)}e.ang=Math.atan2(e.vy,e.vx);
   e.tur+=angDiff(e.tur,Math.atan2(dy,dx))*Math.min(1,dt*2);e.cd-=dt;
   if(P.broken<=0&&d<e.T.range*TS&&e.cd<=0){const c=Math.cos(e.tur),s_=Math.sin(e.tur);for(const side of[-1,1]){const aa=e.tur+rnd(-.06,.06);bullets.push({x:e.x+c*e.r*.9-s_*side*14,y:e.y+s_*e.r*.9+c*side*14,vx:Math.cos(aa)*420,vy:Math.sin(aa)*420,mine:false,dmg:.3,small:true,life:e.T.blife,owner:e,air:true})}
-    snd(600,.03,'square',.015,400);e.burst=(e.burst||0)+1;if(e.burst>=10){e.burst=0;e.cd=rnd(1.2,1.8)}else e.cd=.1}
+    sfx('mg',e.x,e.y,.7);e.burst=(e.burst||0)+1;if(e.burst>=10){e.burst=0;e.cd=rnd(1.2,1.8)}else e.cd=.1}
 }
 function bossTurrets(e){const c=Math.cos(e.ang),s_=Math.sin(e.ang),r=e.r;return[[-.55,-.62],[-.55,.62]].map(([a,b])=>({x:e.x+c*a*r-s_*b*r,y:e.y+s_*a*r+c*b*r}))}
 function updBoss(e,dt){
@@ -4959,7 +4982,7 @@ function updBoss(e,dt){
   e.ang+=Math.max(-.35*dt,Math.min(.35*dt,angDiff(e.ang,Math.atan2(dy,dx))));
   if(d>4*TS){const vx=Math.cos(e.ang)*e.T.spd*dt,vy=Math.sin(e.ang)*e.T.spd*dt;
     const nx=e.x+vx*8,ny=e.y+vy*8,r=e.r;
-    for(let ty=Math.floor((ny-r)/TS);ty<=Math.floor((ny+r)/TS);ty++)for(let tx=Math.floor((nx-r)/TS);tx<=Math.floor((nx+r)/TS);tx++){const t_=tile(tx,ty);if(t_===2||t_===4){const cxp=Math.max(tx*TS,Math.min(nx,tx*TS+TS)),cyp=Math.max(ty*TS,Math.min(ny,ty*TS+TS));if((cxp-nx)**2+(cyp-ny)**2<r*r){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,t_===2?['#ccd','#889','#fff']:[world.bush,world.bush2,'#6b4a2a'],10,160,6)}}if(t_===1){const cxp=Math.max(tx*TS,Math.min(nx,tx*TS+TS)),cyp=Math.max(ty*TS,Math.min(ny,ty*TS+TS));if((cxp-nx)**2+(cyp-ny)**2<r*r){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],8,140,6);if(Math.random()<.3)snd(120,.1,'sawtooth',.03,50)}}}
+    for(let ty=Math.floor((ny-r)/TS);ty<=Math.floor((ny+r)/TS);ty++)for(let tx=Math.floor((nx-r)/TS);tx<=Math.floor((nx+r)/TS);tx++){const t_=tile(tx,ty);if(t_===2||t_===4){const cxp=Math.max(tx*TS,Math.min(nx,tx*TS+TS)),cyp=Math.max(ty*TS,Math.min(ny,ty*TS+TS));if((cxp-nx)**2+(cyp-ny)**2<r*r){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,t_===2?['#ccd','#889','#fff']:[world.bush,world.bush2,'#6b4a2a'],10,160,6)}}if(t_===1){const cxp=Math.max(tx*TS,Math.min(nx,tx*TS+TS)),cyp=Math.max(ty*TS,Math.min(ny,ty*TS+TS));if((cxp-nx)**2+(cyp-ny)**2<r*r){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],8,140,6);if(Math.random()<.3)sfx('brick',e.x,e.y,.5)}}}
     /* the boss crushes bricks, steel and trees and drives over water; only the hangar stops it (ALEX 2026-12-22) */
     if(!circleHitsTiles(e.x+vx,e.y+vy,e.r*.8,t=>t===5||t===7||t===8)){const x0=e.x,y0=e.y;e.x+=vx;e.y+=vy;if(keepOut(e,x0,y0))e.ang+=.8*dt;else e.tread+=e.T.spd*dt}else e.ang+=.8*dt;
   }
@@ -4970,7 +4993,7 @@ function updBoss(e,dt){
     e.cd=rnd(2.6,3.4);
     for(const off of[-.2,.2]){const c=Math.cos(e.tur),s_=Math.sin(e.tur),L=e.r*1.55;
       bullets.push({x:e.x+c*L-s_*off*e.r,y:e.y+s_*L+c*off*e.r,vx:c*e.T.bs,vy:s_*e.T.bs,mine:false,dmg:e.T.dmg,heavy:true,huge:true,life:e.T.blife,owner:e,air:!!V().fly})}
-    boomSnd(false);shake=Math.max(shake,6);burst(e.x+Math.cos(e.tur)*e.r*1.6,e.y+Math.sin(e.tur)*e.r*1.6,['#fff','#ffd34d','#888'],14,160,8);
+    sfx('heavy',e.x,e.y);shake=Math.max(shake,6);burst(e.x+Math.cos(e.tur)*e.r*1.6,e.y+Math.sin(e.tur)*e.r*1.6,['#fff','#ffd34d','#888'],14,160,8);
   }
   // two machine-gun turrets
   bossTurrets(e).forEach((t,i)=>{const a=Math.atan2(P.y-t.y,P.x-t.x);e.t2[i]+=angDiff(e.t2[i],a)*Math.min(1,dt*3);e.cd2[i]-=dt;
@@ -5074,7 +5097,7 @@ function fireFrom(t,a,mine,eoff){
   for(const {o,off} of shots){const aa=a+o+(isP&&v.mg?rnd(-.05,.05):0);const len=t.r*(t.T&&t.T.k==='sniper'?2:isP&&v.fly?.9:1.3);const px=Math.cos(a+Math.PI/2)*off,py=Math.sin(a+Math.PI/2)*off;
     const bs=isP?v.bs:(t.T&&t.T.bs)||300;
     bullets.push({x:t.x+px+Math.cos(aa)*len,y:t.y+py+Math.sin(aa)*len,vx:Math.cos(aa)*bs,vy:Math.sin(aa)*bs,mine:isP,dmg:isP?st.dmg*(big?2:1):(t.T&&t.T.dmg)||1,small:!isP&&t.T&&t.T.mg,heavy:!isP&&t.T&&t.T.dmg>1,big,life:isP?v.life:(t.T&&t.T.blife)||2.2,owner:t,born:now,col:isP?'#fff6a8':'#ffffff',mg:isP&&!!v.mg,rocket:isP&&!!v.fly,air:isP?!!v.fly:air,splash:isP?v.splash||0:0,rk:isP&&v.fly?RK():null,tgt:isP&&v.fly?P.aimE:null,land:isP&&v.fly?Math.max(4,Math.min(P.aimD?P.aimD-len:1e9,v.bs*v.life)):0})}
-  if(isP){if(v.mg)snd(big?380:760,.035,'square',.03,big?200:480);else if(v.fly)snd(big?150:210,.16,'sawtooth',.05,big?60:90);else snd(big?260:420,.09,'square',.05,big?120:200)}else if(t.T&&t.T.mg)snd(600,.03,'square',.015,400);else snd(t.T&&t.T.dmg>1?120:220,.1,'square',.04,t.T&&t.T.dmg>1?60:140);
+  if(isP){if(v.mg)sfx('mg',null,null,big?1.3:1);else if(v.fly)sfx('rocket');else sfx(big?'heavy':'cannon')}else if(t.T&&t.T.mg)sfx('mg',t.x,t.y,.6);else sfx(t.T&&t.T.k==='sniper'?'sniper':t.T&&t.T.dmg>1?'heavy':'cannon',t.x,t.y,.7);
   if(isP&&v.mg)burst(t.x+Math.cos(a)*t.r*1.5,t.y+Math.sin(a)*t.r*1.5,['#fff','#ffe08a'],1,60,3);
   else if(!(t.T&&t.T.mg))burst(t.x+Math.cos(a)*t.r*1.4,t.y+Math.sin(a)*t.r*1.4,['#fff','#ffe08a'],4,90,4);
 }
@@ -5098,11 +5121,11 @@ function updBullets(dt){
       if(b.air&&b.rocket&&Math.random()<dt*20)parts.push({x:b.x,y:b.y,vx:rnd(-15,15),vy:rnd(-15,15),life:.35,max:.35,col:'rgba(220,220,220,.6)',r:rnd(3,5)});
       const tx=Math.floor(b.x/TS),ty=Math.floor(b.y/TS),t=b.air?0:tile(tx,ty); // shots to/from a helicopter fly over walls
       if(t===1&&b.mg){b.dead=true;const k=tkey(tx,ty);const n=(chips.get(k)||0)+1; // machine gun: 3 hits break a brick
-        if(n>=3){chips.delete(k);breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],10,160,6);snd(150,.12,'sawtooth',.04,60)}
-        else{chips.set(k,n);burst(b.x,b.y,[world.brick,world.mortar],3,100,3);snd(500,.03,'square',.02)}}
-      else if(t===1){breakTile(tx,ty);b.dead=true;if(b.rocket)rocketBlast(b,null);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],10,160,6);snd(150,.12,'sawtooth',.04,60)}
+        if(n>=3){chips.delete(k);breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],10,160,6);sfx('brick',b.x,b.y)}
+        else{chips.set(k,n);burst(b.x,b.y,[world.brick,world.mortar],3,100,3);sfx('chip',b.x,b.y)}}
+      else if(t===1){breakTile(tx,ty);b.dead=true;if(b.rocket)rocketBlast(b,null);burst(tx*TS+TS/2,ty*TS+TS/2,[world.brick,world.brick2,world.mortar],10,160,6);sfx('brick',b.x,b.y)}
       else if(t===5||t===7||t===8){b.dead=true;if(b.rocket)rocketBlast(b,null);burst(b.x,b.y,'#fff',5,120,3)}
-      else if(t===2){b.dead=true;if(b.big){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,['#ccd','#889'],12,180,6);boomSnd(false)}else{burst(b.x,b.y,'#fff',5,120,3);snd(900,.05,'square',.03)}}
+      else if(t===2){b.dead=true;if(b.big){breakTile(tx,ty);burst(tx*TS+TS/2,ty*TS+TS/2,['#ccd','#889'],12,180,6);boomSnd(false)}else{burst(b.x,b.y,'#fff',5,120,3);sfx('ping',b.x,b.y,.8)}}
       if(b.dead)break;
       if(b.mine){
         for(const e of enemies){if(e.dead||e.spawn>0)continue;if(hitsE(e,b.x,b.y,4)){b.dead=true;hitEnemy(e,b.dmg);if(b.splash){stunE(e,b);rocketBlast(b,e)}break}}
@@ -5111,19 +5134,19 @@ function updBullets(dt){
     }
   }
   // bullets cancel each other
-  for(let i=0;i<bullets.length;i++){const a=bullets[i];if(a.dead||!a.mine||a.land)continue;for(let j=0;j<bullets.length;j++){const b=bullets[j];if(b.dead||b.mine||b.air)continue; /* shots in the air do not meet ground shells */if((a.x-b.x)**2+(a.y-b.y)**2<14*14){a.dead=b.dead=true;burst(a.x,a.y,['#fff','#ffe08a'],8,120,4);snd(700,.06,'triangle',.05)}}}
+  for(let i=0;i<bullets.length;i++){const a=bullets[i];if(a.dead||!a.mine||a.land)continue;for(let j=0;j<bullets.length;j++){const b=bullets[j];if(b.dead||b.mine||b.air)continue; /* shots in the air do not meet ground shells */if((a.x-b.x)**2+(a.y-b.y)**2<14*14){a.dead=b.dead=true;burst(a.x,a.y,['#fff','#ffe08a'],8,120,4);sfx('ping',a.x,a.y,.7)}}}
   bullets=bullets.filter(b=>!b.dead);
 }
 function groundRocket(){ // rocket from the pod of the tank / hovertank: flies low, hits walls and enemies, small blast
   const R_=RK(),big=P.buff.star>0,a=P.tur+(R_.gap<.5?rnd(-.05,.05):0),side=(P.rkN%2?1:-1),ox=-Math.sin(P.tur)*side*P.r*.7,oy=Math.cos(P.tur)*side*P.r*.7;
   bullets.push({x:P.x+ox+Math.cos(a)*P.r,y:P.y+oy+Math.sin(a)*P.r,vx:Math.cos(a)*520,vy:Math.sin(a)*520,mine:true,dmg:.6*R_.dmg*(big?2:1),big,rocket:true,rk:R_,tgt:P.aimE,splash:45,life:RNG.rocket*TS/520,owner:P});
-  snd(big?150:210,.16,'sawtooth',.05,big?60:90);burst(P.x+ox,P.y+oy,['#fff','#bbb'],4,70,3);
+  sfx('rocket');burst(P.x+ox,P.y+oy,['#fff','#bbb'],4,70,3);
 }
 function heliGun(st){ // helicopter chin machine gun: fires down at the target spot
   const m=V().heliMg,big=P.buff.star>0;const L=P.r*1.2;
   for(const off of barrelOffs(barrelsOf())){const a=P.tur+rnd(-.05,.05);const ox=-Math.sin(P.tur)*off*P.r*.6,oy=Math.cos(P.tur)*off*P.r*.6;
   bullets.push({x:P.x+ox+Math.cos(a)*L,y:P.y+oy+Math.sin(a)*L,vx:Math.cos(a)*m.bs,vy:Math.sin(a)*m.bs,mine:true,dmg:st.mgdmg*(big?2:1),big,mg:true,air:true,land:Math.max(4,Math.min(P.aimD?P.aimD-L:1e9,m.bs*m.life)),life:m.life+.2,owner:P})}
-  snd(big?380:760,.035,'square',.03,big?200:480);
+  sfx('mg',null,null,big?1.3:1);
 }
 function landShot(b){ // a shot from the helicopter hits the ground (and whatever stands there)
   const tx=Math.floor(b.x/TS),ty=Math.floor(b.y/TS),t=tile(tx,ty);
@@ -5137,12 +5160,12 @@ function landShot(b){ // a shot from the helicopter hits the ground (and whateve
 }
 function stunE(e,b){if(!b.rk||!b.rk.stun||e.dead)return;e.stun=Math.max(e.stun||0,b.rk.stun*(e.boss?.5:1));burst(e.x,e.y,['#bfe6ff','#3fa7ff','#fff'],8,140,4)}
 function rocketBlast(b,hit){ // helicopter rocket: half damage to other enemies around the hit
-  burst(b.x,b.y,['#fff','#ffd34d','#ff8a1f','#777'],16,220,8);boomSnd(false);shake=Math.max(shake,4);
+  burst(b.x,b.y,['#fff','#ffd34d','#ff8a1f','#777'],16,220,8);sfx('expS',b.x,b.y,.85);shake=Math.max(shake,4);
   for(const o of enemies){if(o===hit||o.dead||o.spawn>0)continue;if(hitsE(o,b.x,b.y,b.splash)){hitEnemy(o,b.dmg*.5);stunE(o,b)}}
 }
 function hitEnemy(e,d){
   e.hp-=d;e.hit=.15;if(e.boss)drawGoal();burst(e.x,e.y,['#fff',e.col.c],5,120,4);
-  if(e.hp<=0){killEnemy(e)}else snd(330,.06,'square',.05);
+  if(e.hp<=0){killEnemy(e)}else sfx('hit',e.x,e.y);
 }
 const DEG_R=18,DEG_N=24,DEG_T=240;let killLog=[];
 function killEnemy(e){if(!e.boss)killLog.push({x:e.x,y:e.y,t:now});
@@ -5153,7 +5176,7 @@ function killEnemy(e){if(!e.boss)killLog.push({x:e.x,y:e.y,t:now});
     say(tr('Ура! Босс побеждён!','Hooray! The boss is defeated!'));
     if(freeMode){bossTimer=150;drawGoal()}else setTimeout(()=>{if(state==='play')levelUp()},2500);
     return}
-  e.dead=true;boomSnd(e.T.k==='big');shake=Math.max(shake,e.T.k==='big'?10:6);
+  e.dead=true;sfx(e.T.k==='tough'||e.T===TOWER_T?'expB':'expS',e.x,e.y);shake=Math.max(shake,e.T.k==='big'?10:6);
   burst(e.x,e.y,['#fff','#ffd34d','#ff8a1f',e.col.c,'#666'],26,260,9);
   if(baseDist(e.x,e.y)>=10)for(let i=0;i<e.T.coins;i++){pickups.push({k:'coin',x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),vx:rnd(-120,120),vy:rnd(-120,120),t:0})}
   if(Math.random()<stats().luck)dropBonus(e.x,e.y);
@@ -5162,7 +5185,7 @@ function killEnemy(e){if(!e.boss)killLog.push({x:e.x,y:e.y,t:now});
 function hitPlayer(d){
   d=d||1;
   if(P.inv>0||P.buff.shield>0||P.broken>0){if(P.buff.shield>0)snd(1200,.05,'triangle',.04);return}
-  P.hp-=d;P.lastHit=now;P.hitFlash=d<.5?.1:.3;shake=Math.max(shake,2+d*4);snd(d<.5?240:160,d<.5?.06:.2,'sawtooth',d<.5?.03:.07,60);
+  P.hp-=d;P.lastHit=now;P.hitFlash=d<.5?.1:.3;shake=Math.max(shake,2+d*4);sfx('hit',null,null,d<.5?.9:1.4);
   $('hearts').classList.remove('hit');void $('hearts').offsetWidth;$('hearts').classList.add('hit');drawHearts();
   if(P.hp<=0){P.broken=2.5;burst(P.x,P.y,['#888','#bbb','#ffd34d'],30,200,10);boomSnd(true);floater(P.x,P.y-50,'DESTROYED! BACK TO HANGAR','#ff7a66')}
 }
@@ -5459,7 +5482,7 @@ function update(dt){
   /* base towers: shoot enemies within 9 cells with fast shells */
   {const c=nearestHangar(P.x,P.y);for(const tw of c.towers){tw.cd-=dt;let best=null,bd=(9*TS)**2;for(const e of enemies){if(e.dead||e.spawn>0)continue;const d=(e.x-tw.x)**2+(e.y-tw.y)**2;if(d<bd){bd=d;best=e}}
     if(best){const a=Math.atan2(best.y-tw.y,best.x-tw.x);tw.tur+=angDiff(tw.tur,a)*Math.min(1,dt*10);
-      if(tw.cd<=0&&Math.abs(angDiff(tw.tur,a))<.2){tw.cd=.35;const sp=1100;bullets.push({x:tw.x+Math.cos(a)*22,y:tw.y+Math.sin(a)*22,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,mine:true,dmg:1,small:true,air:true,tower:true,life:9.5*TS/sp,owner:tw});snd(980,.04,'square',.025)}}}}
+      if(tw.cd<=0&&Math.abs(angDiff(tw.tur,a))<.2){tw.cd=.35;const sp=1100;bullets.push({x:tw.x+Math.cos(a)*22,y:tw.y+Math.sin(a)*22,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,mine:true,dmg:1,small:true,air:true,tower:true,life:9.5*TS/sp,owner:tw});sfx('mg',tw.x,tw.y,.55)}}}}
   /* nothing appears while the player is in the safe zone (ALEX 2026-12-22): enemies, bunkers and bosses wait until they leave it */
   const inSafe=inPeace(P.x,P.y);
   if(!inSafe){if(hangarBoss){boss=hangarBoss;enemies.push(boss);hangarBoss=null}if(bossWait&&!boss){bossWait=false;spawnBoss()}}
