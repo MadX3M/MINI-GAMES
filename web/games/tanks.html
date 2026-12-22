@@ -5420,7 +5420,8 @@ function update(dt){
     else if(P.cd<=0&&(firing||(autoFire&&aimed&&near))){fireFrom(P,P.tur,true);P.cd=st.cd*(firing?1:1.35)}
     if(!vv.fly&&!peace){const R_=RK();if(P.rkN==null||P.rkId!==R_.id){P.rkN=0;P.rkId=R_.id}P.rcd=(P.rcd||0)-dt; // tank & hovertank rocket pod: same series as the helicopter
       const midBurst=P.rkN>0&&R_.gap<.5;
-      if(P.rcd<=0&&(midBurst||firing||(autoFire&&tgt&&tgtD<=RNG.rocket*TS&&Math.abs(angDiff(P.tur,want))<.25))){groundRocket();P.rkN++;if(P.rkN>=R_.n){P.rkN=0;P.rcd=R_.cd}else P.rcd=R_.gap}}
+      if(P.rcd<=0&&(midBurst||firing||(autoFire&&tgt&&tgtD<=RNG.rocket*TS&&Math.abs(angDiff(P.tur,want))<.25))){/* tank: rockets make up for its slow speed (ALEX 2026-12-22): 2 rockets per launch (both sides) and half the cooldown */const tk=vv.id==='tank';
+        groundRocket();if(tk){P.rkN++;groundRocket();P.rkN--}P.rkN++;if(P.rkN>=R_.n){P.rkN=0;P.rcd=R_.cd*(tk?.5:1)}else P.rcd=R_.gap}}
     if(!peace&&vv.heliMg&&P.cd2<=0&&(firing||(autoFire&&aimed))){heliGun(st);P.cd2=st.mgcd*(firing?1:1.35)}
   }
   cam.x+=(P.x-cam.x)*Math.min(1,dt*6);cam.y+=(P.y-cam.y)*Math.min(1,dt*6);
