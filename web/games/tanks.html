@@ -5478,7 +5478,7 @@ function update(dt){
   killLog=killLog.filter(k=>now-k.t<DEG_T*1000);{let n=0;for(const k of killLog)if((k.x-P.x)**2+(k.y-P.y)**2<(DEG_R*TS)**2)n++;P.deg=Math.min(1,n/DEG_N)}
   const wantD=Math.round(want*(1-P.deg));
   if(P.deg>=1&&(!P.degT||now-P.degT>6000)&&!(boss&&!boss.dead)){P.degT=now;floater(P.x,P.y-60,'AREA CLEARED · MOVE ON','#ffd34d')}
-  if(spawnTimer<=0){spawnTimer=rnd(.75,1.75)/Math.max(.25,1-P.deg);if(enemies.length<wantD&&!inPeace(P.x,P.y))spawnEnemy()}
+  if(spawnTimer<=0){spawnTimer=rnd(.75,1.75)/Math.max(.25,1-P.deg);if(enemies.length<wantD&&!inPeace(P.x,P.y)&&!(boss&&!boss.dead))spawnEnemy()} /* no new enemies while a boss is out (ALEX 2026-12-22) */
   bonusTimer-=dt;if(bonusTimer<=0){bonusTimer=rnd(18,30);const s=freeSpot(P.x,P.y,4*FS,8*FS);if(s)dropBonus(s.x,s.y)}
   coinTimer-=dt;if(coinTimer<=0){coinTimer=.7;const near=pickups.filter(p=>p.k==='coin').length;if(near<14){const s=freeSpot(P.x,P.y,4*FS,11*FS);if(s&&baseDist(s.x,s.y)>=20)pickups.push({k:'coin',x:s.x,y:s.y,vx:0,vy:0,t:1})}}
   /* base towers: shoot enemies within 9 cells with fast shells */
