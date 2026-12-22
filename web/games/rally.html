@@ -110,10 +110,12 @@ const C1 = '#00f0ff', C2 = '#ff2ef0';
 const OPT_DEF = { game: 'tennis', mode: '1', cpu: 'easy', ball: 'slow', paddle: 'big', points: '5', power: 'on' };
 const BALL_BASE = { slow: 360, normal: 500, fast: 650 };
 const PAD_LEN = { big: 170, normal: 125, small: 90 };
+// the CPU paddle moves exactly as fast as the player's (ALEX 2026-12-22): levels differ only in reaction, aim and mistakes
+const HUMAN_SP = 3200, HUMAN_HSP = 7000;   // tennis paddle / air hockey mallet top speed (mouse or finger)
 const CPU = {
-  easy:   { speed: 230, react: 0.42, err: 75, miss: 0.30, aim: 0, predict: false, hspeed: 300, atk: 260 },
-  normal: { speed: 420, react: 0.28, err: 34, miss: 0.10, aim: 0.35, predict: true, hspeed: 540, atk: 650 },
-  hard:   { speed: 640, react: 0.18, err: 12, miss: 0.03, aim: 0.8, predict: true, hspeed: 820, atk: 99999 }
+  easy:   { speed: HUMAN_SP, react: 0.42, err: 75, miss: 0.30, aim: 0, predict: false, hspeed: HUMAN_HSP, atk: 260 },
+  normal: { speed: HUMAN_SP, react: 0.28, err: 34, miss: 0.10, aim: 0.35, predict: true, hspeed: HUMAN_HSP, atk: 650 },
+  hard:   { speed: HUMAN_SP, react: 0.18, err: 12, miss: 0.03, aim: 0.8, predict: true, hspeed: HUMAN_HSP, atk: 99999 }
 };
 const POWERS = {
   grow:   { color: '#39ff14', text: 'BIG PADDLE!' },
@@ -524,7 +526,7 @@ function updateHockey(dt) {
   const posts = [[FW / 2 - GOAL_W / 2, 0], [FW / 2 + GOAL_W / 2, 0], [FW / 2 - GOAL_W / 2, FL], [FW / 2 + GOAL_W / 2, FL]];
   // each paddle covers this frame's move evenly over the substeps, so its speed is the real hand speed
   for (const p of [p1, p2]) {
-    const msp = (p.side === 2 && cfg.mode === '1') ? cfg.cpu.hspeed : (p.kb ? 650 : 7000);
+    const msp = (p.side === 2 && cfg.mode === '1') ? cfg.cpu.hspeed : (p.kb ? 650 : HUMAN_HSP);
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), k = d > msp * dt ? msp * dt / d : 1;
     p.vx = dx * k / dt; p.vy = dy * k / dt;
   }
@@ -611,7 +613,7 @@ function update(dt) {
     for (const p of (cfg.mode === '1' ? [p1] : [p1, p2])) {
       const d = keyDir(p.side);
       if (d) p.target = p.x + d * 900 * dt * 4;
-      movePaddle(p, dt, d ? 720 : 3200);
+      movePaddle(p, dt, d ? 720 : HUMAN_SP);
     }
     if (cfg.mode === '1') updateCPU(dt);
   }
