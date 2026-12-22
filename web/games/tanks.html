@@ -5484,6 +5484,9 @@ function update(dt){
   /* base towers: shoot enemies within 9 cells with fast shells */
   {const c=nearestHangar(P.x,P.y);for(const tw of c.towers){tw.cd-=dt;let best=null,bd=(9*TS)**2;for(const e of enemies){if(e.dead||e.spawn>0)continue;const d=(e.x-tw.x)**2+(e.y-tw.y)**2;if(d<bd){bd=d;best=e}}
     if(best){const a=Math.atan2(best.y-tw.y,best.x-tw.x);tw.tur+=angDiff(tw.tur,a)*Math.min(1,dt*10);
+      if(tw.rcd==null)tw.rcd=Math.random()*2;tw.rcd-=dt;
+      if(tw.rcd<=0){tw.rcd=4;/* twin homing rockets (ALEX 2026-12-22) */const HR=ROCKETS.find(r=>r.id==='homing');for(const sd of[-1,1]){const aa=tw.tur+sd*.35,ox=-Math.sin(tw.tur)*sd*10,oy=Math.cos(tw.tur)*sd*10;
+        bullets.push({x:tw.x+ox,y:tw.y+oy,vx:Math.cos(aa)*520,vy:Math.sin(aa)*520,mine:true,dmg:.6,rocket:true,rk:HR,tgt:best,splash:45,air:true,tower:true,life:12*TS/520,owner:tw})}sfx('rocket',tw.x,tw.y,.6)}
       if(tw.cd<=0&&Math.abs(angDiff(tw.tur,a))<.2){tw.cd=.35;const sp=1100;bullets.push({x:tw.x+Math.cos(a)*22,y:tw.y+Math.sin(a)*22,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,mine:true,dmg:1,small:true,air:true,tower:true,life:9.5*TS/sp,owner:tw});sfx('mg',tw.x,tw.y,.55)}}}}
   /* nothing appears while the player is in the safe zone (ALEX 2026-12-22): enemies, bunkers and bosses wait until they leave it */
   const inSafe=inPeace(P.x,P.y);
@@ -6204,7 +6207,7 @@ const R3=(()=>{
     rd.render(scene,camera);return true}
   function mBaseTower(){const g=new T.Group(),con=lam('#5b636e'),dk=lam('#2f343b'),yel=lam('#f2c230'),red=lam('#ff3a2a',{emissive:'#ff2a1a',emissiveIntensity:.5}),grn=lam('#4dff9a',{emissive:'#2acc6a',emissiveIntensity:.8});
     part(g,CYL,con,30,10,30,0,5,0);part(g,CYL,yel,32,3,32,0,1.5,0);const tur=new T.Group();tur.position.y=10;g.add(tur);
-    part(tur,BOX,dk,22,14,18,0,7,0);part(tur,BOX,con,10,10,20,-8,8,0);for(const z of[-4,4])part(tur,CYL,dk,3.4,26,3.4,20,8,z,0,0,Math.PI/2);part(tur,SPH,grn,4,4,4,6,15,0);part(tur,CYL,dk,1,18,1,-8,22,6);
+    part(tur,BOX,dk,22,14,18,0,7,0);part(tur,BOX,con,10,10,20,-8,8,0);for(const z of[-4,4])part(tur,CYL,dk,3.4,26,3.4,20,8,z,0,0,Math.PI/2);part(tur,SPH,grn,4,4,4,6,15,0);for(const z of[-12,12]){part(tur,BOX,dk,16,7,6,-2,12,z);part(tur,CYL,lam('#5fd35a'),2.6,2,2.6,6.5,12,z,0,0,Math.PI/2)}part(tur,CYL,dk,1,18,1,-8,22,6);
     g.userData={tur};g.traverse(m=>{if(m.isMesh)m.castShadow=true});return g}
   function mRoof(h){const Rr=h.w*TS/2,len=h.d*TS,g=new T.Group(),m=lam('#7d848c',{side:T.DoubleSide}),dk=lam('#4b5058',{side:T.DoubleSide});
     const arch=new T.Group();arch.position.y=58;arch.scale.set(1,.55,1);g.add(arch);
