@@ -94,15 +94,15 @@ button{font:inherit;color:inherit}
 <div class="scr dim" id="scrSkill"><h2>Choose your fate</h2><div class="menu" id="skills"></div><div class="p" id="skNote"></div><button class="b" data-back>BACK</button></div>
 <div class="scr dim" id="scrHow"><h2>How to play</h2>
 <div class="p">Heaven and hell are one place now, and both want you dead. One level, no end. The deeper you go from the start, the worse it gets. <b>Green safe zones</b> save your game: monsters cannot enter, and if you die you return to the last one.</div>
-<div class="keys" id="keysK"><b>W A S D</b><span>move and strafe</span><b>Mouse / ← →</b><span>look around, turn</span><b>PgUp PgDn, C</b><span>look up, down, straight</span><b>Click / Ctrl</b><span>fire</span><b>E / Space</b><span>open doors, switches, lifts, secrets</span><b>1–7, wheel</b><span>weapons</span><b>Tab / M</b><span>map (wheel or + − to zoom)</span><b>Shift</b><span>walk</span><b>Esc / P</b><span>pause</span></div>
+<div class="keys" id="keysK"><b>W A S D</b><span>move and strafe</span><b>Mouse / ← →</b><span>look around, turn</span><b>PgUp PgDn, C</b><span>look up, down, straight</span><b>Click / F</b><span>fire</span><b>E / Space</b><span>open doors, switches, lifts, secrets</span><b>1–7, wheel</b><span>weapons</span><b>Tab / M</b><span>map (wheel or + − to zoom)</span><b>Shift</b><span>run</span><b>Ctrl / Z</b><span>walk slowly</span><b>Esc / P</b><span>pause</span></div>
 <div class="keys" id="keysT"><b>Slide a thumb</b><span id="hwMove"></span><b>Shooting</b><span id="hwFire"></span><b>Doors, lifts</b><span>walk into them and they open</span><b>USE</b><span>glows when something is in reach, also finds secret walls</span><b>GUN</b><span>next weapon</span></div>
 <button class="b" data-back>BACK</button></div>
 <div class="scr dim" id="scrOpt"><h2>Options</h2><div class="opt">
-<label for="oS">Turn speed</label><input type="range" id="oS" min="20" max="300">
+<label class="oc" for="oMs">Mouse sensitivity <span id="oMsV"></span></label><input class="oc" type="range" id="oMs" min="10" max="400" step="5"><label for="oS">Turn speed</label><input type="range" id="oS" min="20" max="300">
 <label for="oM">Music</label><input type="range" id="oM" min="0" max="100">
 <label for="oX">Sounds</label><input type="range" id="oX" min="0" max="100">
 <label for="oB">Brightness</label><input type="range" id="oB" min="50" max="200">
-<span>Graphics</span><button class="b" id="oQ">AUTO</button><span class="ot">Controls</span><button class="b ot" id="oC"></button><span class="ot">Aim and fire</span><button class="b ot" id="oA"></button></div><button class="b" data-back>BACK</button></div>
+<span>Graphics</span><button class="b" id="oQ">AUTO</button><span class="ot">Controls</span><button class="b ot" id="oC"></button><span class="ot">Aim and fire</span><button class="b ot" id="oA"></button></div><div class="p" id="perf" style="font-size:13px;opacity:.7;min-height:1.3em"></div><button class="b" data-back>BACK</button></div>
 <div class="scr dim" id="scrTouch"><h2>How will you play?</h2><div class="two">
 <button class="b hot" id="cOne"><svg viewBox="0 0 200 130" aria-hidden="true"><rect x="8" y="20" width="184" height="90" rx="12" fill="#1a0806" stroke="#ffd9a0" stroke-width="3"/><circle cx="100" cy="65" r="26" fill="none" stroke="#ffd9a0" stroke-width="2.500"/><circle cx="100" cy="57" r="12" fill="#ff9a4a"/><path d="M66 65H42M50 57l-8 8 8 8M134 65h24M150 57l8 8-8 8" fill="none" stroke="#7dffb0" stroke-width="4"/></svg>ONE THUMB<small>Left side: walk and turn. Right side: look around</small></button>
 <button class="b" id="cTwo"><svg viewBox="0 0 200 130" aria-hidden="true"><rect x="8" y="20" width="184" height="90" rx="12" fill="#1a0806" stroke="#ffd9a0" stroke-width="3"/><circle cx="52" cy="70" r="24" fill="none" stroke="#ffd9a0" stroke-width="2.500"/><circle cx="52" cy="62" r="11" fill="#ff9a4a"/><circle cx="146" cy="70" r="11" fill="#ff9a4a"/><path d="M128 70h-14M121 63l-8 7 8 7M164 70h14M171 63l8 7-8 7" fill="none" stroke="#7dffb0" stroke-width="4"/></svg>TWO THUMBS<small>Left: walk and sidestep. Right: look around</small></button></div>
@@ -349,11 +349,12 @@ class Mesh{
   }
   done(ns=.35){this.meshSoft();return this.upload(ns)}
   upload(ns){const n=this.nv,b=new ArrayBuffer(n*32),f=new Float32Array(b),u=new Uint8Array(b);for(let i=0;i<n;i++){const v=this.v[i];for(let k=0;k<6;k++)f[i*8+k]=v[k];for(let k=0;k<8;k++)u[i*32+24+k]=clamp(v[6+k],0,255)}
-    const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,32,24);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,false,32,28);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(this.i),gl.STATIC_DRAW);gl.bindVertexArray(null);
-    return{vao,n:this.i.length,bones:this.bones,ns,wg:this.wg,bu:this.bu||1}}
+    const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);
+    return{vb,vao:meshVAO(vb,this.i),n:this.i.length,bones:this.bones,ns,wg:this.wg,bu:this.bu||1}}
 }
+function meshVAO(vb,ix){const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,32,24);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,false,32,28);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(ix),gl.STATIC_DRAW);gl.bindVertexArray(null);return vao}
 // bone list -> palette rows for the shader. pose[b]=[rx,ry,rz,dx,dy,dz]
 const palBuf=new Float32Array(192),palM=Array.from({length:16},()=>new Float32Array(16));
 function palette(bones,pose){for(let i=0;i<bones.length;i++){const[pa,x,y,z]=bones[i],p=pose[i]||Z6,m=M4.trs(x+(p[3]||0),y+(p[4]||0),z+(p[5]||0),p[0],p[1],p[2],x,y,z),o=palM[i];if(pa<0)o.set(m);else M4.mul(palM[pa],m,o);
@@ -461,9 +462,10 @@ Object.assign(BUILD,{
 });
 function key_(c){const m=new Mesh();m.box(0,0,0,9,1.6,10,15,c,{em:.45,me:.4});m.box(0,1,0,12.6,.6,7,4,'#e8e4d4',{me:.2});m.box(0,1,0,5.4,.6,7,1.4,'#201c18');m.box(0,1,-2,3.2,.6,3,1.4,'#201c18');return m.done()}
 // ── first-person weapons: x forward, origin near the grip ──
-function hand(m,b,x,y,z,q,fx=-26,fy=q*9,fz=-12){const g='#4d5a36',s='#c49a78';m.cap(b,x+fx,y+fy,z+fz,x-6,y+q*1.5,z-2.4,4.4,3,g,{k:1.5});m.cap(b,x-7,y+q*1.6,z-2.6,x-5,y+q*1.2,z-2.2,3.3,3.1,'#2a2a24',{k:.8});m.ell(b,x-1.6,y+q*.6,z-1,3.6,2.8,2.9,s,{k:1.4});for(let i=0;i<4;i++)m.cap(b,x+.6+i*.1-1.5,y+q*2.2,z+1.3-i*1.35,x+1.4,y-q*1.8,z+1.5-i*1.35,.95,.85,s,{k:.35});m.cap(b,x-2.4,y-q*1.6,z+.8,x+1.4,y-q*2.4,z+2,1,.85,s,{k:.5})}
+let noHands=0;   // weapons lying on the floor are built without the hero's hands
+function hand(m,b,x,y,z,q,fx=-26,fy=q*9,fz=-12){if(noHands)return;const g='#4d5a36',s='#c49a78';m.cap(b,x+fx,y+fy,z+fz,x-6,y+q*1.5,z-2.4,4.4,3,g,{k:1.5});m.cap(b,x-7,y+q*1.6,z-2.6,x-5,y+q*1.2,z-2.2,3.3,3.1,'#2a2a24',{k:.8});m.ell(b,x-1.6,y+q*.6,z-1,3.6,2.8,2.9,s,{k:1.4});for(let i=0;i<4;i++)m.cap(b,x+.6+i*.1-1.5,y+q*2.2,z+1.3-i*1.35,x+1.4,y-q*1.8,z+1.5-i*1.35,.95,.85,s,{k:.35});m.cap(b,x-2.4,y-q*1.6,z+.8,x+1.4,y-q*2.4,z+2,1,.85,s,{k:.5})}
 Object.assign(BUILD,{
-  w_fist(){const m=new Mesh(.62);const g='#4d5a36',s='#c49a78';for(const q of[1,-1]){const b=m.bone(0,-10,q*9,-8);m.cap(b,-20,q*13,-14,2,q*7,-3,4.6,3.2,g,{k:1.5});m.cap(b,1,q*7.2,-3.2,4,q*6.6,-2,3.3,3.2,'#2a2a24',{k:.7});m.ell(b,8,q*6,-1,4.2,3.6,3.4,s,{k:1.2});for(let i=0;i<4;i++){m.cap(b,11,q*(8.4-i*1.75),.6,12.6,q*(8.4-i*1.75),-2,1.15,1,s,{k:.35});m.lathe(b,10.8,q*(8.4-i*1.75),1.4,[1,0,.1],[[0,1.3],[2.4,1],[2.8,0]],'#a8a49a',{sg:8})}m.cap(b,8,q*3,-2,12,q*4,-3.4,1.2,1,s,{k:.5})}return m.done(.7)},
+  w_fist(){const m=new Mesh(.62);const g='#4d5a36',s='#c49a78';for(const q of[1,-1]){const b=m.bone(0,-10,q*9,-8);m.cap(b,-20,q*13,-14,2,q*7,-3,4.6,3.2,g,{k:1.5});m.cap(b,1,q*7.2,-3.2,4,q*6.6,-2,3.3,3.2,'#2a2a24',{k:.7});m.ell(b,8,q*6,-1,4.2,3.6,3.4,s,{k:1.2});for(let i=0;i<4;i++){m.cap(b,11,q*(8.4-i*1.75),.6,12.6,q*(8.4-i*1.75),-2,1.15,1,s,{k:.35});m.ell(b,10.6,q*(8.4-i*1.75),1.5,1.3,.8,.9,'#a8a49a',{k:.15,me:.9})}m.cap(b,8,q*3,-2,12,q*4,-3.4,1.2,1,s,{k:.5})}return m.done(.7)},
   w_saw(){const m=new Mesh(.7);m.bone(0,0,0,0);m.box(0,4,0,0,18,9,9,'#c23a16',{me:.5});m.box(0,1,0,5.4,12,6,3,'#2c2c30');m.cyl(0,2,4,2,[0,1,0],3,3.4,'#3a3a3e');m.box(0,28,0,-.6,34,1.4,6,'#8a8e94');m.lathe(0,44.6,-.7,-.6,[0,1,0],[[0,0],[0,3],[1.4,3],[1.4,0]],'#8a8e94');m.lathe(0,-4,0,6.4,[.4,1,0],[[-5,.6],[5,.6]],'#1c1c1e',{me:.2});for(let i=0;i<15;i++){const x=13+i*2.25;for(const z of[2.7,-3.9])m.box(1,x,0,z,1.2,2,1.1,'#d8d8d0')}hand(m,0,-4,-1,3,-1);hand(m,0,2,5,5,1);return m.done(.7)},
   w_pistol(){const m=new Mesh(.6);m.bone(0,0,0,0);m.box(0,3,0,-2.4,2.8,2,6.4,'#26262a',{ry:.22});m.box(0,7,0,1.2,12,2.1,1.8,'#33353b');m.box(1,7.4,0,2.9,13,2.3,2,'#4a4e56');m.box(1,2.4,0,4.2,1,1.6,.7,'#1a1a1c');m.box(1,13.2,0,4.2,.8,.5,.7,'#1a1a1c');for(let i=0;i<4;i++)m.box(1,2.4+i*.8,0,2.9,.3,2.6,1.6,'#2a2c30');m.cyl(0,13.4,0,2.9,[1,0,0],.8,.62,'#101012');hand(m,0,3.4,0,-2.6,-1);hand(m,0,2.4,1.4,-4.4,1,-24,14,-10);return m.done(.7)},
   w_shot(){const m=new Mesh(.65);m.bone(0,0,0,0);m.box(0,-3,0,-1,11,2.8,4.4,'#5a3820',{me:.1,ry:-.12});m.box(0,6,0,1,13,3,4.2,'#3c4047');m.cyl(0,12,0,2.2,[1,0,0],26,1.05,'#50545c');m.cyl(0,12,0,-.2,[1,0,0],22,.95,'#3a3d44');m.box(0,36.6,0,3.6,.8,.5,.8,'#c8a040');m.box(1,22,0,-.4,11,3.6,3.4,'#6a4426',{me:.1});for(let i=0;i<6;i++)m.box(1,18+i*1.6,0,-.4,.5,3.9,3.6,'#3e2614',{me:.1});m.box(0,6,-1.4,1.8,5,.6,1.6,'#1a1a1c');hand(m,0,-1,0,-1.4,-1);hand(m,1,22,1,-1.6,1,-30,14,-10);return m.done(.7)},
@@ -474,7 +476,7 @@ Object.assign(BUILD,{
   w_void(){const m=new Mesh(.8);const b=m.bone(0,10,0,1);m.box(0,-3,0,0,22,13,10,'#4a4e46');m.box(0,-3,0,6,14,8,3,'#6d7266');m.lathe(0,8,0,1,[1,0,0],[[0,6.4],[4,7.6],[8,7.6],[10,5],[13,5]],'#5c6054',{sg:18});for(let i=0;i<3;i++){const a=i/3*TAU+.52;m.cap(0,18,cos(a)*7,1+sin(a)*7,34,cos(a)*5.4,1+sin(a)*5.4,1.7,1,'#6d7266',{k:.3,me:1});m.box(0,20,cos(a)*7,1+sin(a)*7,8,2.6,2.6,'#33372f')}m.ell(b,24,0,1,5,3.6,3.6,'#50ff50',{em:1,k:.2});m.box(0,-2,6.8,1,12,.8,4,'#50ff50',{em:.9});m.box(0,-2,-6.8,1,12,.8,4,'#50ff50',{em:.9});hand(m,0,-9,-6,-1,-1);hand(m,0,2,8,-1,1,-24,10,-12);return m.done(.7)},
   face(){const m=new Mesh(.42);const s='#c99b78';m.bones=[[-1,0,0,0],[0,0,0,-3]];m.ell(0,0,0,2,8.2,7,9,s,{k:2});m.ell(1,2,0,-6,6.4,5.6,4.4,s,{k:2});m.cap(0,8,0,2.4,9.2,0,-1.4,1.1,1.6,s,{k:1.2});m.cap(0,7.2,4,5,7.2,-4,5,1.4,1.4,s,{k:1.4});for(const q of[1,-1]){m.ell(0,7.3,q*2.9,2.9,1.3,1.5,.9,'#f0ece0',{k:.1});m.ell(0,8.35,q*2.75,2.9,.45,.6,.6,'#23506a',{k:.05});m.cap(0,8.3,q*1.2,4.5,7.6,q*5,5.1,.6,.55,'#4a2c18',{k:.3});m.ell(0,-.6,q*7,1,1.8,1,2.4,s,{k:.6});m.ell(0,-1,q*4.4,8,6.4,3.6,4,'#4a2c18',{k:1})}m.ell(0,-1,0,9.4,7,5.4,3,'#4a2c18',{k:1.2});m.cap(1,7.9,2.2,-4.8,7.9,-2.2,-4.8,.65,.65,'#8a4a3c',{k:.4});m.cap(0,-1,0,-6,-3,0,-16,5.6,6.4,s,{k:2});m.ell(0,-2,0,-17,7,13,5,'#4d6a36',{k:2,me:.4});return m.done(.6)}
 });
-function model(n){return MODEL[n]||(MODEL[n]=BUILD[n]())}
+function model(n){if(MODEL[n])return MODEL[n];if(n.startsWith('floor_')){noHands=1;try{return MODEL[n]=BUILD['w_'+n.slice(6)]()}finally{noHands=0}}return MODEL[n]=BUILD[n]()}
 // ───────────────────────── fine figures: hundreds of small shapes per creature ─────────────────────────
 // HQ=1: the close-up mesh, HQ=0: the same figure on a coarse grid for the distance
 let HQ=1;
@@ -549,7 +551,10 @@ class Fig extends Mesh{
       if(T.r){const R=T.r*K*(.6+r*1.1),t=V(add(p,N,R*.9),N,col,1.2),k=[];for(let i=0;i<5;i++){const a=i/5*TAU,d=add([D[0]*cos(a),D[1]*cos(a),D[2]*cos(a)],S,sin(a));k.push(V(add(add(p,d,R),N,-.1*R),add(d,N,.6),col,.8))}for(let i=0;i<5;i++)this.face(t,k[i],k[(i+1)%5],N);continue}
       const L=T.l*K*(.85+r*.3),w=T.w*K*(.85+r*.3),U=T.up*K,A=V(add(add(p,D,-L*.35),N,-.05*K),add(N,D,-.4),col,.72),B=V(add(add(add(p,D,L*.12),S,w),N,U*.12),add(N,S,.75),col,.9),C_=V(add(add(add(p,D,L*.12),S,-w),N,U*.12),add(N,S,-.75),col,.9),M=V(add(add(p,D,L*.15),N,U*.75),add(N,D,.05),col,1.12),E=V(add(add(p,D,L*.65),N,U),add(N,D,.45),col,1.2);this.face(A,B,M,N);this.face(A,M,C_,N);this.face(M,B,E,N);this.face(M,E,C_,N);
       const X1=V(add(add(p,D,L*.1),N,-.1*K),D,col,.4);this.face(B,E,X1,add(D,S,.6));this.face(C_,E,X1,add(D,S,-.6))}}
-  *build(ns=1.1){for(const f of this.late)f();yield*this.soft();yield*this.cover();this.out=this.upload(ns/this.h**.6)}
+  *build(ns=1.1){for(const f of this.late)f();yield*this.soft();yield*this.cover();yield;const o=this.upload(ns/this.h**.6);yield;o.mid=yield*this.middle(o);this.out=o}
+  // the same skin for the middle distance: points that share a small cube become one point
+  *middle(o){const g=1.7*this.h**.72,n=this.v.length,to=new Uint32Array(n),M=new Map();for(let i=0;i<n;i++){if(i%12000===11999)yield;const v=this.v[i],k=((floor(v[0]/g)+512)*1024+floor(v[1]/g)+512)*1024+floor(v[2]/g)+512,q=(k*16+(v[10]&15))*8+(v[3]>0?1:0)+(v[4]>0?2:0)+(v[5]>0?4:0);const r=M.get(q);if(r===undefined){M.set(q,i);to[i]=i}else to[i]=r}
+    const I=this.i,out=[];for(let i=0;i<I.length;i+=3){if(i%90000===89997)yield;const a=to[I[i]],b=to[I[i+1]],c=to[I[i+2]];if(a!==b&&b!==c&&a!==c)out.push(a,b,c)}yield;return{...o,vao:meshVAO(o.vb,out),n:out.length}}
 }
 const ceil_=Math.ceil;
 // ── feathers: pointed, ridged, two sided ──
@@ -1237,10 +1242,10 @@ function weaponTic(fire){if(P.nw&&P.wt<0){P.wy+=.17;if(P.wy>=1){P.cw=P.nw;P.nw=n
   if(P.wt===T.cyc){if(fire&&!P.nw&&canUse(P.cw)&&!P.safe){P.wt=0;P.rf=1;if(P.cw==='void')sfx('vcharge')}else if(!canUse(P.cw)){P.wt=-1;bestW()}}if(P.wt>=T.cyc+T.lag&&P.wt>0){P.wt=-1;P.rf=0}}
 
 // ── the player ──
-const cmd={f:0,s:0,turn:0,fire:0,use:0,run:1};
+const cmd={f:0,s:0,turn:0,fire:0,use:0,run:1.25};
 function playerTic(){const p=P;p.px=p.x;p.py=p.y;p.pz=p.z;p.pvh=p.vh;p.pdv=p.dv;
   if(p.dead){p.dt=(p.dt||0)+1;p.vh=max(8,p.vh-2);if(p.killer){const d=angd(atan2(p.killer.y-p.y,p.killer.x-p.x)-p.a);p.a+=clamp(d,-.09,.09)}slide(p);p.vx*=.906;p.vy*=.906;fall(p);p.dmgc=max(p.dmgc-1,34);return}
-  const gr=p.z<=(p.fz??p.z);if(p.rt)p.rt--;else if(gr){const f=cmd.run?1.5625:.78,s=cmd.run?1.25:.75,c=cos(p.a),n=sin(p.a);p.vx+=c*cmd.f*f+n*cmd.s*s;p.vy+=n*cmd.f*f-c*cmd.s*s}
+  const gr=p.z<=(p.fz??p.z);if(p.rt)p.rt--;else if(gr){const f=1.25*cmd.run,s=cmd.run,c=cos(p.a),n=sin(p.a);p.vx+=c*cmd.f*f+n*cmd.s*s;p.vy+=n*cmd.f*f-c*cmd.s*s}
   p.vx=clamp(p.vx,-30,30);p.vy=clamp(p.vy,-30,30);slide(p);fall(p);if(gr){p.vx*=.90625;p.vy*=.90625;if(!cmd.f&&!cmd.s&&abs(p.vx)+abs(p.vy)<.12)p.vx=p.vy=0}
   p.bob=min(16,(p.vx*p.vx+p.vy*p.vy)/4);p.dv*=.72;if(p.dv<.3)p.dv=0;if(p.sq){p.sqt=(p.sqt||0)+p.sq*.3;p.sq=0}p.sqt=(p.sqt||0)*.82;
   const gx=floor(p.x/C),gy=floor(p.y/C);if(cell(gx,gy)){const c=cC,i=cI,s=c.SP[i];const was=p.safe;p.safe=s&1;if(p.safe&&!was){msg('SAFE ZONE');for(const m of mons)if(m.tg===p&&m.hp>0){m.s='idle';m.tg=null;m.t=70}}
@@ -1256,12 +1261,23 @@ function gameTic(){tic++;if(!P.dead)G.time++;playerTic();for(const m of mons.sli
   if(G.void&&--G.void.t<=0){voidSpray(G.void.a);G.void=null}for(const c of act)for(const m of c.mv)if(m.t!=='door'||m.s||m.o)moverTic(m);fxTic();
   if((tic&255)===0){let n=0;for(let i=mons.length-1;i>=0;i--)if(mons[i].gone||mons[i].s==='dead'&&++n>70)mons.splice(i,1)}else for(let i=mons.length-1;i>=0;i--)if(mons[i].gone)mons.splice(i,1)}
 // ───────────────────────── drawing ─────────────────────────
-let FBO=null,RW=0,RH=0,rscale=1,quality=+LS.get('purg.q','0');            // 0 auto, 1 low, 2 mid, 3 high
-const maxPix=()=>[0,.55e6,1.1e6,2.6e6][quality]||(TOUCH?1.0e6:2.1e6);
+let FBO=null,RW=0,RH=0,MSN=-1,quality=+LS.get('purg.q','0');            // 0 auto, 1 low, 2 mid, 3 high
+// drawing levels, best first: pixels, edge smoothing, close-up creatures at once, lights, texture sharpness
+const LV=[[2.4e6,4,5,8,8],[1.4e6,4,3,8,4],[.95e6,2,2,6,4],[.6e6,2,1,5,2],[.38e6,0,1,4,1],[.22e6,0,0,3,1],[.13e6,0,0,2,1]];
+const GPU=(()=>{const e=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER))})(),SOFT=/swiftshader|basic render|llvmpipe|software/i.test(GPU);
+let lvA=clamp(+LS.get('purg.lv',SOFT?5:TOUCH?2:1),0,6);const lvl=()=>quality?[0,4,2,0][quality]:lvA,LQ=()=>LV[lvl()],maxPix=()=>LQ()[0];
+// AUTO watches the real frame time and changes the level within a second or two
+const gov={a:[],good:0,cap:0,t0:0,from:-1,lock:0};
+function govern(dt){if(quality||document.hidden||mode!=='play'||wipe||gov.lock)return;const a=gov.a;a.push(dt*1000);if(a.length<(a[0]>45?14:40))return;a.sort((x,y)=>x-y);const md=a[a.length>>1];a.length=0;gov.md=md;
+  if(md>21&&lvA<6){if(gov.from<0){gov.from=lvA;gov.t0=md}gov.cap=max(gov.cap,min(6,lvA+1));gov.good=0;setLv(min(6,lvA+(md>70?3:md>36?2:1)))}
+  else if(md>21){if(gov.from>=0&&md>gov.t0*.85){setLv(gov.from);gov.lock=1}}          // fewer pixels did not help: something else sets the pace
+  else if(md<17.6&&lvA>gov.cap){if(++gov.good>14){gov.good=0;setLv(lvA-1)}}else gov.good=0}
+function setLv(l){lvA=l;LS.set('purg.lv',l);resize()}
+let anisoN=0;function aniso(){const v=LQ()[4];if(!TA||v===anisoN)return;anisoN=v;const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)for(const t of[TA,TN]){gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texParameterf(gl.TEXTURE_2D_ARRAY,e.TEXTURE_MAX_ANISOTROPY_EXT,min(v,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))}}
 function tex2(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f,w,h}}
-function resize(){const W=vW(),H=vH(),dpr=min(devicePixelRatio||1,2);let w=W*dpr,h=H*dpr;const k=min(1,sqrt(maxPix()/(w*h)))*(quality?1:rscale);w=max(64,round(w*k));h=max(64,round(h*k));if(w===RW&&h===RH)return;RW=w;RH=h;cv.width=w;cv.height=h;
+function resize(){const W=vW(),H=vH(),dpr=min(devicePixelRatio||1,2);let w=W*dpr,h=H*dpr;const k=min(1,sqrt(maxPix()/(w*h)))*1;w=max(64,round(w*k));h=max(64,round(h*k));const s=min(LQ()[1],gl.getParameter(gl.MAX_SAMPLES));gl.activeTexture(gl.TEXTURE0);aniso();if(w===RW&&h===RH&&s===MSN)return;MSN=s;RW=w;RH=h;cv.width=w;cv.height=h;
   if(FBO){for(const q of[FBO.r,FBO.a,FBO.b,FBO.c,FBO.d]){gl.deleteTexture(q.t);gl.deleteFramebuffer(q.f)}gl.deleteFramebuffer(FBO.ms);gl.deleteRenderbuffer(FBO.rc);gl.deleteRenderbuffer(FBO.rd)}
-  const s=min(4,gl.getParameter(gl.MAX_SAMPLES)),ms=gl.createFramebuffer(),rc=gl.createRenderbuffer(),rd=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rc);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,gl.RGBA8,w,h);gl.bindRenderbuffer(gl.RENDERBUFFER,rd);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,gl.DEPTH_COMPONENT24,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rc);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rd);
+  const ms=gl.createFramebuffer(),rc=gl.createRenderbuffer(),rd=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rc);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,gl.RGBA8,w,h);gl.bindRenderbuffer(gl.RENDERBUFFER,rd);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,gl.DEPTH_COMPONENT24,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rc);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rd);
   const q=(n)=>[max(2,w/n|0),max(2,h/n|0)];FBO={ms,rc,rd,r:tex2(w,h),a:tex2(...q(4)),b:tex2(...q(4)),c:tex2(...q(16)),d:tex2(...q(16))}}
 
 // which 8×8 blocks and cells can be seen: rays fanned out over the grid
@@ -1328,14 +1344,14 @@ const W9=[Z6];
 function drawM(md,M,pose){gl.uniformMatrix4fv(eP.u.uM,false,M);gl.uniform4fv(eP.u.uB,palette(md.bones,pose||W9),0,md.bones.length*12);gl.uniform1f(eP.u.uNs,md.ns);gl.uniform1f(eP.u.uBu,md.bu);gl.bindVertexArray(md.vao);gl.drawElements(gl.TRIANGLES,md.n,gl.UNSIGNED_INT,0)}
 const at3=(x,y,z,a,s=1,rx=0,ry=0)=>{const m=M4.trs(x-cam.x,y-cam.y,z-cam.z,rx,ry,a);if(s!==1)for(let i=0;i<11;i++)m[i]*=s;return m};
 const visMon=[];let hiR=TOUCH?420:950,hiN=0;   // close-up meshes inside this radius, fewer when the screen is crowded
-function drawEnts(al){const hm=(TOUCH?420:950)*(quality===1?.5:1)*(rscale<.8?.6:1),hc=TOUCH?3:9;hiR=clamp(hiN>hc?hiR*.93:hiR*1.02,120,hm);hiN=0;useEnt(cam.vp);visMon.length=0;const u=eP.u,far=4600;const dt60=min(1,fdt*35);
+function drawEnts(al){const hm=700,hc=min(TOUCH?3:9,LQ()[2]);hiR=clamp(hiN>hc?hiR*.93:hiR*1.02,120,hm);hiN=0;useEnt(cam.vp);visMon.length=0;const u=eP.u,far=4600;const dt60=min(1,fdt*35);
   for(const m of mons){if(m.gib&&m.s==='dead'||m.gone)continue;if(m.sx===undefined||hypot(m.x-m.sx,m.y-m.sy)>90){m.sx=m.x;m.sy=m.y;m.sz=m.z;m.sa=m.a;m.wv=m.walk}
     const k=m.s==='charge'?1:1-Math.pow(.72,dt60);m.sx+=(m.x-m.sx)*k;m.sy+=(m.y-m.sy)*k;m.sz+=(m.z-m.sz)*(m.vz?1:k*1.4>1?1:k*1.4);m.sa+=angd(m.a-m.sa)*(1-Math.pow(.8,dt60));m.wv+=(m.walk-m.wv)*k;
     const dx=m.sx-cam.x,dy=m.sy-cam.y,d=hypot(dx,dy);if(d>far||(dx*cos(cam.a)+dy*sin(cam.a))<-m.r-40||!seesCell(m.sx,m.sy,m.r+10))continue;visMon.push(m);
-    const mk_=m.T.model||m.k,hi=HI[mk_],near=d<hiR*(m.T.big?1.7:1),md=near&&hi||model(mk_);if(near){if(hi)hiN++;else hiAsk(mk_)}gl.uniform1f(u.uHurt,m.hurt?m.hurt/6:0);gl.uniform1f(u.uFz,m.T.fuzz?1:0);gl.uniform4f(u.uBl,m.sd,m.sd*2,m.sd*3,m.bl?mix(.92,.42,m.bl):1);drawM(md,at3(m.sx,m.sy,m.sz,m.sa),poseOf(m,al))}
+    const mk_=m.T.model||m.k,hi=HI[mk_],near=hc>0&&d<min(hiR,m.T.h*3.6),md=hi?near?hi:hc>0&&d<m.T.h*14?hi.mid:model(mk_):model(mk_);if(near)hiN++;if(!hi&&hc>0&&d<m.T.h*14)hiAsk(mk_);gl.uniform1f(u.uHurt,m.hurt?m.hurt/6:0);gl.uniform1f(u.uFz,m.T.fuzz?1:0);gl.uniform4f(u.uBl,m.sd,m.sd*2,m.sd*3,m.bl?mix(.92,.42,m.bl):1);drawM(md,at3(m.sx,m.sy,m.sz,m.sa),poseOf(m,al))}
   gl.uniform1f(u.uHurt,0);gl.uniform1f(u.uFz,0);gl.uniform4f(u.uBl,0,0,0,1);
   for(const d of decs){const q=hypot(d.x-cam.x,d.y-cam.y);if(q>far||!seesCell(d.x,d.y,16))continue;drawM(model(d.k),at3(d.x,d.y,d.z,d.a))}
-  for(const o of items){if(hypot(o.x-cam.x,o.y-cam.y)>3000||!seesCell(o.x,o.y,12))continue;const big=WPN[o.k],orb=!big&&ITEM[o.k][2],md=model(big?'w_'+{chainsaw:'saw',shotgun:'shot',ssg:'ssg',chaingun:'chain',launcher:'rocket',plasma:'plasma',void:'void'}[o.k]:{invuln:'invuln'}[o.k]||(o.k==='soul'?'orb':o.k));gl.uniform1f(u.uEmi,.10+.10*sin(rt*4+o.x));
+  for(const o of items){if(hypot(o.x-cam.x,o.y-cam.y)>3000||!seesCell(o.x,o.y,12))continue;const big=WPN[o.k],orb=!big&&ITEM[o.k][2],md=model(big?'floor_'+{chainsaw:'saw',shotgun:'shot',ssg:'ssg',chaingun:'chain',launcher:'rocket',plasma:'plasma',void:'void'}[o.k]:{invuln:'invuln'}[o.k]||(o.k==='soul'?'orb':o.k));gl.uniform1f(u.uEmi,.10+.10*sin(rt*4+o.x));
     if(big)drawM(md,at3(o.x-10,o.y,o.z+8,.5+(o.x%6),1.15,PI/2*.92),W9);else drawM(md,at3(o.x,o.y,o.z+(orb?5+sin(rt*2.4+o.x)*3:0),orb?rt*.8:(o.x*7+o.y)%6.28),W9)}
   gl.uniform1f(u.uEmi,0);
   for(const p of projs){const x=mix(p.px,p.x,al),y=mix(p.py,p.y,al),z=mix(p.pz,p.z,al);if(p.T.m)drawM(model(p.T.m),at3(x,y,z,atan2(p.vy,p.vx),1.2,0,-atan2(p.vz,hypot(p.vx,p.vy))))}
@@ -1403,7 +1419,7 @@ function render(al,o){const W=vW(),H=vH(),asp=W/H;gl.bindFramebuffer(gl.FRAMEBUF
   const c0=chunkAt(floor(cam.x/CS),floor(cam.y/CS));if(c0){fogT=c0.T.fog;for(let i=0;i<3;i++){fogC[i]+=(fogT[i]-fogC[i])*.04;skyC[i]+=(c0.T.sky[i]-skyC[i])*.04}}brN=brightness*(P&&(P.pw.visor>120||P.pw.visor&8)?2.4:1);
   // nearest lights
   const L_=[];for(const f of flash)L_.push([f.x,f.y,f.z,f.r,f.c,min(1,(f.t-al+1)/f.t0*1.2)]);for(const p of projs)L_.push([mix(p.px,p.x,al),mix(p.py,p.y,al),mix(p.pz,p.z,al),p.k==='void'?600:300,p.T.c,1.5]);for(const m of mons)if(m.k==='skull'&&m.hp>0)L_.push([m.x,m.y,m.z+30,190,[1,.42,.12],.7]);
-  for(const l of L_)l.d=hypot(l[0]-cam.x,l[1]-cam.y)-l[3]*.5;L_.sort((a,b)=>a.d-b.d);ln=min(NL,L_.length);for(let i=0;i<ln;i++){const l=L_[i];lp[i*4]=l[0]-cam.x;lp[i*4+1]=l[1]-cam.y;lp[i*4+2]=l[2]-cam.z;lp[i*4+3]=l[3];for(let k=0;k<3;k++)lc[i*3+k]=l[4][k]*l[5]}
+  for(const l of L_)l.d=hypot(l[0]-cam.x,l[1]-cam.y)-l[3]*.5;L_.sort((a,b)=>a.d-b.d);ln=min(LQ()[3],L_.length);for(let i=0;i<ln;i++){const l=L_[i];lp[i*4]=l[0]-cam.x;lp[i*4+1]=l[1]-cam.y;lp[i*4+2]=l[2]-cam.z;lp[i*4+3]=l[3];for(let k=0;k<3;k++)lc[i*3+k]=l[4][k]*l[5]}
   gl.clearColor(fogC[0],fogC[1],fogC[2],0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,TA);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,TN);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,texL);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texD);
   drawWorld();drawEnts(al);drawSprites(al);if(o.weapon)drawWeapon(al,asp);if(o.face)drawFace(o.face);
@@ -1470,7 +1486,7 @@ function musTick(){if(!AC||AC.state!=='running')return;if(musT<AC.currentTime)mu
     musT+=n*T60;musI++}}
 // ───────────────────────── screen, input, saves, main loop ─────────────────────────
 const hud=$('hud'),hx=hud.getContext('2d'),wipeC=$('wipe'),wx=wipeC.getContext('2d');
-let W=0,H=0,DP=1,barH=80,brightness=+LS.get('purg.b','100')/100,sens=+LS.get('purg.s','100')/100;
+let W=0,H=0,DP=1,barH=80,brightness=+LS.get('purg.b','100')/100,sens=+LS.get('purg.s','100')/100,msens=+LS.get('purg.ms',LS.get('purg.s','100'))/100;
 let mode='load',mapOn=false,mapZ=1,msgs=[],faceR=null,acc=0,lastT=0,wipe=null,fpsA=16;
 const SK=FS===2?'purg.save.x2':'purg.save',BEST=FS===2?'purg.best.x2':'purg.best';
 const FN='SairaX,"Arial Narrow",sans-serif';
@@ -1556,15 +1572,16 @@ click('bCont',()=>loadGame());click('bNew',()=>{backTo='scrMain';show('scrSkill'
 click('bRes',()=>setMode('play'));click('bLoad',()=>loadGame());click('bOpt2',()=>{backTo='scrPause';show('scrOpt')});click('bHow2',()=>{backTo='scrPause';show('scrHow')});click('bQuit',()=>toMenu());
 for(const b of document.querySelectorAll('[data-back]'))b.addEventListener('click',()=>{sfx('shut');show(backTo)});
 $('keysK').style.display=TOUCH?'none':'';$('keysT').style.display=TOUCH?'':'none';
-$('oS').value=sens*100;$('oM').value=vMus*100;$('oX').value=vSfx*100;$('oB').value=brightness*100;
+$('oS').value=sens*100;$('oMs').value=msens*100;const msT=()=>{$('oMsV').textContent=Math.round(msens*100)+'%'};msT();$('oMs').oninput=e=>{msens=e.target.value/100;LS.set('purg.ms',e.target.value);msT()};$('oM').value=vMus*100;$('oX').value=vSfx*100;$('oB').value=brightness*100;
 $('oS').oninput=e=>{sens=e.target.value/100;LS.set('purg.s',e.target.value)};$('oM').oninput=e=>{vMus=e.target.value/100;LS.set('purg.m',e.target.value);initAudio()};$('oX').oninput=e=>{vSfx=e.target.value/100;LS.set('purg.x',e.target.value)};$('oX').onchange=()=>{initAudio();sfx('menu')};$('oB').oninput=e=>{brightness=e.target.value/100;LS.set('purg.b',e.target.value)};
 // phone controls: 1 = one thumb (sideways turns), 2 = two thumbs (sideways steps, the other thumb turns)
 let ctl=+LS.get('purg.c','0'),autoF=LS.get('purg.a','1')==='1';
 function ctlText(){$('oC').textContent=ctl===2?'TWO THUMBS':'ONE THUMB';$('oA').textContent=autoF?'AUTOMATIC':'BY HAND';$('hwMove').textContent=ctl===2?'left: walk and sidestep, right: look around':'left: walk and turn, right: look around, up and down';$('hwFire').textContent=autoF?'aim at a monster and the gun fires by itself, FIRE shoots any time':'hold FIRE'}
 const setCtl=c=>{ctl=c;LS.set('purg.c',c);ctlText();restStick()};
-for(const e of document.querySelectorAll('.ot'))e.style.display=TOUCH?'':'none';
+for(const e of document.querySelectorAll('.ot'))e.style.display=TOUCH?'':'none';for(const e of document.querySelectorAll('.oc'))e.style.display=TOUCH?'none':'';
 click('cOne',()=>{setCtl(1);setMode('play')});click('cTwo',()=>{setCtl(2);setMode('play')});click('oC',()=>setCtl(ctl===2?1:2));click('oA',()=>{autoF=!autoF;LS.set('purg.a',autoF?'1':'0');ctlText()});
-const QN=['AUTO','LOW','MEDIUM','HIGH'];$('oQ').textContent=QN[quality];click('oQ',()=>{quality=(quality+1)%4;rscale=1;LS.set('purg.q',quality);$('oQ').textContent=QN[quality];resize()});
+const QN=['AUTO','LOW','MEDIUM','HIGH'];$('oQ').textContent=QN[quality];click('oQ',()=>{quality=(quality+1)%4;gov.a.length=0;gov.lock=0;gov.cap=0;gov.from=-1;LS.set('purg.q',quality);$('oQ').textContent=QN[quality];resize();perfT()});
+function perfT(){$('perf').textContent=`${Math.round(1000/max(1,fpsA))} FPS · ${RW}×${RH} · ${GPU.replace(/^ANGLE \(|\)$/g,'').slice(0,90)}`}setInterval(()=>{if($('scrOpt').offsetParent||$('scrOpt').offsetWidth)perfT()},700);
 function pause(){if(mode!=='play')return;setMode('pause');$('paStat').innerHTML=`<b>${SKILLS[G.sk].n}</b> · ${tm(G.time)}<br>kills <b>${G.kills}</b> · items <b>${G.items}</b> · secrets <b>${G.secrets}</b> · deepest <b>${G.far}</b> · deaths <b>${G.deaths}</b>`;backTo='scrPause';show('scrPause');sfx('shut')}
 $('pauseBtn').addEventListener('click',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(AC)AC.suspend()}else if(AC)AC.resume()});
 
@@ -1573,7 +1590,8 @@ const keys={};let mdx=0,mdy=0,mfire=false,locked=false,drag=null,useQ=false,noLo
 function lockPtr(){if(TOUCH||!cv.requestPointerLock)return;try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{noLock=true})}catch(e){noLock=true}}
 document.addEventListener('pointerlockerror',()=>{noLock=true});document.addEventListener('mouseleave',()=>{mEdge=0});
 document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===cv;if(locked&&!l&&mode==='play')pause();locked=l;if(l){noLock=false;mEdge=0}});
-const KM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',KeyD:'r',ArrowLeft:'tl',ArrowRight:'tr',PageUp:'lu',PageDown:'ld',ControlLeft:'fire',ControlRight:'fire',ShiftLeft:'walk',ShiftRight:'walk'};
+const KM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',KeyD:'r',ArrowLeft:'tl',ArrowRight:'tr',PageUp:'lu',PageDown:'ld',KeyF:'fire',ControlLeft:'slow',ControlRight:'slow',KeyZ:'slow',ShiftLeft:'fast',ShiftRight:'fast'};
+addEventListener('beforeunload',e=>{if(mode==='play'&&keys.slow)e.preventDefault()});   // Ctrl+W is "walk slowly forward" here, not "close the page"
 addEventListener('keydown',e=>{if(mode==='menu'||mode==='pause'){if(e.code==='Escape'){if(!$(backTo).classList.contains('on')){sfx('shut');show(backTo)}else if(mode==='pause')setMode('play')}
     if(e.code==='ArrowDown'||e.code==='ArrowUp'){const l=[...document.querySelectorAll('.scr.on .b:not([hidden])')],i=l.indexOf(document.activeElement);if(document.activeElement.tagName!=='INPUT'&&l.length){l[mod(i+(e.code==='ArrowDown'?1:-1),l.length)].focus();e.preventDefault()}}return}
   if(mode!=='play')return;const k=KM[e.code];if(k){keys[k]=1;e.preventDefault();if(k==='fire'&&P.dead)revive();return}if(e.repeat)return;
@@ -1611,24 +1629,25 @@ function helpTic(){const h=hp_,p=P;h.fire=0;h.turn=0;if(p.dead){hint('');return}
     else if(seen){hint(autoF?'POINT AT MONSTERS, THE GUN FIRES BY ITSELF':'HOLD FIRE TO SHOOT');if(++h.w>130)next()}else hint('')}
   else hint('');stick.classList.toggle('show',h.tip<2&&st.id===null)}
 
-function readInput(dt){let tt=0;let f=(keys.f?1:0)-(keys.b?1:0),s=(keys.r?1:0)-(keys.l?1:0);if(st.id!==null){const d=hypot(st.x,st.y);if(d>.16){const k=min(1,(d-.16)/.6)/d;f=-st.y*k;if(ctl===2)s=st.x*k;else{const q=max(0,abs(st.x)-.18)/.82;tt=-Math.sign(st.x)*q**1.5*2.5*dt*sens}}}cmd.f=f;cmd.s=s;cmd.run=!keys.walk;cmd.fire=!!(keys.fire||mfire||tf.id!==null||TOUCH&&hp_.fire);if(useQ){cmd.use=1;useQ=false}
-  let t=-mEdge*2.6*dt*sens-mdx*.0024*sens-tdx*.0062*sens;mdx=tdx=0;const PM=PI/6;if(!P.dead)P.pt=clamp((P.pt||0)-mdy*.0024*sens-tdy*.0062*sens+((keys.lu?1:0)-(keys.ld?1:0))*1.2*dt,-PM,PM);mdy=tdy=0;const k=(keys.tl?1:0)-(keys.tr?1:0);keys.ht=k?min(1,(keys.ht||0)+dt*5):0;t+=k*(1.1+2.5*keys.ht)*dt*sens;t+=tt;if(TOUCH&&hp_.turn&&abs(st.x)<(ctl===2?2:.45)&&lk.id===null){const q=clamp(hp_.turn*4,-1.9,1.9)*dt;t+=q;hp_.turn-=q}if(!P.dead)P.a+=t}
+function readInput(dt){let tt=0;let f=(keys.f?1:0)-(keys.b?1:0),s=(keys.r?1:0)-(keys.l?1:0);if(st.id!==null){const d=hypot(st.x,st.y);if(d>.16){const k=min(1,(d-.16)/.6)/d;f=-st.y*k;if(ctl===2)s=st.x*k;else{const q=max(0,abs(st.x)-.18)/.82;tt=-Math.sign(st.x)*q**1.5*2.5*dt*sens}}}cmd.f=f;cmd.s=s;cmd.run=TOUCH||keys.fast?1.25:keys.slow?.75:1;cmd.fire=!!(keys.fire||mfire||tf.id!==null||TOUCH&&hp_.fire);if(useQ){cmd.use=1;useQ=false}
+  let t=-mEdge*2.6*dt*msens-mdx*.0024*msens-tdx*.0062*sens;mdx=tdx=0;const PM=PI/6;if(!P.dead)P.pt=clamp((P.pt||0)-mdy*.0024*msens-tdy*.0062*sens+((keys.lu?1:0)-(keys.ld?1:0))*1.2*dt,-PM,PM);mdy=tdy=0;const k=(keys.tl?1:0)-(keys.tr?1:0);keys.ht=k?min(1,(keys.ht||0)+dt*5):0;t+=k*(1.1+2.5*keys.ht)*dt*sens;t+=tt;if(TOUCH&&hp_.turn&&abs(st.x)<(ctl===2?2:.45)&&lk.id===null){const q=clamp(hp_.turn*4,-1.9,1.9)*dt;t+=q;hp_.turn-=q}if(!P.dead)P.a+=t}
 
 // ── the loop ──
-let slow=0,frames=0;
-function frame(now){requestAnimationFrame(frame);let dt=min(.1,(now-lastT)/1000);if(!(dt>0))dt=.001;lastT=now;step_(dt);if(hiQ.length||hiJ)hiWork(mode==='play'?(TOUCH?2:3):9)}
+let hudT=-1,hudW=0;
+function frame(now){requestAnimationFrame(frame);let dt=min(.1,(now-lastT)/1000);if(!(dt>0))dt=.001;lastT=now;step_(dt);fpsA+=(dt*1000-fpsA)*.05;if((hiQ.length||hiJ)&&LQ()[2])hiWork(mode==='play'?(fpsA>19?.5:2):9)}
 function step_(dt){fdt=dt;rt+=dt;if(mode==='load')return;
-  if(!quality&&!document.hidden){fpsA+=(dt*1000-fpsA)*.04;if(++frames>90){if(fpsA>25&&rscale>.5){rscale=max(.5,rscale*.86);frames=0;fpsA=18;resize()}}}
+  govern(dt);
   let al=1;if(mode==='play'){readInput(dt);if(!wipe)acc+=dt;let n=0;while(acc>=TIC&&n++<5){acc-=TIC;if(TOUCH)helpTic();gameTic();for(const m of msgs)m.t--;msgs=msgs.filter(m=>m.t>0);if(P.zb>0)P.zb--;P.bobs=(P.bobs||0)+(P.bob-(P.bobs||0))*.25;P.safeK=(P.safeK||0)+((P.safe?1:0)-(P.safeK||0))*.15}if(acc>TIC)acc=0;al=acc/TIC;stream(P.x+P.vx*20,P.y+P.vy*20,1);if(P.cw==='chaingun')spin+=dt*(P.wt>=0?26:0);
     wantSong=P.dead?null:P.safe?'safe':G.th?['holy','war','crypt','war'][THEMES.indexOf(G.th)]:'war'}
   else if(mode==='menu'){acc+=dt;while(acc>=TIC){acc-=TIC;tic++;for(const m of mons){m.an++;m.px=m.x;m.py=m.y;m.pz=m.z}fxTic()}al=acc/TIC}
   if(mode==='menu'){const D_=DEMO,b=D_.r,u=.13+.02*sin(rt*.13),[x,y]=D_.X(u,.05*sin(rt*.21));cam.x=x;cam.y=y;cam.z=b.f+52+4*sin(rt*.3);cam.a=D_.a+PI+.06*sin(rt*.17);cam.p=H>W?-.16:-.17;cam.r=0}
   else{const p=P;cam.x=mix(p.px,p.x,al);cam.y=mix(p.py,p.y,al);const dv=mix(p.pdv??p.dv,p.dv,al);cam.z=mix(p.pz,p.z,al)+mix(p.pvh??p.vh,p.vh,al)-min(dv,30)-min(18,p.sqt||0)+(p.dead?0:(p.bobs||0)*.5*sin((tic+al)*TAU/20));cam.a=p.a;cam.p=p.dead?min(.25,(p.dt||0)*.012):p.pt||0;cam.r=p.dead?min(.35,(p.dt||0)*.02):0;if(cell(floor(cam.x/C),floor(cam.y/C)))cam.z=min(cam.z,cC.E[cI]-5)}
-  drawHud(al);render(al,{weapon:mode!=='menu',face:mode!=='menu'?faceR:null,fov:mode==='menu'?.72:0});wipeTic(dt)}
+  // the panel only changes with the 35 steps a second, so it is not redrawn in between
+  if(mode!=='play'||mapOn||tic!==hudT||W!==hudW){hudT=tic;hudW=W;drawHud(al)}render(al,{weapon:mode!=='menu',face:mode!=='menu'?faceR:null,fov:mode==='menu'?.72:0});wipeTic(dt)}
 
 // ── start ──
-const PRE=['warlord','brute','bloater','fiend','grunt','skull','furnace','crawler','shotter','mauler','gunner','bones','brooder','priest','titan','overmind','face','w_fist','w_pistol','w_shot','w_ssg','w_chain','w_saw','w_rocket','w_plasma','w_void','barrel','torch','candles','pillar','column','statue','impaled','stalag','gib','stim','medkit','hbonus','abonus','garmor','barmor','orb','mega','invuln','invis','berserk','suit','mapi','visor','clip','boxb','shell','boxs','rocket','boxr','cell','cellp','pack','key0','key1','key2','save','rock_'];
-function boot(){gl.frontFace(gl.CCW);gl.cullFace(gl.BACK);let jobs=[()=>{compileAll();initLight();initQuads();layout()}],tx=null;jobs.push(()=>{tx=paintTextures()});for(let i=0;i<10;i++)jobs.push(()=>tx());for(const k of PRE)jobs.push(()=>model(k));jobs.push(()=>toMenu());let i=0;const n=jobs.length;
+const PRE=['warlord','brute','bloater','fiend','grunt','skull','furnace','crawler','shotter','mauler','gunner','bones','brooder','priest','titan','overmind','face','w_fist','w_pistol','w_shot','w_ssg','w_chain','w_saw','w_rocket','w_plasma','w_void','floor_saw','floor_shot','floor_ssg','floor_chain','floor_rocket','floor_plasma','floor_void','barrel','torch','candles','pillar','column','statue','impaled','stalag','gib','stim','medkit','hbonus','abonus','garmor','barmor','orb','mega','invuln','invis','berserk','suit','mapi','visor','clip','boxb','shell','boxs','rocket','boxr','cell','cellp','pack','key0','key1','key2','save','rock_'];
+function boot(){gl.frontFace(gl.CCW);gl.cullFace(gl.BACK);let jobs=[()=>{compileAll();initLight();initQuads();layout()}],tx=null;jobs.push(()=>{tx=paintTextures()});for(let i=0;i<10;i++)jobs.push(()=>tx());for(const k of PRE)jobs.push(()=>model(k));jobs.push(()=>{aniso();toMenu()});let i=0;const n=jobs.length;
   const go=()=>{const t=performance.now();try{while(i<n&&performance.now()-t<30)jobs[i++]()}catch(e){$('loadT').textContent='Could not start: '+e.message;throw e}$('loadB').style.width=100*i/n+'%';if(i<n)setTimeout(go,0);else{$('load').style.display='none';lastT=performance.now();requestAnimationFrame(frame)}};setTimeout(go,30)}
 boot();
 </script>
