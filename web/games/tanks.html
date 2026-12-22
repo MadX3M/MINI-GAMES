@@ -5259,7 +5259,7 @@ function makeGoal(){
   const n=t==='kill'?5+level*3:15+level*5;
   goal={t,n,have:0};drawGoal();
 }
-function goalAdd(k){if(state!=='play'||freeMode||boss||goal.done)return;goal.have=Math.min(goal.n,goal.have+k);drawGoal(true);if(goal.have>=goal.n){goal.done=true;spawnBoss()}}
+function goalAdd(k){if(state!=='play'||freeMode||boss||goal.done)return;goal.have=Math.min(goal.n,goal.have+k);drawGoal(true);if(goal.have>=goal.n){goal.done=true;if(P&&inPeace(P.x,P.y))bossWait=true;else spawnBoss()}}
 const BOSS_ICO='<svg viewBox="0 0 32 32"><rect x="2" y="7" width="28" height="18" rx="4" fill="#3a3e37"/><rect x="5" y="9" width="22" height="14" rx="3" fill="#767c70"/><circle cx="12" cy="16" r="3" fill="#fff"/><circle cx="20" cy="16" r="3" fill="#fff"/><circle cx="12.6" cy="16" r="1.5" fill="#c4473a"/><circle cx="20.6" cy="16" r="1.5" fill="#c4473a"/><path d="M8 11l6 3M24 11l-6 3" stroke="#22251f" stroke-width="2"/></svg>';
 function drawGoal(pop){
   $('goal').hidden=freeMode&&!boss;
@@ -5287,14 +5287,14 @@ function startLevel(first){
   document.body.style.background=world.g1;
   mods=new Map();chips.clear();enemies=[];bullets=[];pickups=[];crates=[];
   const keepHp=P&&!first?P.hp:null;P=newPlayer();if(keepHp)P.hp=Math.min(stats().maxHp,Math.max(keepHp,P.hp));
-  cam.x=P.x;cam.y=P.y;cruise=null;mvGoal=null;joy=null;task=null;taskTimer=2.5;spawnTimer=1;bonusTimer=12;coinTimer=0;freezeT=0;
+  cam.x=P.x;cam.y=P.y;cruise=null;mvGoal=null;bossWait=false;hangarBoss=null;joy=null;task=null;taskTimer=2.5;spawnTimer=1;bonusTimer=12;coinTimer=0;freezeT=0;
   placeHangar();makeGoal();drawHearts();drawTask();
   state='play';
   if(first)say(tr('Поехали!','Let\'s go!'));
 }
 
 /* ---------- hangar (ALEX 2026-12-21): the shop is a building on the map. Drive in: repair + upgrades ---------- */
-let hangar=null,hangarBoss=null,hangarHud=[];
+let hangar=null,hangarBoss=null,hangarHud=[],bossWait=false;
 function placeHangar(){hangar=nearestHangar(P.x,P.y);killLog=[];P.deg=0}
 function inPeace(x,y){const h=nearestHangar(x,y),m=6*TS;return !!h&&state!=='menu'&&x>h.tx0*TS-m&&x<(h.tx0+h.w)*TS+m&&y>h.ty0*TS-m&&y<(h.ty0+h.d)*TS+m} // no-fire zone, 6 cells around the hangar (ALEX 2026-12-22)
 function inHangar(x,y){const h=nearestHangar(x,y);return h&&x>(h.tx0+1)*TS&&x<(h.tx0+h.w-1)*TS&&y>(h.ty0+1)*TS&&y<(h.ty0+h.d-.35)*TS}
@@ -5307,7 +5307,7 @@ function exitHangar(){
   $('shop').hidden=true;$('shop').classList.remove('hangar');$('shopTtl').textContent='Shop';$('shopClose').textContent='OK';
   hangarHud.forEach(i=>$(i).hidden=false);showCoins();
   P.x=hangar.doorX;P.y=hangar.doorY+TS*1.2;P.ang=P.tur=Math.PI/2;P.inv=2;P.hp=stats().maxHp;drawHearts();cam.x=P.x;cam.y=P.y;
-  if(hangarBoss){boss=hangarBoss;enemies.push(boss);hangarBoss=null}
+  /* a hidden boss comes back once the player leaves the safe zone (see update) */
   spawnTimer=2.5;state='play';last=performance.now()}
 function edgeArrow(x,y,fill,label,h){const s=scr(x,y,h||0);if(s.x>=20&&s.x<=W-20&&s.y>=20&&s.y<=H-20&&!(s.z>1))return false;const a=Math.atan2(s.y-H/2,s.x-W/2);const ex=Math.max(46,Math.min(W-46,W/2+Math.cos(a)*W)),ey=Math.max(110,Math.min(H-110,H/2+Math.sin(a)*H));
   cx.save();cx.translate(ex,ey);cx.fillStyle=fill;cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(0,0,20,0,7);cx.fill();cx.stroke();cx.font='20px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(label,0,1);cx.rotate(a);cx.beginPath();cx.moveTo(30,0);cx.lineTo(22,-8);cx.lineTo(22,8);cx.closePath();cx.fill();cx.restore();return true}
@@ -5443,10 +5443,13 @@ function update(dt){
   killLog=killLog.filter(k=>now-k.t<DEG_T*1000);{let n=0;for(const k of killLog)if((k.x-P.x)**2+(k.y-P.y)**2<(DEG_R*TS)**2)n++;P.deg=Math.min(1,n/DEG_N)}
   const wantD=Math.round(want*(1-P.deg));
   if(P.deg>=1&&(!P.degT||now-P.degT>6000)&&!(boss&&!boss.dead)){P.degT=now;floater(P.x,P.y-60,'AREA CLEARED · MOVE ON','#ffd34d')}
-  if(spawnTimer<=0){spawnTimer=rnd(.75,1.75)/Math.max(.25,1-P.deg);if(enemies.length<wantD)spawnEnemy()}
+  if(spawnTimer<=0){spawnTimer=rnd(.75,1.75)/Math.max(.25,1-P.deg);if(enemies.length<wantD&&!inPeace(P.x,P.y))spawnEnemy()}
   bonusTimer-=dt;if(bonusTimer<=0){bonusTimer=rnd(18,30);const s=freeSpot(P.x,P.y,4*FS,8*FS);if(s)dropBonus(s.x,s.y)}
   coinTimer-=dt;if(coinTimer<=0){coinTimer=.7;const near=pickups.filter(p=>p.k==='coin').length;if(near<14){const s=freeSpot(P.x,P.y,4*FS,11*FS);if(s)pickups.push({k:'coin',x:s.x,y:s.y,vx:0,vy:0,t:1})}}
-  if(freeMode&&freeCfg.boss&&!boss){bossTimer-=dt;if(bossTimer<=0)spawnBoss()}
+  /* nothing appears while the player is in the safe zone (ALEX 2026-12-22): enemies, bunkers and bosses wait until they leave it */
+  const inSafe=inPeace(P.x,P.y);
+  if(!inSafe){if(hangarBoss){boss=hangarBoss;enemies.push(boss);hangarBoss=null}if(bossWait&&!boss){bossWait=false;spawnBoss()}}
+  if(freeMode&&freeCfg.boss&&!boss&&!inSafe){bossTimer-=dt;if(bossTimer<=0)spawnBoss()}
   // regrow bricks far away
   if(Math.random()<dt){for(const [k,m] of mods){if(now-m.at>40000){const [x,y]=k.split(',').map(Number);if(Math.abs(x*TS-P.x)>14*FS*TS||Math.abs(y*TS-P.y)>10*FS*TS)mods.delete(k)}}}
   drawBuffs();
