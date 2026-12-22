@@ -5780,6 +5780,48 @@ const R3=(()=>{
     cyl(g,met,1.5,.15,-.4,2.42,0,0,0,0,16);
     const T2=new T.Group();T2.position.set(-.4*k,2.5*k,0);hull.add(T2);const tg=new T.Group();tg.scale.setScalar(k);tg.add(tur);T2.add(tg);
     root.userData={tur:T2,hull,spins,body:[body],lite:[lite],hover:1};return root}
+  /* player helicopter = ALEX's drawings (2026-12-22): coaxial rotors, tandem canopy, engine pods, stub wings with rocket pods and missiles, chin gatling, skids, twin-fin tail */
+  function mHeli2(r,o){
+    const tex=armorTex(),std=(c,x)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.65,metalness:.25},x||{}));
+    const body=std('#d6d4cc',{map:tex}),lite=std('#e8e6df',{map:tex}),dark=std('#25272a',{roughness:.9}),met=std('#5b5e63',{metalness:.6,roughness:.4}),
+      glass=std('#1d3440',{roughness:.15,metalness:.6,emissive:'#0d2533',emissiveIntensity:.6}),glowG=new T.MeshBasicMaterial({color:'#4dff9a'}),glowR=new T.MeshBasicMaterial({color:'#ff5a4a'}),blade=std('#3b3e42',{roughness:.6});
+    tex.repeat.set(.5,.5);
+    const root=new T.Group(),air=new T.Group();air.position.y=o.alt==null?HELI_H:o.alt;root.add(air);const g=new T.Group();air.add(g);const k=r*3.3/16;g.scale.setScalar(k);
+    const add=(par,m,x,y,z,rx,ry,rz)=>{m.position.set(x||0,y||0,z||0);m.rotation.set(rx||0,ry||0,rz||0);m.castShadow=m.receiveShadow=true;par.add(m);return m};
+    const box=(par,mat,sx,sy,sz,x,y,z,rx,ry,rz)=>{const m=new T.Mesh(BOX,mat);m.scale.set(sx,sy,sz);return add(par,m,x,y,z,rx,ry,rz)};
+    const cyl=(par,mat,rad,len,x,y,z,rx,ry,rz)=>{const m=new T.Mesh(CYL,mat);m.scale.set(rad*2,len,rad*2);return add(par,m,x,y,z,rx,ry,rz)};
+    const X=Math.PI/2;
+    // fuselage: side profile (nose +x, long tapering tail boom), extruded with a bevel for the faceted look of the front view
+    {const fg=new T.ExtrudeGeometry(shp([[-1.6,1.3],[3.8,1.3],[6.0,1.7],[6.8,2.3],[6.4,2.85],[4.6,3.1],[1.6,3.9],[-1.2,3.9],[-2.8,3.45],[-8.4,3.0],[-8.7,2.55],[-3.2,1.95]]),{depth:1.5,bevelEnabled:true,bevelThickness:.38,bevelSize:.3,bevelSegments:1});fg.translate(0,0,-.75);add(g,new T.Mesh(fg,body))}
+    // tandem canopy with frames
+    {const cg=new T.ExtrudeGeometry(shp([[1.5,3.75],[2.1,4.45],[4.3,3.95],[5.15,3.25],[4.7,3.05]]),{depth:1.2,bevelEnabled:true,bevelThickness:.22,bevelSize:.12,bevelSegments:1});cg.translate(0,0,-.6);add(g,new T.Mesh(cg,glass));
+      for(const x of[2.35,3.3,4.25])box(g,lite,.12,.9,1.75,x,3.85-(x-2.3)*.32,0,0,0,(x>4?-.7:-.15));box(g,lite,3.4,.1,.12,3.2,4.2,0,0,0,-.3)}
+    // engine pods with intakes, exhaust and vents
+    for(const s of[-1,1]){const z=s*1.2;const p=cyl(g,lite,.72,3.4,-.6,3.75,z,0,0,X);cyl(g,dark,.55,.1,1.15,3.75,z,0,0,X);cyl(g,met,.5,.5,-2.45,3.75,z,0,0,X);cyl(g,dark,.4,.52,-2.5,3.75,z,0,0,X);
+      for(let i=0;i<4;i++)box(g,dark,.06,.4,.05,-1.4+i*.18,3.8,s*1.93);box(g,body,1.1,.5,.06,.3,3.75,s*1.93)}
+    // rotor mast + coaxial rotors (4 blades each), counter-rotating
+    cyl(g,body,.6,.5,.2,4.1,0);cyl(g,met,.22,2.6,.2,5.3,0);
+    const rotor=(y)=>{const R=new T.Group();R.position.set(.2,y,0);g.add(R);cyl(R,met,.42,.35,0,0,0);cyl(R,dark,.5,.08,0,-.25,0);
+      for(let i=0;i<4;i++){const b=new T.Group();b.rotation.y=i*X;R.add(b);cyl(b,met,.1,1.0,.75,0,0,0,0,X);box(b,blade,6.6,.07,.42,4.45,0,0);box(b,met,.5,.07,.42,7.95,0,0,0,0,0)}return R};
+    const rotA=rotor(6.45),rotB=rotor(5.25);for(const y of[5.85,4.75])cyl(g,met,.45,.12,.2,y,0);
+    // stub wings with pylons: rocket pod (inner) + 4 missiles (outer), green/red tip lights
+    for(const s of[-1,1]){box(g,lite,1.4,.16,3.4,-.6,2.5,s*2.6,s*-.05,0,0);box(g,body,1.0,.12,.35,-.75,2.55,s*4.35);add(g,new T.Mesh(SPH,s>0?glowG:glowR),-.6,2.5,s*4.4).scale.setScalar(.18);
+      box(g,met,.5,.5,.15,-.5,2.15,s*2.4);const pod=cyl(g,lite,.5,1.8,-.45,1.55,s*2.4,0,0,X);cyl(g,dark,.42,.05,.47,1.55,s*2.4,0,0,X);
+      for(let i=0;i<7;i++){const a=i*Math.PI/3,rr_=i?0.22:0;cyl(g,met,.07,.06,.5,1.55+Math.sin(a)*rr_,s*2.4+Math.cos(a)*rr_,0,0,X)}
+      box(g,met,.6,.45,.12,-.6,2.2,s*3.65);box(g,met,1.4,.08,.7,-.6,1.95,s*3.65);
+      for(const [dy,dz] of[[1.7,-.22],[1.7,.22],[1.25,-.22],[1.25,.22]]){const m=new T.Group();m.position.set(-.6,dy,s*3.65+dz);g.add(m);cyl(m,lite,.15,2.2,0,0,0,0,0,X);
+        const nose=new T.Mesh(CONE,o.rk?std(o.rk):met);nose.scale.set(.3,.45,.3);add(m,nose,1.32,0,0,0,0,-X);for(let f=0;f<4;f++){const fa=f*X+Math.PI/4;box(m,met,.3,.02,.18,-.95,Math.cos(fa)*.17,Math.sin(fa)*.17,fa,0,0)}}}
+    // nose sensor ball + chin gatling (spins while firing)
+    add(g,new T.Mesh(SPH,dark),6.55,1.85,0).scale.setScalar(.75);add(g,new T.Mesh(SPH,glass),6.85,1.85,0).scale.setScalar(.4);
+    box(g,met,.7,.45,.6,5.3,1.05,0);cyl(g,dark,.3,.5,5.75,.85,0,0,0,X);const spin=new T.Group();spin.position.set(6.0,.85,0);g.add(spin);
+    for(let b=0;b<6;b++){const a=b*Math.PI/3;cyl(spin,dark,.05,2.0,1.0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,X)}for(const x of[.6,1.5])cyl(spin,met,.22,.12,x,0,0,0,0,X);cyl(spin,met,.24,.28,2.0,0,0,0,0,X);
+    // skids
+    for(const s of[-1,1]){const z=s*1.25;box(g,met,5.2,.1,.16,0,.1,z);box(g,met,.9,.1,.16,2.95,.3,z,0,0,.45);for(const x of[-1.5,1.6]){box(g,met,.12,1.35,.12,x,.75,z*.8,s*.25,0,0)}}
+    // tail: horizontal stabilizer with end-plate fins, ventral fin, tail light
+    box(g,lite,1.2,.12,4.8,-7.9,2.85,0);for(const s of[-1,1]){const f=ext([[-.7,-.6],[.5,-.6],[.3,1.4],[-.4,1.6]],.1,0,body);f.position.set(-8.0,2.85,s*2.45);g.add(f)}
+    box(g,body,.8,.9,.1,-7.6,3.7,0,0,0,.35);box(g,body,.6,.7,.1,-6.2,1.85,0,0,0,-.4);add(g,new T.Mesh(SPH,glowR),-8.75,2.75,0).scale.setScalar(.15);
+    box(g,lite,1.0,.6,.05,0,2.5,.98);box(g,lite,1.0,.6,.05,0,2.5,-.98);
+    root.userData={air,rot:rotA,rot2:rotB,tr:new T.Group(),spins:[spin],body:[body],lite:[lite],fly:1,h2:1};return root}
   function mHover(r,o){
     const g=new T.Group(),body=lam('#888'),dark=lam('#26292c'),gun=lam('#2c3036'),lite=lam('#aaa');
     const hull=new T.Group();g.add(hull);
@@ -5944,9 +5986,9 @@ const R3=(()=>{
     }
     // player
     if(P&&state!=='menu'){const v=V(),sk=(SKINS.find(s=>s.id===skin)||SKINS[0]).c,br=P.broken>0;const n=barrelsOf();
-      const g=ent('p'+v.id+n,P,()=>v.id==='heli'?mHeli(P.r,{pods:1,mg:Math.min(3,n),blades:3}):v.id==='hover'?mHov2(P.r,{rk:RK().tip,n}):mGrif(P.r,{rk:RK().tip,n}));
+      const g=ent('p'+v.id+n,P,()=>v.id==='heli'?mHeli2(P.r,{rk:RK().tip}):v.id==='hover'?mHov2(P.r,{rk:RK().tip,n}):mGrif(P.r,{rk:RK().tip,n}));
       const u=g.userData;setCol(g,br?'#999':sk,P.hitFlash>.15);
-      if(u.fly){place(g,P.x,P.y,P.tur);u.rot.rotation.y+=br?.05:.6;u.tr.rotation.z+=.8;u.air.position.y=br?30:HELI_H+Math.sin(now/400)*4;u.air.rotation.z=P.moveA!=null?-.18:0}
+      if(u.fly){place(g,P.x,P.y,P.tur);u.rot.rotation.y+=br?.05:.6;u.tr.rotation.z+=.8;if(u.rot2)u.rot2.rotation.y=-u.rot.rotation.y;if(u.spins&&(firing||autoFire))for(const sp of u.spins)sp.rotation.x+=.45;u.air.position.y=br?30:HELI_H+Math.sin(now/400)*4;u.air.rotation.z=P.moveA!=null?-.18:0}
       else{place(g,P.x,P.y,P.ang);u.tur.rotation.y=-(P.tur-P.ang);if(u.hull)u.hull.position.y=4+Math.sin(now/250)*2.5;if(u.spins&&(firing||autoFire))for(const sp of u.spins)sp.rotation.x+=.45}
       g.visible=!(P.inv>0&&Math.floor(now/90)%2&&!br);
       const sh=ent('shield',P.buff,()=>{const m=new T.Mesh(SPH,new T.MeshLambertMaterial({color:'#50beff',emissive:'#2a8acc',transparent:true,opacity:.18,depthWrite:false}));return m});
@@ -6023,14 +6065,14 @@ const R3=(()=>{
   function hangarFrame(){
     if(!init())return false;size();if(!HS)buildHangar();
     const v=V(),n=barrelsOf(),sk=(SKINS.find(s=>s.id===skin)||SKINS[0]).c,key=v.id+n;
-    if(key!==hvKey){if(hv)turn.remove(hv);hvKey=key;const r=18;hv=v.id==='heli'?mHeli(r,{pods:1,mg:Math.min(3,n),blades:3,alt:62}):v.id==='hover'?mHov2(r,{rk:RK().tip,n}):mGrif(r,{rk:RK().tip,n});hv.scale.setScalar(v.id==='heli'?4.2:4);hv.position.y=16;turn.add(hv)}
-    setCol(hv,sk,false);const u=hv.userData;if(u.rot){u.rot.rotation.y+=.05;u.tr.rotation.z+=.08;u.air.position.y=62+Math.sin(now/500)*3}if(u.hull)u.hull.position.y=4+Math.sin(now/300)*2;if(u.tur)u.tur.rotation.y=Math.sin(now/1400)*.5;
+    if(key!==hvKey){if(hv)turn.remove(hv);hvKey=key;const r=18;hv=v.id==='heli'?mHeli2(r,{rk:RK().tip,alt:2}):v.id==='hover'?mHov2(r,{rk:RK().tip,n}):mGrif(r,{rk:RK().tip,n});hv.scale.setScalar(v.id==='heli'?4.2:4);hv.position.y=16;turn.add(hv)}
+    setCol(hv,sk,false);const u=hv.userData;if(u.rot){u.rot.rotation.y+=.05;u.tr.rotation.z+=.08;if(u.rot2)u.rot2.rotation.y=-u.rot.rotation.y;if(!u.h2)u.air.position.y=62+Math.sin(now/500)*3}if(u.hull)u.hull.position.y=4+Math.sin(now/300)*2;if(u.tur)u.tur.rotation.y=Math.sin(now/1400)*.5;
     turn.rotation.y=now/4000;
     const port=H>W*1.05,k=port?1050:760;HC.position.set(k*.78,k*.62,k*.78);HC.lookAt(0,60,0);HC.aspect=W/H;
     if(port)HC.setViewOffset(W,H,0,H*.28,W,H);else HC.setViewOffset(W,H,Math.min(230,W*.24),0,W,H);
     HC.updateProjectionMatrix();rd.render(HS,HC);return true}
   function show(on){if(cv3)cv3.style.display=on?'block':'none'}
-  return {_m:{mGrif:(r,o)=>mGrif(r,o||{}),mHov2:(r,o)=>mHov2(r,o||{})},frame,hangarFrame,proj,unproj,show,get ok(){return ok},HELI_H,avail:!!T};
+  return {_m:{mHeli2:(r,o)=>mHeli2(r,o||{}),mGrif:(r,o)=>mGrif(r,o||{}),mHov2:(r,o)=>mHov2(r,o||{})},frame,hangarFrame,proj,unproj,show,get ok(){return ok},HELI_H,avail:!!T};
 })();
 function scr(x,y,h){return view3d&&R3.ok?R3.proj(x,y,h||0):{x:W/2+(x-cam.x)*scale,y:H/2+(y-cam.y)*scale}}
 function render(){
