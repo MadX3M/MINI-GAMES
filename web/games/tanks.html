@@ -5320,8 +5320,10 @@ function exitHangar(){
 function edgeArrow(x,y,fill,label,h){const s=scr(x,y,h||0);if(s.x>=20&&s.x<=W-20&&s.y>=20&&s.y<=H-20&&!(s.z>1))return false;const a=Math.atan2(s.y-H/2,s.x-W/2);const ex=Math.max(46,Math.min(W-46,W/2+Math.cos(a)*W)),ey=Math.max(110,Math.min(H-110,H/2+Math.sin(a)*H));
   cx.save();cx.translate(ex,ey);cx.fillStyle=fill;cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(0,0,20,0,7);cx.fill();cx.stroke();cx.font='20px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(label,0,1);cx.rotate(a);cx.beginPath();cx.moveTo(30,0);cx.lineTo(22,-8);cx.lineTo(22,8);cx.closePath();cx.fill();cx.restore();return true}
 function hangarSign(){if(!hangar||!P||state==='menu')return;cx.setTransform(DPR,0,0,DPR,0,0);
-  {const h=hangar,m=6*TS,x0=h.tx0*TS-m,x1=(h.tx0+h.w)*TS+m,y0=h.ty0*TS-m,y1=(h.ty0+h.d)*TS+m,c=[scr(x0,y0),scr(x1,y0),scr(x1,y1),scr(x0,y1)];
-    /* green dashed frame removed (ALEX 2026-12-22): the base fence shows the zone */}
+  /* 10-cell zone around the base fence (no coins drop there): thin yellow dashed line, no fill (ALEX 2026-12-22) */
+  {const h=hangar,m=(BM+10)*TS,x0=h.tx0*TS-m,x1=(h.tx0+h.w)*TS+m,y0=h.ty0*TS-m,y1=(h.ty0+h.d)*TS+m,N=24,pts=[];
+    for(const [ax,ay,bx,by] of [[x0,y0,x1,y0],[x1,y0,x1,y1],[x1,y1,x0,y1],[x0,y1,x0,y0]])for(let i=0;i<N;i++)pts.push(scr(ax+(bx-ax)*i/N,ay+(by-ay)*i/N,0));
+    if(!pts.some(p=>p.z>1)){cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath();cx.setLineDash([8,8]);cx.lineDashOffset=0;cx.lineWidth=1.5;cx.strokeStyle='rgba(255,211,77,.85)';cx.stroke();cx.setLineDash([])}}
   const closed=boss&&!boss.dead;
   if(!edgeArrow(hangar.x,hangar.y,'#3a7bd5','🔧')){const s=scr(hangar.doorX,hangar.doorY-TS*.2,view3d&&R3.ok?150:0);const y=view3d&&R3.ok?s.y:s.y-hangar.d*TS*scale-14;
     cx.font='900 '+Math.max(14,Math.round(22*scale))+'px Nunito,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,.55)';const L=closed?'⛔ HANGAR CLOSED':'🔧 HANGAR · SAFE ZONE';cx.strokeText(L,s.x,y);cx.fillStyle=closed?'#ff7a66':'#ffd34d';cx.fillText(L,s.x,y)}}
