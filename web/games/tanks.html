@@ -4635,7 +4635,7 @@ function hangarIJ(i,j){const k=i+','+j;let h=hangars.get(k);if(!h){const tx0=3+i
   h.towers=BASE_TW.map(([a,b])=>({x:(tx0-BM+a)*TS+TS/2,y:(ty0-BM+b)*TS+TS/2,tur:-Math.PI/2,cd:Math.random()*.4,base:h}));hangars.set(k,h)}return h}
 function nearestHangar(x,y){return hangarIJ(Math.round((x/TS-5.5)/HG),Math.round((y/TS+4)/HG))}
 function hangarTile(tx,ty){const i=Math.round((tx-5.5)/HG),j=Math.round((ty+4)/HG),x0=3+i*HG,y0=-6+j*HG,lx=tx-(x0-BM),ly=ty-(y0-BM);
-  if(lx<0||ly<0||lx>=BWD||ly>=BHD)return -1;
+  if(lx<-3||ly<-3||lx>=BWD+3||ly>=BHD+3)return -1;if(lx<0||ly<0||lx>=BWD||ly>=BHD)return 0; /* no maze 3 cells around the base */
   if(tx>=x0&&tx<x0+HW&&ty>=y0&&ty<y0+HD)return(ty===y0||tx===x0||tx===x0+HW-1)?5:6;
   if(lx===0||ly===0||lx===BWD-1||ly===BHD-1){if((ly===0||ly===BHD-1)&&Math.abs(lx-(BWD-1)/2)<=1)return 0;if((lx===0||lx===BWD-1)&&ly>=6&&ly<=8)return 0;return 5}
   for(const [a,b,w,d,t] of BASE_DECO)if(lx>=a&&lx<a+w&&ly>=b&&ly<b+d)return t;return 0}
@@ -4732,7 +4732,8 @@ function tankBlocked(t,x,y){
   return false;
 }
 /* enemies never enter the hangar zone and keep 6 more cells away (ALEX 2026-12-22): 12 cells around the hangar */
-const KEEP=12;function hangarDist(x,y){const h=nearestHangar(x,y);return Math.max(h.tx0*TS-x,x-(h.tx0+h.w)*TS,h.ty0*TS-y,y-(h.ty0+h.d)*TS,0)/TS}
+const KEEP=12;/* cells from the base fence (ALEX 2026-12-22: no coins spawn within 20, enemies drop none within 10) */function baseDist(x,y){return hangarDist(x,y)-BM}
+function hangarDist(x,y){const h=nearestHangar(x,y);return Math.max(h.tx0*TS-x,x-(h.tx0+h.w)*TS,h.ty0*TS-y,y-(h.ty0+h.d)*TS,0)/TS}
 function keepOut(e,x0,y0){const d=hangarDist(e.x,e.y);if(d>=KEEP||d>=hangarDist(x0,y0))return false;e.x=x0;e.y=y0;
   if(e.vx!=null){const h=nearestHangar(x0,y0),ax=x0-h.x,ay=y0-h.y,m=Math.hypot(ax,ay)||1,sp=Math.hypot(e.vx,e.vy),sg=(e.vx*-ay+e.vy*ax)>=0?1:-1;e.vx=-ay/m*sp*sg+ax/m*sp*.3;e.vy=ax/m*sp*sg+ay/m*sp*.3}return true}
 function moveTank(t,dx,dy){
@@ -5147,14 +5148,14 @@ const DEG_R=18,DEG_N=24,DEG_T=240;let killLog=[];
 function killEnemy(e){if(!e.boss)killLog.push({x:e.x,y:e.y,t:now});
   if(e.boss){e.dead=true;boss=null;shake=24;boomSnd(true);setTimeout(()=>boomSnd(true),250);setTimeout(()=>boomSnd(true),500);
     for(let i=0;i<6;i++)burst(e.x+rnd(-50,50),e.y+rnd(-50,50),['#fff','#ffd34d','#ff8a1f','#666','#333'],30,320,12);
-    for(let i=0;i<e.T.coins;i++){const a=Math.random()*7,v=rnd(80,380);pickups.push({k:'coin',x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0})}
+    if(baseDist(e.x,e.y)>=10)for(let i=0;i<e.T.coins;i++){const a=Math.random()*7,v=rnd(80,380);pickups.push({k:'coin',x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0})}
     for(let i=0;i<3;i++)dropBonus(e.x+rnd(-40,40),e.y+rnd(-40,40));
     say(tr('Ура! Босс побеждён!','Hooray! The boss is defeated!'));
     if(freeMode){bossTimer=150;drawGoal()}else setTimeout(()=>{if(state==='play')levelUp()},2500);
     return}
   e.dead=true;boomSnd(e.T.k==='big');shake=Math.max(shake,e.T.k==='big'?10:6);
   burst(e.x,e.y,['#fff','#ffd34d','#ff8a1f',e.col.c,'#666'],26,260,9);
-  for(let i=0;i<e.T.coins;i++){pickups.push({k:'coin',x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),vx:rnd(-120,120),vy:rnd(-120,120),t:0})}
+  if(baseDist(e.x,e.y)>=10)for(let i=0;i<e.T.coins;i++){pickups.push({k:'coin',x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),vx:rnd(-120,120),vy:rnd(-120,120),t:0})}
   if(Math.random()<stats().luck)dropBonus(e.x,e.y);
   if(goal&&goal.t==='kill')goalAdd(1);
 }
@@ -5452,11 +5453,11 @@ function update(dt){
   if(P.deg>=1&&(!P.degT||now-P.degT>6000)&&!(boss&&!boss.dead)){P.degT=now;floater(P.x,P.y-60,'AREA CLEARED · MOVE ON','#ffd34d')}
   if(spawnTimer<=0){spawnTimer=rnd(.75,1.75)/Math.max(.25,1-P.deg);if(enemies.length<wantD&&!inPeace(P.x,P.y))spawnEnemy()}
   bonusTimer-=dt;if(bonusTimer<=0){bonusTimer=rnd(18,30);const s=freeSpot(P.x,P.y,4*FS,8*FS);if(s)dropBonus(s.x,s.y)}
-  coinTimer-=dt;if(coinTimer<=0){coinTimer=.7;const near=pickups.filter(p=>p.k==='coin').length;if(near<14){const s=freeSpot(P.x,P.y,4*FS,11*FS);if(s)pickups.push({k:'coin',x:s.x,y:s.y,vx:0,vy:0,t:1})}}
-  /* base towers: shoot enemies within 7 cells with fast shells */
-  {const c=nearestHangar(P.x,P.y);for(const tw of c.towers){tw.cd-=dt;let best=null,bd=(7*TS)**2;for(const e of enemies){if(e.dead||e.spawn>0)continue;const d=(e.x-tw.x)**2+(e.y-tw.y)**2;if(d<bd){bd=d;best=e}}
+  coinTimer-=dt;if(coinTimer<=0){coinTimer=.7;const near=pickups.filter(p=>p.k==='coin').length;if(near<14){const s=freeSpot(P.x,P.y,4*FS,11*FS);if(s&&baseDist(s.x,s.y)>=20)pickups.push({k:'coin',x:s.x,y:s.y,vx:0,vy:0,t:1})}}
+  /* base towers: shoot enemies within 9 cells with fast shells */
+  {const c=nearestHangar(P.x,P.y);for(const tw of c.towers){tw.cd-=dt;let best=null,bd=(9*TS)**2;for(const e of enemies){if(e.dead||e.spawn>0)continue;const d=(e.x-tw.x)**2+(e.y-tw.y)**2;if(d<bd){bd=d;best=e}}
     if(best){const a=Math.atan2(best.y-tw.y,best.x-tw.x);tw.tur+=angDiff(tw.tur,a)*Math.min(1,dt*10);
-      if(tw.cd<=0&&Math.abs(angDiff(tw.tur,a))<.2){tw.cd=.35;const sp=1100;bullets.push({x:tw.x+Math.cos(a)*22,y:tw.y+Math.sin(a)*22,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,mine:true,dmg:1,small:true,air:true,tower:true,life:7.5*TS/sp,owner:tw});snd(980,.04,'square',.025)}}}}
+      if(tw.cd<=0&&Math.abs(angDiff(tw.tur,a))<.2){tw.cd=.35;const sp=1100;bullets.push({x:tw.x+Math.cos(a)*22,y:tw.y+Math.sin(a)*22,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,mine:true,dmg:1,small:true,air:true,tower:true,life:9.5*TS/sp,owner:tw});snd(980,.04,'square',.025)}}}}
   /* nothing appears while the player is in the safe zone (ALEX 2026-12-22): enemies, bunkers and bosses wait until they leave it */
   const inSafe=inPeace(P.x,P.y);
   if(!inSafe){if(hangarBoss){boss=hangarBoss;enemies.push(boss);hangarBoss=null}if(bossWait&&!boss){bossWait=false;spawnBoss()}}
