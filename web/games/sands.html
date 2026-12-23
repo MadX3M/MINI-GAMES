@@ -127,16 +127,17 @@ const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+M
 /* houses: own names, colours and characters */
 const HOUSES=[
  {n:'AURIC',c:[52,118,255],css:'#5b9bff',motto:'Honour keeps the water clean',sp:'sonic',pal:'Desert allies',txt:'Proud and patient. The Echo Tank cracks armour with sound, and desert fighters answer the palace call.'},
- {n:'KRAGG',c:[226,38,30],css:'#ff6a55',motto:'Hit first. Hit harder.',sp:'devast',pal:'Iron Fist missile',txt:'Heavy iron. The Crusher is the thickest tank on the planet, and the palace launches the Iron Fist missile.'},
+ {n:'KRAGG',c:[226,38,30],css:'#ff6a55',motto:'Hit first. Hit harder.',sp:'devast',pal:'Iron Fist missile',txt:'Heavy infantry is the core of the army, and it comes a level early, as do quads. The Crusher is the thickest tank on the planet, and the palace launches the Iron Fist missile.'},
  {n:'VERDANE',c:[36,170,60],css:'#5fd873',motto:'Everything has a price',sp:'deviat',pal:'Saboteur',txt:'Rich and sly. The Mirage launcher makes enemy vehicles change sides, and the palace trains saboteurs.'},
  {n:'THRONE',c:[150,60,210],css:'#c78bff',motto:'',sp:'devast',pal:'Iron Fist missile',txt:''}];
 
 /* units. sp tiles/s, r range, rl reload s, arm: i infantry l light h heavy a air; w weapon */
 const U={
  inf:{n:'Light infantry',cost:100,t:7,hp:60,sp:1,r:2.6,dmg:4,rl:1,w:'gun',arm:'i',men:3,by:'barr',m:2,s:3},
- trp:{n:'Rocket troopers',cost:180,t:10,hp:85,sp:.95,r:4.6,dmg:13,rl:2.4,w:'rocket',arm:'i',men:3,aa:1,by:'barr',up:1,m:3,s:4},
+ trp1:{n:'Heavy trooper',cost:60,t:4,hp:30,sp:.95,r:4.6,dmg:5,rl:2.4,w:'rocket',arm:'i',men:1,aa:1,by:'hbarr',m:2,s:4},
+ trp:{n:'Heavy troopers',cost:180,t:10,hp:85,sp:.95,r:4.6,dmg:13,rl:2.4,w:'rocket',arm:'i',men:3,aa:1,by:'hbarr',up:1,m:2,s:4},
  trike:{n:'Trike',cost:150,t:9,hp:100,sp:3.2,r:3,dmg:7,rl:.9,w:'gun',arm:'l',by:'light',m:2,s:4},
- quad:{n:'Quad',cost:200,t:11,hp:140,sp:2.5,r:3.2,dmg:11,rl:1,w:'gun',arm:'l',by:'light',up:1,m:3,s:4},
+ quad:{n:'Quad',cost:200,t:11,hp:140,sp:2.5,r:3.2,dmg:11,rl:1,w:'gun',arm:'l',by:'light',up:1,m:2,s:4},
  tank:{n:'Combat tank',cost:300,t:15,hp:220,sp:1.7,r:4,dmg:26,rl:2.1,w:'shell',arm:'h',tur:1,by:'heavy',m:4,s:4,crush:1},
  siege:{n:'Siege tank',cost:600,t:25,hp:360,sp:1.25,r:5,dmg:24,rl:2.6,bur:2,w:'shell',arm:'h',tur:1,by:'heavy',up:2,m:6,s:5,crush:1},
  launch:{n:'Rocket launcher',cost:450,t:20,hp:120,sp:1.8,r:8,min:2,dmg:38,rl:4.5,bur:2,w:'rocket',arm:'l',tur:1,aa:1,by:'heavy',up:1,m:5,s:5,crush:1},
@@ -161,6 +162,7 @@ const B={
  silo:{n:'Spice silo',f:3,cost:150,t:8,hp:200,pw:-5,m:1,need:'refin',s:2},
  radar:{n:'Radar outpost',f:3,cost:400,t:14,hp:480,pw:-30,m:2,need:'refin',s:9},
  barr:{n:'Barracks',f:3,cost:300,t:12,hp:340,pw:-10,m:2,need:'refin',s:3},
+ hbarr:{n:'Heavy barracks',f:3,cost:400,t:14,hp:420,pw:-15,m:2,need:'refin',s:3},
  light:{n:'Light factory',f:7,cost:400,t:14,hp:380,pw:-20,m:2,need:'refin',s:3},
  heavy:{n:'Heavy factory',f:7,cost:600,t:20,hp:480,pw:-40,m:4,need:'light',s:3},
  wall:{n:'Wall',f:1,cost:20,t:2,hp:120,pw:0,m:1,s:1},
@@ -172,11 +174,15 @@ const B={
  ix:{n:'Science lab',f:7,cost:500,t:22,hp:400,pw:-40,m:7,need:'tech',s:3},
  pal:{n:'Palace',f:7,cost:999,t:35,hp:1000,pw:-80,m:8,need:'ix',s:5}};
 for(const k in U){U[k].k=k;U[k].need=U[k].need||0}for(const k in B)B[k].k=k;
-const BUILDS=['slab','slab3','slab7','wind','refin','silo','radar','barr','light','heavy','gun','rock','wall','rep','tech','port','ix','pal'];
+const BUILDS=['slab','slab3','slab7','wind','refin','silo','radar','barr','hbarr','light','heavy','gun','rock','wall','rep','tech','port','ix','pal'];
 const isSlab=k=>!!B[k]&&B[k].hp===1;
 const isSide=k=>isSlab(k)||k==='wall';   // made next to the main building, in a slot of their own
-const PROD=['yard','barr','light','heavy','tech','port','pal'];
-const UPG={yard:[250,1,1],barr:[150,3,1],light:[200,3,1],heavy:[300,5,2],tech:[300,7,1]}; // cost, first mission, levels
+const PROD=['yard','barr','hbarr','light','heavy','tech','port','pal'];
+const UPG={yard:[250,1,1],hbarr:[150,6,1],light:[200,3,1],heavy:[300,5,2],tech:[300,7,1]}; // cost, first tech level, steps
+/* these open by the mission number (in a skirmish: by the technology level), and one level earlier for KRAGG */
+const BYLV={hbarr:3,trp1:3,trp:6,quad:3};
+const lvOk=(p,n)=>S.lv>=n-(S.hs[p].h===1?1:0);
+const baseFoot=h=>h===1?'trp1':'inf';   // KRAGG relies on heavy infantry
 const DMG={gun:{i:1.5,l:1,h:.5,a:1,b:.35,w:.5},shell:{i:.5,l:1,h:1,a:0,b:1,w:1},rocket:{i:.5,l:1,h:1,a:1.4,b:1.1,w:1},sonic:{i:1.3,l:1,h:1,a:0,b:1,w:1},gas:{i:0,l:1,h:1,a:0,b:.3,w:1}};
 const DIFF=[{n:'EASY',ai:.55,first:260,dmg:.8},{n:'NORMAL',ai:.85,first:190,dmg:1},{n:'HARD',ai:1.3,first:130,dmg:1.15}];
 
@@ -243,7 +249,7 @@ const GRIDS=['ter','sp','slab','seen'];
 const pack=a=>{const o=[];for(let i=0;i<a.length;){let j=i;while(j<a.length&&a[j]===a[i])j++;o.push(a[i],j-i);i=j}return o};
 const unpack=(o,n)=>{const a=new Uint8Array(n);let i=0;for(let k=0;k<o.length;k+=2){a.fill(o[k],i,i+o[k+1]);i+=o[k+1]}return a};
 function encode(){const o={...S};for(const g of GRIDS)o[g]=pack(S[g]);return JSON.stringify(o,(k,v)=>k==='path'||k==='ax'||k==='ay'?undefined:typeof v==='number'&&v%1?Math.round(v*1000)/1000:v)}
-function decode(s){const o=JSON.parse(s);if(o.v!==2)throw Error('version');for(const g of GRIDS)o[g]=unpack(o[g],o.n*o.n);for(const b of o.blds)if(!b.p&&b.k==='yard'&&!o.hs[0].ai&&isSide(b.q[0])){b.sk=b.q[0];b.sp=b.pr;b.sd=b.done||0;b.q=[];b.pr=0;b.done=0}return o}
+function decode(s){const o=JSON.parse(s);if(o.v!==2)throw Error('version');for(const g of GRIDS)o[g]=unpack(o[g],o.n*o.n);o.lv=o.lv||o.mission||o.tech;for(const b of o.blds)if(!b.p&&b.k==='yard'&&!o.hs[0].ai&&isSide(b.q[0])){b.sk=b.q[0];b.sp=b.pr;b.sd=b.done||0;b.q=[];b.pr=0;b.done=0}return o}
 function relink(){ids=new Map();occ=new Int32Array(S.n*S.n);bm=new Int32Array(S.n*S.n);fx=[];marks=[];
  for(const b of S.blds){ids.set(b.i,b);for(const[x,y]of cells(b))bm[idx(x,y)]=b.i}
  for(const u of S.units){ids.set(u.i,u);if(!U[u.k].air&&!u.in&&u.k!=='worm'){occ[idx(u.x,u.y)]=u.i;if(u.pr<.5)occ[idx(u.px,u.py)]=u.i}}}
@@ -329,8 +335,8 @@ const MU={
  frig(m,H){m.box(0,0,.1,2.3,1,.3,C.steel,{tx:.86,ty:.7,pat:1,tp:1});m.box(.9,0,.14,.9,.7,.22,H,{tx:.4,ty:.6,sx:-.1,pat:1});m.box(-.2,0,.4,1.2,.5,.16,C.conc,{tx:.8,pat:3});for(const s of[-1,1]){m.box(-.5,s*.75,.16,1,.6,.08,H,{tx:.6,sx:-.15,pat:1});m.cyl(-1.35,s*.4,.26,.2,.5,C.dark,{ax:'x',n:14});m.cyl(-1.4,s*.4,.26,.14,.06,C.glow,{ax:'x',pat:6,tp:6})}m.box(-.7,0,.5,.5,.06,.4,H,{tx:.5,sx:-.1})}};
 /* soldiers: f = 0..3 walk frame */
 function man(m,H,x,y,f,kind){const s=f===1?.055:f===3?-.055:0,cl=kind==='sabo'?C.dark:mix(H,C.sand,.25);
- m.at(x,y,0,0,q=>{for(const e of[-1,1])q.box(s*e,e*.028,0,.05,.045,.1,C.dark,{});q.box(0,0,.095,.07,.12,.1,cl,{tx:.9});q.box(-.05,0,.11,.04,.09,.09,kind==='trp'?C.steel:C.rust);q.cyl(0,0,.195,.036,.045,C.skin,{n:8});q.dome(0,0,.22,.045,.04,kind==='sabo'?C.blk:H,{n:8,m:3});
- for(const e of[-1,1])q.box(.04,e*.06,.13,.09,.03,.035,cl);if(kind==='trp'){q.cyl(-.09,.055,.215,.03,.28,C.gun,{ax:'x',n:7});q.cyl(.19,.055,.215,.022,.04,C.red,{ax:'x',r2:.004,n:7})}else q.box(.08,.02,.15,.2,.022,.03,C.blk)})}
+ m.at(x,y,0,0,q=>{for(const e of[-1,1])q.box(s*e,e*.028,0,.05,.045,.1,C.dark,{});q.box(0,0,.095,.07,.12,.1,cl,{tx:.9});q.box(-.05,0,.11,.04,.09,.09,kind[0]==='t'?C.steel:C.rust);q.cyl(0,0,.195,.036,.045,C.skin,{n:8});q.dome(0,0,.22,.045,.04,kind==='sabo'?C.blk:H,{n:8,m:3});
+ for(const e of[-1,1])q.box(.04,e*.06,.13,.09,.03,.035,cl);if(kind[0]==='t'){q.cyl(-.09,.055,.215,.03,.28,C.gun,{ax:'x',n:7});q.cyl(.19,.055,.215,.022,.04,C.red,{ax:'x',r2:.004,n:7})}else q.box(.08,.02,.15,.2,.022,.03,C.blk)})}
 const SQ=[[.13,-.17],[-.17,-.04],[.08,.2]];
 function wormHead(m,o){for(let i=0;i<4;i++)m.cyl(0,0,i*.17,.52-i*.015,.17,i%2?[150,104,72]:[176,126,86],{r2:.5-i*.015,n:18,tc:[120,40,36]});m.cyl(0,0,.68,.45,.08,[190,140,100],{r2:.49,n:18,tc:[96,26,26],tp:9});m.cyl(0,0,.765,.2,.002,[40,8,10],{n:16,tp:9});for(let k=0;k<2;k++)for(let i=0;i<16-k*4;i++){const a=i/(16-k*4)*TAU,r=.42-k*.13;m.cyl(Math.cos(a)*r,Math.sin(a)*r,.76,.034,.13,[245,235,210],{r2:.003,n:5})}}
 
@@ -356,6 +362,7 @@ const MB={
  radar(m,H){pads(m,3);block(m,tT,.48,0,{pat:3});hx(m,...tT,.58,.3,.12,H);m.cyl(...tT,.66,.12,.08,C.steel);block(m,tL,.26,H,{pat:3});block(m,tR,.2,0,{pat:5});for(const x of[-.14,0,.14])m.cyl(tR[0]+x,tR[1],.3,.012,.5+x,C.dark,{n:4});flag(m,tL[0]-.2,tL[1],.36,H);lamp(m,.95,.4,.06,C.red)},
  dish(m,H){m.box(-.02,0,0,.1,.3,.14,C.dark);m.at(.06,0,.2,0,q=>{const n=16;for(let r=0;r<3;r++)for(let i=0;i<n;i++){const P=(a,k)=>{const R=k*.17;return[.16*(k/3)**2*1.6+.0,Math.cos(a)*R,Math.sin(a)*R+.3]},a=i/n*TAU,b=(i+1)/n*TAU,c=(r+i)%2?C.white:[196,196,190];q.quad(P(a,r),P(b,r),P(b,r+1),P(a,r+1),c,9);q.quad(P(b,r),P(a,r),P(a,r+1),P(b,r+1),r===2?H:C.steel,9)}q.cyl(0,0,.3,.016,.38,C.dark,{ax:'x',n:5});q.dome(.38,0,.28,.04,.05,C.red,{n:7,m:2,pat:6})})},
  barr(m,H){pads(m,3);block(m,tT,.42,H,{pat:3});block(m,tL,.32,H,{pat:3});door(m,tL[0],tL[1]+.44,.22,.24);hx(m,...tR,.06,.44,.03,C.sand);for(let i=0;i<3;i++)m.cyl(tR[0]-.22+i*.2,tR[1]-.16,.06,.03,.22,C.rust,{n:6});for(let i=0;i<4;i++)m.box(tR[0]-.27+i*.17,tR[1]+.25,.06,.15,.11,.1,C.sand,{tx:.8});flag(m,0,-.577,.6,H);lamp(m,.93,.42,.06)},
+ hbarr(m,H){pads(m,3);block(m,tT,.56,H,{pat:3,r:.53,rh:.16,rp:2});hx(m,...tT,.76,.2,.14,C.steel);block(m,tL,.3,0,{pat:5,w:C.conc});for(const a of[-.17,.17])for(const c of[-.12,.12]){m.cyl(tL[0]+a,tL[1]+c,.38,.07,.3,C.white,{n:10});m.cyl(tL[0]+a,tL[1]+c,.68,.07,.13,H,{n:10,r2:.008})}block(m,tR,.3,H,{pat:3});door(m,tR[0],tR[1]+.44,.3,.26);door(m,tL[0],tL[1]+.44,.3,.22);for(const x of[-.12,.12])m.box(x,.02,.06,.16,.2,.2,C.rust,{pat:1});flag(m,.12,-.577,.86,H);lamp(m,-.93,.42,.06,C.red);lamp(m,.93,.42,.06,C.red)},
  light(m,H){pads(m,7);for(const p of[qW,qNW,qNE,qE])block(m,p,.38,H,{rh:.14,rp:2});block(m,qC,.44,H,{r:.56,rh:.18,rp:2});door(m,0,.5,.6,.34);deck(m,0,.88,1.5,.56);m.cyl(1.2,-.2,.4,.07,.5,C.steel,{n:10});m.cyl(1,-.28,.4,.05,.4,C.steel,{n:10});lamp(m,-.9,1.05,.06);lamp(m,.9,1.05,.06)},
  heavy(m,H){pads(m,7);for(const p of[qNW,qNE])block(m,p,.62,H,{r:.54,rh:.16,rp:2});block(m,qC,.56,H,{r:.57,rh:.2,rp:3});block(m,qW,.4,0,{pat:1,w:C.conc});block(m,qE,.44,H,{pat:3});for(const y of[-.16,.16]){m.cyl(-1,y,.5,.13,.52,C.steel,{n:12,r2:.1});m.cyl(-1,y,.92,.115,.06,H,{n:12})}door(m,0,.51,.7,.44);m.box(0,.53,.5,.86,.08,.1,H,{pat:7});deck(m,0,.88,1.5,.56);flag(m,qNE[0],qNE[1],.9,H);lamp(m,-.9,1.05,.06);lamp(m,.9,1.05,.06)},
  rep(m,H){pads(m,7);hx(m,0,.1,.06,1.02,.03,C.glow,{tc:C.glow});hx(m,0,.1,.08,.95,.02,C.dark,{tc:C.dark});hx(m,0,.1,.1,.66,.015,C.steel,{tc:C.steel});for(const s of[-1,1]){const x=s*1.12;hx(m,x,-.1,.06,.32,.46,H,{pat:1,r2:.28});m.at(x,-.1,.52,s<0?.35:PI-.35,q=>{q.box(.3,0,0,.75,.09,.09,C.glow,{pat:2});q.box(.66,0,-.2,.07,.07,.22,C.dark);q.cyl(0,0,-.02,.12,.14,C.dark)})}block(m,[qNW[0],qNW[1]-.06],.26,H,{r:.42,pat:3});block(m,[qNE[0],qNE[1]-.06],.26,H,{r:.42,pat:3});for(const x of[-.8,.8])lamp(m,x,1.08,.06,[120,255,140])},
@@ -383,7 +390,7 @@ function draw(g,s,x,y,z,a){const f=z/s.s;if(a!==undefined)g.globalAlpha=a;g.draw
 const IC=new Map();
 function icon(k,h,W=132,H=96){const key=k+h;if(IC.has(key))return IC.get(key);const c=cv(W,H),g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#e0a45c');q.addColorStop(.42,'#c98544');q.addColorStop(.43,'#8c6242');q.addColorStop(1,'#5f4231');g.fillStyle=q;g.fillRect(0,0,W,H);
  const M=new Model(),hc=HOUSES[h].c;let a=0;if(B[k]){if(isSlab(k))pads(M,B[k].f);else if(k==='wall')wallModel(M,hc,9);else{MB[k](M,hc);if(k==='radar')M.at(0,-.577,.72,.9,m=>MB.dish(m,hc));if(MB[k+'_t'])M.at(0,0,.26,.5,m=>MB[k+'_t'](m,hc))}}
- else if(MU[k]){a=.6;MU[k](M,hc);if(MU[k+'_t'])MU[k+'_t'](M,hc);if(k==='thop')wings(M,hc,.3)}else{a=.7;(k==='sabo'?[[0,0]]:SQ).forEach(([x,y],i)=>man(M,hc,x*1.1,y*1.1,i,k))}
+ else if(MU[k]){a=.6;MU[k](M,hc);if(MU[k+'_t'])MU[k+'_t'](M,hc);if(k==='thop')wings(M,hc,.3)}else{a=.7;(U[k].men===1?[[0,0]]:SQ).forEach(([x,y],i)=>man(M,hc,x*1.1,y*1.1,i,k))}
  let s=render(M,60,a);const z=Math.min((W-8)/s.w,(H-8)/s.h);s=render(M,Math.max(20,60*z),a);g.drawImage(s.c,(W-s.w)/2,(H-s.h)/2);const u=c.toDataURL();IC.set(key,u);return u}
 function wings(m,H,up){for(const s of[-1,1])for(const x of[-.12,.12]){const q=(a,b,z)=>[x+a,s*b,z];const z=.22+up*.7,P=[q(-.07,.06,.2),q(.07,.06,.2),q(.04,.8,z),q(-.05,.8,z)];m.quad(...P,H,1);m.quad(...[...P].reverse(),H,1)}}
 
@@ -442,10 +449,11 @@ const pf=p=>{const h=S.hs[p];return h.use<=h.pw?1:Math.max(.25,h.pw/h.use)};
 const radarOn=()=>hasB(0,'radar')&&pf(0)>=1;
 
 /* ---- what can be made ---- */
-function tech(p,k){const d=B[k]||U[k],h=S.hs[p];if(d.m>S.tech)return false;if(d.h!==undefined&&!B[k]&&d.h!==h.h&&!(h.h===3&&d.h===1))return false;return true}
-function canMake(b,k){const d=B[k]||U[k];if(!tech(b.p,k))return 'no';if((d.up||0)>b.up)return 'up';if(d.need&&!hasB(b.p,d.need))return 'need';return ''}
+function tech(p,k){const d=B[k]||U[k],h=S.hs[p];if(BYLV[k]?!lvOk(p,BYLV[k]):d.m>S.tech)return false;if(d.h!==undefined&&!B[k]&&d.h!==h.h&&!(h.h===3&&d.h===1))return false;return true}
+function canMake(b,k){const d=B[k]||U[k];if(!tech(b.p,k))return 'no';if((d.up||0)>b.up&&!(k==='quad'&&S.hs[b.p].h===1))return 'up';if(d.need&&!hasB(b.p,d.need))return 'need';return ''}
 function makeList(b){return b.k==='yard'?BUILDS:Object.keys(U).filter(k=>U[k].by===b.k)}
-function upCost(b){const u=UPG[b.k];return u&&b.up<u[2]&&S.tech>=u[1]+(b.k==='heavy'?b.up:0)?u[0]*(b.up+1):0}
+const upOpen=b=>{const u=UPG[b.k];return b.k==='hbarr'?lvOk(b.p,u[1]):b.k==='light'?S.hs[b.p].h!==1&&lvOk(b.p,u[1]):S.tech>=u[1]};   // KRAGG has quads without an upgrade
+function upCost(b){const u=UPG[b.k];return u&&b.up<u[2]&&upOpen(b)&&(b.k!=='heavy'||S.tech>=u[1]+b.up)?u[0]*(b.up+1):0}
 const rateOf=p=>S.hs[p].ai?DIFF[S.diff].ai:1;
 function produce(b){
  if(b.sk)produceSide(b);
@@ -689,7 +697,7 @@ function judge(){const solid=p=>S.blds.some(b=>b.p===p&&!['wall','gun','rock'].i
  if(g.k==='c')w=S.blds.some(b=>!b.p&&b.k===g.v&&b.cap===1);
  if(w||(g.k!=='q'||!S.camp||S.camp.m>1)&&!S.hs.some((h,p)=>p&&foe(0,p)&&solid(p))){S.over='win';ev('win',{})}}
 /* ===== computer players and mission setup ===== */
-const PLAN=['wind','refin','barr','light','wind','silo','radar','gun','heavy','wind','refin','gun','wind','rep','tech','rock','gun','port','wind','ix','rock','silo','wind','pal','rock','gun','wind'];
+const PLAN=['wind','refin','barr','hbarr','light','wind','silo','radar','gun','heavy','wind','refin','gun','wind','rep','tech','rock','gun','port','wind','ix','rock','silo','wind','pal','rock','gun','wind'];
 function spotFor(p,k,X,Y,R=14){const d=B[k],c=[],[tx,ty]=w2t(X,Y);for(let y=Math.max(2,ty-R-2);y<Math.min(S.n-2,ty+R+2);y++)for(let x=Math.max(2,tx-R);x<Math.min(S.n-3,tx+R);x++){if(!canPlace(p,k,x,y))continue;
   if(around(foot(d.f,x,y)).some(([a,b])=>!inMap(a,b)||bm[idx(a,b)]||S.ter[idx(a,b)]===MNT))continue;
   const mx=midX(d.f,x,y),my=midY(d.f,x,y),D=Math.hypot(mx-X,my-Y);let s=D;if(d.r)s=Math.abs(D-8)-3*Math.cos(Math.atan2(my-Y,mx-X)-(S.hs[p].front||0));c.push([s+rnd(.8),x,y])}
@@ -702,16 +710,16 @@ function aiTick(p,h){const mine=S.blds.filter(b=>b.p===p),lvl=DIFF[S.diff].ai,mu
  if(yard){yard.up=1;
   if(yard.done){const k=yard.q[0],s=spotFor(p,k,X,Y);if(s)place(p,k,s[0],s[1]);yard.q=[];yard.done=0;yard.pr=0}
   else if(!yard.q.length&&S.t>(h.nb||0)){h.nb=S.t+TPS*(4/lvl);const have={};for(const b of mine)have[b.k]=(have[b.k]||0)+1;const want={};let k=0;
-   if(h.pw<h.use)k='wind';else for(const w of PLAN){if(!tech(p,w)||B[w].need&&!have[B[w].need])continue;want[w]=(want[w]||0)+1;if((have[w]||0)<want[w]){k=w;break}}
+   if(h.pw<h.use)k='wind';else for(let w of PLAN){if(h.h===1)w={barr:'hbarr',hbarr:'barr'}[w]||w;if(!tech(p,w)||B[w].need&&!have[B[w].need])continue;want[w]=(want[w]||0)+1;if((have[w]||0)<want[w]){k=w;break}}
    if(k&&h.cr>B[k].cost*.5)yard.q=[k]}}
  const hv=units.filter(u=>u.k==='harv').length,rf=mine.filter(b=>b.k==='refin').length,army=units.filter(u=>armed(u)&&!U[u.k].air),cap=Math.round((8+S.tech*3.2)*Math.min(1.25,.7+lvl*.4)/Math.sqrt(nf));
- for(const b of mine){if(!['barr','light','heavy','tech'].includes(b.k))continue;if(UPG[b.k]&&S.tech>=UPG[b.k][1]&&S.t>TPS*150)b.up=Math.min(UPG[b.k][2],1+(S.t>TPS*420));
-  if(b.q.length)continue;let c;if(b.k==='heavy'&&hv<rf+(S.tech>4?1:0))c=['harv'];else{if(army.length>=cap||h.cr<350)continue;c=makeList(b).filter(k=>k!=='harv'&&k!=='mcv'&&!canMake(b,k));if(b.k==='tech')c=c.filter(k=>units.filter(u=>u.k===k).length<(k==='carry'?1:2))}
+ for(const b of mine){if(!['barr','hbarr','light','heavy','tech'].includes(b.k))continue;if(UPG[b.k]&&upOpen(b)&&S.t>TPS*150)b.up=Math.min(UPG[b.k][2],1+(S.t>TPS*420));
+  if(b.q.length)continue;let c;if(b.k==='heavy'&&hv<rf+(S.tech>4?1:0))c=['harv'];else{if(army.reduce((a,u)=>a+(u.k==='trp1'?.4:1),0)>=cap||h.cr<350)continue;c=makeList(b).filter(k=>k!=='harv'&&k!=='mcv'&&!canMake(b,k));if(b.k==='barr'&&h.h===1&&units.filter(u=>u.k==='inf').length*3>units.filter(u=>u.k==='trp'||u.k==='trp1').length)continue;if(b.k==='hbarr'&&c.length){b.q=c.includes('trp')?['trp']:['trp1','trp1','trp1'];continue}if(b.k==='tech')c=c.filter(k=>units.filter(u=>u.k===k).length<(k==='carry'?1:2))}
   if(c.length)b.q=[c.length>2&&rnd()<.6?c[c.length-1-irnd(3)]:pick(c)]}
  if(h.pal>=1){const t=S.blds.filter(b=>foe(p,b.p));if(t.length){const b=pick(t);palace(p,cx(b),cy(b))}}
  // attack waves
  if(h.next===undefined)h.next=TPS*(DIFF[S.diff].first+rnd(40)+(p>1?(p-1)*80:0)+(S.camp?S.tech*12:0));if(S.obj&&S.obj.k==='h'&&!h.hd){h.hd=1;h.next*=.55}
- if(S.t>h.next){const idle=army.filter(u=>u.o.k==='guard'&&!u.tg),keep=2+Math.floor(S.tech/3),size=Math.min(idle.length-keep,Math.round((2+S.tech*.6+(h.wave||0)*1.1)*Math.max(.7,lvl)*(S.obj&&S.obj.k==='h'?1.3:1)/Math.sqrt(nf)));
+ if(S.t>h.next){const idle=army.filter(u=>u.o.k==='guard'&&!u.tg),keep=2+Math.floor(S.tech/3),size=Math.min(idle.length-keep,Math.round((2+S.tech*.6+(h.wave||0)*1.1)*Math.max(.7,lvl)*(S.obj&&S.obj.k==='h'?1.3:1)*(h.h===1&&!lvOk(p,BYLV.trp)?1.7:1)/Math.sqrt(nf)));
   if(size>=Math.min(2+(h.wave||0)*.5,8)){h.wave=(h.wave||0)+1;h.next=S.t+TPS*rnd(85,135)*(1+(nf-1)*.4)/Math.sqrt(lvl);
    const T=[...S.blds.filter(b=>foe(p,b.p)&&b.k!=='wall'),...S.units.filter(u=>S.hs[u.p]&&foe(p,u.p)&&u.k==='harv'&&!u.in)];if(T.length){T.sort((a,b)=>Math.hypot(cx(a)-X,cy(a)-Y)-Math.hypot(cx(b)-X,cy(b)-Y));const t=T[irnd(Math.min(T.length,5))];
     idle.sort(()=>rnd()-.5).slice(0,size).forEach(u=>order(u,{k:'amove',x:clamp(t.x+irnd(3)-1,0,S.n-1),y:clamp(t.y+irnd(3)-1,0,S.n-1)}))}}
@@ -723,15 +731,15 @@ function aiTick(p,h){const mine=S.blds.filter(b=>b.p===p),lvl=DIFF[S.diff].ai,mu
 function newGame(cfg){const n=cfg.n,H=(n-1)*RH+1,r=mulberry(cfg.seed+5),R=n<52?8.5:n<84?10.5:11.5,q=Math.max(R+1.2,n*.18),C=[[q,q],[n-q,H-q],[n-q,q],[q,H-q]];
  const a=Math.floor(r()*4),opp=a^1,rest=[0,1,2,3].filter(i=>i!==a&&i!==opp),order4=[a,opp,...rest],bases=order4.slice(0,1+cfg.foes.length).map(i=>C[i].map(v=>v+(r()-.5)*2));
  const g=genMap(n,cfg.seed,bases,R);
- S={v:2,t:0,n,seed:cfg.seed,tech:cfg.tech,diff:cfg.diff,goal:cfg.goal||0,obj:cfg.obj||null,mode:cfg.mode,mission:cfg.mission||0,camp:cfg.camp||null,name:cfg.name||'',nid:1,over:'',
+ S={v:2,t:0,n,seed:cfg.seed,tech:cfg.tech,diff:cfg.diff,goal:cfg.goal||0,obj:cfg.obj||null,mode:cfg.mode,mission:cfg.mission||0,lv:cfg.mission||cfg.tech,camp:cfg.camp||null,name:cfg.name||'',nid:1,over:'',
   ter:g.ter,sp:g.sp,blooms:g.blooms,slab:new Uint8Array(n*n),seen:new Uint8Array(n*n),units:[],blds:[],shots:[],hs:[newHouse(cfg.me,0,cfg.cr,0),...cfg.foes.map(h=>newHouse(h,1,Math.min(3000,cfg.cr*1.2),1))]};
  relink();market();
  bases.forEach((b,p)=>{const h=S.hs[p],to=bases[p?0:1]||[H/2,H/2],t=w2t(...b);h.bx=HX(...t)+.5;h.by=HY(t[1])+.5;h.front=Math.atan2(to[1]-b[1],to[0]-b[0]);
   if(!p&&cfg.mcv){const m=addU('mcv',0,t[0],t[1]);m.d=m.td=h.front}else addB('yard',p,t[0],t[1]).sl=1;
-  const near=(k,c)=>{for(let i=0;i<c;i++){const s=freeNear(...inT(b[0]+Math.cos(h.front)*4.5,b[1]+Math.sin(h.front)*4.5),9,k);if(s){const u=addU(k,p,s[0],s[1]);u.d=u.td=h.front}}};
+  const near=(k,c)=>{if(k==='inf'&&h.h===1){k=lvOk(p,BYLV.trp)?'trp':baseFoot(1);if(k==='trp1')c*=2}for(let i=0;i<c;i++){const s=freeNear(...inT(b[0]+Math.cos(h.front)*4.5,b[1]+Math.sin(h.front)*4.5),9,k);if(s){const u=addU(k,p,s[0],s[1]);u.d=u.td=h.front}}};
   if(!p){explore(b[0],b[1],9);for(const k in cfg.start)near(k,cfg.start[k])}
   else if(cfg.mode==='camp'){ // the enemy already lives here
-   const cnt=Math.min(PLAN.length,[0,2,5,8,9,12,16,19,22,26][cfg.tech]),o=cfg.obj,put=k=>{const s=spotFor(p,k,h.bx,h.by);if(s)place(p,k,s[0],s[1])};
+   const cnt=Math.min(PLAN.length,[0,2,6,9,10,13,17,20,23,27][cfg.tech]),o=cfg.obj,put=k=>{const s=spotFor(p,k,h.bx,h.by);if(s)place(p,k,s[0],s[1])};
    if(o&&(o.k==='t'||o.k==='c')&&!PLAN.slice(0,cnt).includes(o.v))put(o.v);
    for(let i=0;i<cnt;i++){const k=PLAN[i];if(tech(p,k)||k==='gun')put(k)}
    if(o&&(o.k==='t'||o.k==='c'))for(const q of S.blds)if(q.p===p&&q.k===o.v)explore(cx(q),cy(q),3);
@@ -765,10 +773,10 @@ const TIER=[0,
 const MISS=[[0, // AURIC
  ['First harvest','q3000',1,1,'Build a windtrap, then a refinery. The harvester brings spice by itself. Only spice in storage counts, so add a silo. Lay concrete slabs first: buildings on bare rock wear down.'],
  ['Water and spice','q6000',2,1,'The settlers need supplies. A refinery stores only 1,000 credits, a silo 4,000. Train infantry against patrols.'],
- ['The long watch','h7',2,1,'Raiders are coming for our settlers. Hold the base until help arrives. Barracks and light cars are your shield.'],
+ ['The long watch','h7',2,1,'Raiders are coming for our settlers. Hold the base until help arrives. Barracks and light cars are your shield. Heavy barracks are open too, and an upgraded light factory makes quads.'],
  ['First blood','k',3,1,'Diplomacy has failed. Destroy the enemy base. Something large lives under the sand, so cross it quickly.'],
  ['Silent radar','tradar',3,1,'An enemy radar outpost reads every order we send. Find it and destroy it.'],
- ['Heavy metal','k',4,1,'The heavy factory is open. Combat tanks beat buildings and light cars, and roll right over infantry.'],
+ ['Heavy metal','k',4,1,'The heavy factory is open. Combat tanks beat buildings and light cars, and roll right over infantry. Upgraded heavy barracks train squads of three.'],
  ['The dry valley','q10000',4,1,'This valley feeds a whole city. Harvest it before the enemy does. Two refineries work faster than one, and silos keep what you gather.'],
  ['New roots','k',5,1,'There is no base here yet. Deploy the base truck on rock, grow strong and drive the enemy out.',1],
  ['Borrowed plans','ctech',5,1,'Their air factory holds plans we need. Shoot it until it is almost ruined, then send light infantry inside.'],
@@ -785,10 +793,10 @@ const MISS=[[0, // AURIC
  ['The Throne','k',9,3,'The Throne itself lands to stop us. Destroy every enemy base, and the planet will be free.']],
 [0, // KRAGG
  ['Dig in','q3000',1,1,'Build a windtrap, then a refinery. The harvester works alone. Only spice in storage counts, so add a silo. Lay concrete slabs, or the walls crack.'],
- ['Show of force','k',2,1,'A small camp sits on our rock. Remove it. Train infantry and light cars, then attack all at once.'],
+ ['Show of force','k',2,1,'A small camp sits on our rock. Remove it. Heavy barracks train single heavy troopers, and the light factory makes quads right away.'],
  ['Fuel for war','q6000',2,1,'War eats spice. Fill the stores. When the stores are full, harvesters stand and wait.'],
- ['Crushed walls','k',3,1,'They built turrets and feel safe. Prove them wrong. Rocket troopers outrange the guns if they stand still.'],
- ['No retreat','h8',3,1,'They think we are weak here. Let them come, and let none of them leave.'],
+ ['Crushed walls','k',3,1,'They built turrets and feel safe. Prove them wrong. Heavy troopers outrange the guns if they stand still.'],
+ ['No retreat','h8',3,1,'They think we are weak here. Let them come, and let none of them leave. The heavy barracks can now be upgraded to train squads of three.'],
  ['Iron tide','k',4,1,'The heavy factory is open. Build tanks, then more tanks. Infantry in the way is not a problem.'],
  ['Cut the lights','twind',4,1,'Destroy all their windtraps. Without power their factories crawl and their radar goes blind.'],
  ['Rockets over sand','k',5,1,'Upgrade the heavy factory for rocket launchers. They strike from far away, but need tanks in front.'],
@@ -807,10 +815,10 @@ const MISS=[[0, // AURIC
 [0, // VERDANE
  ['Small investment','q3000',1,1,'Build a windtrap, then a refinery. The harvester earns by itself. Only spice in storage counts, so add a silo. Lay concrete slabs: repairs cost more than concrete.'],
  ['Quick profit','q6000',2,1,'Prices are high this week. Fill the silos while they stay that way, and hire some infantry as guards.'],
- ['Unpaid debts','k',2,1,'A client refuses to pay. Close the business, building by building.'],
+ ['Unpaid debts','k',2,1,'A client refuses to pay. Close the business, building by building. Heavy barracks are open, and an upgraded light factory makes quads.'],
  ['Watched road','tradar',3,1,'Their radar sees our quiet convoys. Remove it, and nobody needs to know.'],
  ['Hostile takeover','k',3,1,'Good rock and a bad owner. Light cars are fast enough to strike and leave before the worm arrives.'],
- ['The insured base','h8',4,1,'The insurance starts in eight minutes. Until then keep the base in one piece.'],
+ ['The insured base','h8',4,1,'The insurance starts in eight minutes. Until then keep the base in one piece. Upgraded heavy barracks train squads of three.'],
  ['Heavy argument','k',4,1,'The heavy factory is open. Some talks need a tank on the table.'],
  ['Friendly fire sale','cheavy',5,1,'Why build a factory when one stands over there? Damage it badly, then send light infantry with the papers.'],
  ['Air freight','q10000',5,1,'Carryalls from the air factory double our harvest. Get them early and keep rockets near the fields.'],
