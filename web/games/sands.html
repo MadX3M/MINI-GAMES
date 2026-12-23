@@ -531,7 +531,7 @@ const FM=new Map();   // built detailed models, one for all directions
 function sprite(key,build,ang=0,o){let s=SC.get(key);if(!s){let m=o&&o.fine&&FM.get(o.mk);if(!m){m=new Model();build(m);if(o&&o.fine)FM.set(o.mk,m)}s=render(m,SPR*(o&&o.fine||1),ang,o);SC.set(key,s)}return s}
 const dirOf=a=>((Math.round(a/TAU*DIRS)%DIRS)+DIRS)%DIRS;
 const uSpr=(k,h,a,o)=>{const d=dirOf(a);return sprite(k+'|'+h+'|'+d,m=>MU[k](m,HOUSES[h].c),d/DIRS*TAU,FINE[k]?{...o,fine:FINE[k],mk:k+h}:o)};
-const mSpr=(k,h,a,f,i)=>{const d=((Math.round(a/TAU*16)%16)+16)%16;return sprite('man'+k+h+'|'+d+'|'+f,m=>man(m,HOUSES[h].c,0,0,f,k),d/16*TAU)};
+const mSpr=(k,h,a,f,i)=>{const d=((Math.round(a/TAU*16)%16)+16)%16;return sprite('man'+k+h+'|'+d+'|'+f,m=>man(m,HOUSES[h].c,0,0,f,k),d/16*TAU,{fine:1.8,mk:'man'+k+h+f})};
 const bSpr=(k,h,rot=0)=>sprite('b'+k+h+'|'+rot,m=>MB[k](m,HOUSES[h].c),rot*PI/3);
 const wSpr=(h,b)=>sprite('wall'+h+'|'+b,m=>wallModel(m,HOUSES[h].c,b));
 const UZ=.7;   // ALEX 2026-12-23: every unit is drawn 30% smaller
@@ -994,6 +994,55 @@ const houseOf=H=>Math.max(0,HOUSES.findIndex(h=>h.c===H));
 const HTUR=[[98,238],[20,234],[72,214],[52,224]],HS=.00054;TOFF.harv=HTUR.map(q=>q[0]*SS);
 MU.harv=(m,H)=>{const k=new Tris(m,SS),{m:G,a:V}=paintOf(H);MUH[houseOf(H)](k,G,V,mix(G,DUST,.55))};
 MU.harv_t=(m,H)=>{const k=new Tris(m,HS),z=HTUR[houseOf(H)][1];k.dz=z*SS/HS-492;twinGuns(k,paintOf(H).a)};
+/* ===== infantry after ALEX's sheet of soldiers (2026-12-23 21:03), sizes in centimetres =====
+   inf = Infantryman 05, trp = Exosuit 09 with the rotary gun (and the rocket launcher our heavy soldier fires), stm = Destroyer 09 with a cannon, sabo = Saboteur 03.
+   Bone coloured plates over a dark suit; shoulder plates, visor and marks in the colour of the house. */
+const BONE=[204,186,148],SUIT=[52,50,50],COAL=[46,46,52],IRON=[84,86,92],CM=.00168;
+const ANAT={
+ inf:{z:1,b:1.14,plate:BONE,boot:[66,62,58]},
+ trp:{z:1.08,b:1.4,plate:BONE,boot:null},
+ stm:{z:1.08,b:1.4,plate:BONE,boot:null},
+ sabo:{z:.94,b:1.02,plate:COAL,boot:[34,34,38]}};
+function trooper(q,H,f,kind){const T=ANAT[kind],b=T.b,k=new Tris(q,CM*T.z),A=T.plate,V=mix(H,C.blk,.06),big=b>1.2,sab=kind==='sabo',A2=mix(A,C.blk,.16),edge=mix(A,C.blk,.38),GLOW=mix(H,C.white,.4),st=f===1?15:f===3?-15:0;
+ const sf=(x0,x1,y0,y1,z0,z1,c,o={})=>k.soft(x0,x1,Math.min(y0,y1),Math.max(y0,y1),z0,z1,c,{n:12,m:6,e:.6,...o}),bl=(x0,x1,y0,y1,z0,z1,c,o)=>k.block(x0,x1,Math.min(y0,y1),Math.max(y0,y1),z0,z1,c,o),glow=(P,c,o)=>k.face(P,c,o,6);
+ for(const e of[-1,1]){const a=st*e,n=a*.55+5,Y=(big?15:14)*b*e,w=(big?10.4:9.4)*b;
+  // boot, shin guard that widens downwards, knee cap with its joint, thigh
+  sf(a-13,a+(big?22:19),Y-w,Y+w,0,15,T.boot||A2,{e:.55});if(big)sf(a+8,a+24,Y-w*.8,Y+w*.8,0,10,A,{e:.6});k.rod([a-2,Y,13],[a-2,Y,20],w*1.12,edge,10);
+  k.rod([a-1,Y,18],[n-1,Y,56],w*.62,SUIT,8);k.rod([a+1,Y,20],[n,Y,53],w*1.1,A,10,w*.86);k.rod([a+1,Y,28],[a+1.6,Y,31],w*1.12,edge,10,w*1.1);
+  sf(n-5,n+12,Y-w*.82,Y+w*.82,52,70,A,{e:.75});k.rod([n,Y+e*w*.7,61],[n,Y+e*w*1.12,61],6*b*.8,IRON,8);
+  k.rod([n-1,Y,60],[0,Y*.94,104],w*.8,SUIT,8);k.rod([n+1,Y,70],[2,Y*.96,100],w*.94,A,10,w*1.14);
+  if(!sab){const x=a+w*1.02+1;for(const s of[-1,1])k.face([[x,Y,30],[x-.3,Y+s*5*b,41],[x-.3,Y+s*2.2*b,41],[x,Y,35]],V,[1,0,0]);if(big)k.face([[n+12.6,Y-4,60],[n+12.6,Y,55],[n+12.6,Y+4,60],[n+12.6,Y,58]],V,[1,0,0])}
+  // pouch or holster at the hip
+  bl(-9,7,e*21*b,e*28*b,sab?80:86,102,sab?[38,38,42]:mix([96,88,66],C.blk,.15),{t:[.9,.9]});if(big)k.rod([a-13,Y,24],[n-16,Y*1.15,72],3.2,SUIT,6)}
+ // belt and belly, chest plate, collar
+ sf(-13*b,13*b,-19*b,19*b,96,114,SUIT);k.rod([0,0,108],[0,0,114],18*b,mix([110,98,70],C.blk,.2),12);for(const y of[-9,0,9])bl(15*b,21*b,y*b-3.5*b,y*b+3.5*b,102,114,sab?[38,38,42]:[92,84,64]);k.rod([0,0,112],[0,0,130],15*b,SUIT,10,17*b);
+ sf(-15*b,18*b,-24*b,24*b,124,168,A,{e:.5,b:[.84,.8],n:16,m:8});if(big){sf(8,27*b*.86,-18*b,18*b,138,164,A,{e:.45,t:[.8,.92]});bl(24*b*.86,27.4*b*.86,3,17,145,157,V)}else if(!sab)bl(16,19,4,13,146,154,V);
+ sf(-12*b,12*b,-14*b,14*b,162,174,SUIT,{e:.7});if(big)for(const e of[-1,1])sf(-4,17*b,e*8*b,e*19*b,160,172,A2,{e:.6});
+ // head
+ const hz=big?170:172;if(sab){sf(-15,11,-13,13,hz-2,203,[36,36,40],{e:.85,t:[.8,.8],sx:-2,n:14});sf(-13,14,-15,15,163,177,[40,40,44],{e:.8});sf(2,13,-8,8,hz+2,196,[28,28,32],{e:.9})}
+ else{sf(-13,13,-12,12,hz+4,hz+31,A,{e:.82,n:16,m:8});sf(2,16,-8,8,hz+1,hz+14,A2,{e:.55});for(const e of[-1,1])k.rod([0,e*10,hz+16],[0,e*15,hz+16],6.5,IRON,9);bl(-11,8,-2.2,2.2,hz+27,hz+32.5,V,{t:[.7,.8]})}
+ for(let i=0;i<6;i++){const r=sab?12.8:14.2,p=(t,z)=>[Math.cos(t)*r+(sab?.8:0),Math.sin(t)*(r-1.2),z],t=lerp(-.95,.95,i/6),u=lerp(-.95,.95,(i+1)/6);glow([p(t,hz+15),p(u,hz+15),p(u,hz+20.5),p(t,hz+20.5)],GLOW,[1,(t+u)/2,.1])}
+ if(kind==='inf'){bl(9,19,-9,1,hz+25,hz+34,IRON,{t:[.9,.9]});k.rod([19,-4,hz+29],[23,-4,hz+29],3.6,C.blk,7)}
+ // shoulders and arms: the right hand on the grip, the left one under the barrel
+ const gz=kind==='sabo'?122:big?120:126,gy=big?-7:-3,R=[big?20:17,gy-3,gz],L=[big?52:45,gy+4,gz+1];
+ for(const e of[-1,1]){const S=[-2,e*31*b,152],E=[e<0?-3:12,e*(big?37:38)*b*.96,122],P=e<0?R:L;k.rod(S,E,7.4*b,SUIT,8);k.rod(E,P,5*b,SUIT,8);const M=E.map((v,i)=>lerp(v,P[i],.12)),N=E.map((v,i)=>lerp(v,P[i],.74));k.rod(M,N,8.8*b,A,10,6.6*b);sf(E[0]-8*b,E[0]+6*b,E[1]-7*b,E[1]+7*b,114,130,A2,{e:.8});sf(P[0]-6,P[0]+6,P[1]-6,P[1]+6,P[2]-7,P[2]+5,[40,38,38],{e:.8,n:8,m:4});
+  if(sab){sf(-13,11,e*22,e*38,144,166,[40,40,45],{e:.8});if(e>0)k.rod([-2,34,139],[-2,34,144],8.6,V,9)}
+  else{const o=big?1.16:1;sf(-15*b,14*b,e*21*b,e*42*b*(big?1.02:1),146-(big?6:0),172+(big?4:0),V,{e:.6,n:16,m:8,t:[.86,.86]});sf(-16*b,15*b,e*23*b,e*43.5*b*(big?1.02:1),143-(big?7:0),151-(big?5:0),A,{e:.55,n:16});if(big)bl(-8,8,e*30*b,e*33*b,174,177.5,A)}}
+ // the pack
+ if(kind==='inf'){sf(-32,-13,-17,17,126,170,mix([104,98,78],A,.3),{e:.4});for(const y of[-9,9])bl(-33.5,-14,y-1.5,y+1.5,128,171.5,SUIT);k.rod([-26,13,168],[-26,13,206],1.5,C.blk,5,1);bl(-30,-16,-14,-3,170,177,IRON)}
+ else if(sab){sf(-26,-12,-14,14,128,164,[40,40,44],{e:.45});k.rod([-20,11,162],[-20,11,204],1.4,C.blk,5,1)}
+ else{bl(-46,-16,-25,25,126,182,A2,{t:[.86,.9]});for(const e of[-1,1]){k.rod([-32,e*13,180],[-32,e*13,190],8,IRON,10);k.rod([-32,e*13,190],[-32,e*13,191.5],5.6,C.blk,8);bl(-47.5,-44,e*4,e*21,134,170,SUIT)}for(const z of[142,152,162])bl(-49,-45,-19,19,z,z+4,IRON);
+  // a ribbed hose from the pack to the gun, on the left side
+  const Q=[[-42,24,150],[-44,46,142],[-30,62,126],[-4,68,112],[22,56,104],[36,28,106],[40,4,112]];for(let i=0;i<Q.length-1;i++)for(let j=0;j<3;j++){const p=Q[i].map((v,c)=>lerp(v,Q[i+1][c],j/3)),r=Q[i].map((v,c)=>lerp(v,Q[i+1][c],(j+1)/3));k.rod(p,r,j===1&&i%2?5.2:5.8-j%2,j===1?i%2?V:IRON:SUIT,7)}}
+ // weapons, pointing forward
+ const y=gy,z=gz+6;
+ if(kind==='inf'){bl(-6,46,y-3.6,y+3.6,z-6,z+6,[70,78,92],{t:[1,.8]});bl(-20,-6,y-3,y+3,z-7,z+3,[56,60,70]);bl(22,30,y-2.6,y+2.6,z-22,z-6,C.blk);bl(6,28,y-2.4,y+2.4,z+6,z+13,IRON);k.rod([28,y,z+9.5],[30,y,z+9.5],3,GLOW,7);k.rod([46,y,z+1],[80,y,z+1],3.4,IRON,8);k.rod([80,y,z+1],[92,y,z+1],4.6,C.blk,8);bl(34,56,y-3,y+3,z-9,z-4,[56,60,70]);bl(4,40,y-4,y+4,z-1,z+1,V)}
+ else if(sab){bl(-4,32,y-3,y+3,z-5,z+5,[30,30,34]);k.rod([32,y,z],[64,y,z],4.4,[38,38,42],8);bl(14,20,y-2.4,y+2.4,z-20,z-5,C.blk);bl(2,20,y-2,y+2,z+5,z+9,IRON)}
+ else if(kind==='trp'){bl(-14,48,y-9,y+9,z-10,z+10,[54,54,58],{t:[.94,.8]});bl(-4,30,y-5,y+5,z+10,z+18,IRON,{t:[.8,.8]});bl(6,38,y-17,y-9,z-14,z+3,mix([96,92,70],C.blk,.2));for(let i=0;i<4;i++)k.rod([34-i*7,y-13,z+4],[34-i*7,y-6,z+9],2.2,BRASS,5);k.rod([48,y,z],[54,y,z],11,IRON,12);for(let i=0;i<6;i++){const a=i/6*TAU;k.rod([52,y+Math.cos(a)*6.4,z+Math.sin(a)*6.4],[112,y+Math.cos(a)*6.4,z+Math.sin(a)*6.4],2.7,[92,94,100],6)}for(const x of[72,102])k.rod([x,y,z],[x+5,y,z],10,[60,60,64],12);
+  // the launcher rests on the left shoulder
+  const Y=33*b,Z=192;k.rod([-46,Y,Z],[44,Y,Z],11.5,[92,96,84],14);for(const x of[-48,-8,38])k.rod([x,Y,Z],[x+8,Y,Z],13.6,[58,58,58],14);k.rod([46,Y,Z],[47,Y,Z],10,C.blk,12);k.rod([-49,Y,Z],[-48,Y,Z],9,C.blk,12);k.rod([44,Y,Z],[56,Y,Z],7.5,C.red,10,1);bl(-10,16,Y-20,Y-12,Z-4,Z+7,IRON);bl(15,17,Y-19,Y-13,Z-1,Z+5,GLASS2);bl(-24,-14,Y-12.4,Y+12.4,Z-3,Z+3,V);bl(-6,8,Y-4,Y+4,Z-22,Z-9,IRON)}
+ else{const P=[30,224,150],U2=[164,60,255];bl(-16,30,y-8,y+8,z-9,z+9,[56,56,60],{t:[.94,.8]});sf(18,76,y-13,y+13,z-13,z+14,A,{e:.4,n:16});bl(24,70,y-3,y+3,z+13,z+16,V);bl(-6,20,y-4,y+4,z+9,z+16,IRON);k.rod([74,y,z],[84,y,z],11,IRON,14,13);k.rod([84,y,z],[104,y,z],13,[50,50,54],14);k.rod([104,y,z],[105,y,z],10,P,12);for(const[x,c]of[[79,U2],[90,P],[97,U2]])k.rod([x,y,z],[x+2.6,y,z],14.2,c,14);k.rod([40,y,z-18],[88,y,z-18],4.4,IRON,8);for(const s of[-1,1])glow([[26,y+s*13.6,z-1],[62,y+s*13.6,z-1],[62,y+s*13.6,z+4],[26,y+s*13.6,z+4]],P,[0,s,.2])}}
+{const old=man;man=function(m,H,x,y,f,kind){const n=kind[0]==='t'?'trp':ANAT[kind]?kind:null;if(!n)return old(m,H,x,y,f,kind);m.at(x,y,0,0,q=>trooper(q,H,f,n))}}
 /* ===== simulation: 20 steps a second, everything lives in S ===== */
 const EV=[];                                                  // events for sound, voice and messages
 const ev=(k,o)=>EV.push({...o,k});
