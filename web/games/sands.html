@@ -158,8 +158,9 @@ const B={
  slab3:{n:'Slab, 3 hexes',f:3,cost:15,t:1.2,hp:1,pw:0,m:1},
  slab7:{n:'Slab, 7 hexes',f:7,cost:35,t:2.6,hp:1,pw:0,m:1,up:1},
  wind:{n:'Windtrap',f:3,cost:300,t:9,hp:220,pw:100,m:1,s:3},
- refin:{n:'Refinery',f:7,cost:400,t:15,hp:480,pw:-30,m:1,need:'wind',s:4},
- silo:{n:'Spice silo',f:3,cost:150,t:8,hp:200,pw:-5,m:1,need:'refin',s:2},
+ refin:{n:'Refinery',f:7,cap:1000,cost:400,t:15,hp:480,pw:-30,m:1,need:'wind',s:4},
+ silo1:{n:'Silo, 1 hex',f:1,cap:1300,cost:50,t:3,hp:80,pw:-2,m:1,need:'refin',s:2},
+ silo:{n:'Silo, 3 hexes',f:3,cap:4000,cost:150,t:8,hp:200,pw:-5,m:1,need:'refin',s:2},
  radar:{n:'Radar outpost',f:3,cost:400,t:14,hp:480,pw:-30,m:2,need:'refin',s:9},
  barr:{n:'Barracks',f:3,cost:300,t:12,hp:340,pw:-10,m:2,need:'refin',s:3},
  hbarr:{n:'Heavy barracks',f:3,cost:400,t:14,hp:420,pw:-15,m:2,need:'refin',s:3},
@@ -174,13 +175,14 @@ const B={
  ix:{n:'Science lab',f:7,cost:500,t:22,hp:400,pw:-40,m:7,need:'tech',s:3},
  pal:{n:'Palace',f:7,cost:999,t:35,hp:1000,pw:-80,m:8,need:'ix',s:5}};
 for(const k in U){U[k].k=k;U[k].need=U[k].need||0}for(const k in B)B[k].k=k;
-const BUILDS=['slab','slab3','slab7','wind','refin','silo','radar','barr','hbarr','light','heavy','gun','rock','wall','rep','tech','port','ix','pal'];
+const BUILDS=['slab','slab3','slab7','wind','refin','silo1','silo','radar','barr','hbarr','light','heavy','gun','rock','wall','rep','tech','port','ix','pal'];
 const isSlab=k=>!!B[k]&&B[k].hp===1;
 const isSide=k=>isSlab(k)||k==='wall';   // made next to the main building, in a slot of their own
 const PROD=['yard','barr','hbarr','light','heavy','tech','port','pal'];
 const UPG={yard:[250,1,1],hbarr:[150,6,1],light:[200,3,1],heavy:[300,5,2],tech:[300,7,1]}; // cost, first tech level, steps
 /* these open by the mission number (in a skirmish: by the technology level), and one level earlier for KRAGG */
 const BYLV={hbarr:3,trp1:3,trp:6,quad:3};
+const FROM={silo:4};   // the same level for every house
 const lvOk=(p,n)=>S.lv>=n-(S.hs[p].h===1?1:0);
 const baseFoot=h=>h===1?'trp1':'inf';   // KRAGG relies on heavy infantry
 const DMG={gun:{i:1.5,l:1,h:.5,a:1,b:.35,w:.5},shell:{i:.5,l:1,h:1,a:0,b:1,w:1},rocket:{i:.5,l:1,h:1,a:1.4,b:1.1,w:1},sonic:{i:1.3,l:1,h:1,a:0,b:1,w:1},gas:{i:0,l:1,h:1,a:0,b:.3,w:1}};
@@ -358,6 +360,7 @@ const MB={
  wind(m,H){pads(m,3);for(const[x,y]of HEX3){hx(m,x,y,.06,.46,.18,C.wall,{pat:5,tc:C.roof});hx(m,x,y,.24,.38,.76,H,{r2:.2,pat:1});m.box(x,y+.335,.3,.24,.05,.42,C.dark,{pat:2,ty:.1});hx(m,x,y,1,.24,.07,C.steel,{tc:C.dark});m.cyl(x,y,1.07,.13,.04,C.dark,{n:12,tc:[120,220,255],tp:6})}hx(m,0,0,.06,.16,.34,C.steel,{tc:C.glass});lamp(m,-.93,.42,.06,[120,220,255]);lamp(m,.93,.42,.06,[120,220,255])},
  refin(m,H){pads(m,7);block(m,qW,.46,H,{rp:2});block(m,qNW,.6,H,{rh:.14,pat:3});m.cyl(-1.12,-.16,.5,.09,.78,C.steel,{n:12,r2:.07});m.cyl(-1.12,-.16,1.12,.085,.08,H,{n:12});m.cyl(-.86,-.24,.5,.07,.58,C.steel,{n:10,r2:.055});tank3(m,qNE[0],qNE[1],.06,.42,.58,C.conc,H);tank3(m,qE[0],qE[1]-.06,.06,.36,.44,C.conc,H);tank3(m,0,-.12,.06,.34,.4,C.conc,H);pipe(m,-.6,-.1,.34,1.4,'x',.05,C.rust);pipe(m,.5,-.5,.3,.5,'y',.05,C.rust);
   deck(m,0,.86,1.6,.62);for(const x of[-.86,.86])m.box(x,.86,.06,.1,.6,.34,H,{pat:1});m.box(0,.53,.36,1.8,.09,.08,H,{pat:1});flag(m,qNW[0]+.2,qNW[1],.8,H);lamp(m,-.9,1.12,.06);lamp(m,.9,1.12,.06)},
+ silo1(m,H){hx(m,0,0,0,.56,.06,C.conc,{r2:.53});tank3(m,0,0,.06,.42,.46,C.conc,H);m.box(.3,.3,.06,.12,.12,.16,H,{pat:3});pipe(m,.02,.36,.2,.3,'x',.035,C.rust);lamp(m,-.34,.3,.06)},
  silo(m,H){pads(m,3);for(const[x,y]of HEX3)tank3(m,x,y,.06,.42,.46,C.conc,H);hx(m,0,0,.06,.2,.56,H,{pat:3});lamp(m,0,0,.62);pipe(m,-.4,.289,.3,.8,'x',.05,C.rust)},
  radar(m,H){pads(m,3);block(m,tT,.48,0,{pat:3});hx(m,...tT,.58,.3,.12,H);m.cyl(...tT,.66,.12,.08,C.steel);block(m,tL,.26,H,{pat:3});block(m,tR,.2,0,{pat:5});for(const x of[-.14,0,.14])m.cyl(tR[0]+x,tR[1],.3,.012,.5+x,C.dark,{n:4});flag(m,tL[0]-.2,tL[1],.36,H);lamp(m,.95,.4,.06,C.red)},
  dish(m,H){m.box(-.02,0,0,.1,.3,.14,C.dark);m.at(.06,0,.2,0,q=>{const n=16;for(let r=0;r<3;r++)for(let i=0;i<n;i++){const P=(a,k)=>{const R=k*.17;return[.16*(k/3)**2*1.6+.0,Math.cos(a)*R,Math.sin(a)*R+.3]},a=i/n*TAU,b=(i+1)/n*TAU,c=(r+i)%2?C.white:[196,196,190];q.quad(P(a,r),P(b,r),P(b,r+1),P(a,r+1),c,9);q.quad(P(b,r),P(a,r),P(a,r+1),P(b,r+1),r===2?H:C.steel,9)}q.cyl(0,0,.3,.016,.38,C.dark,{ax:'x',n:5});q.dome(.38,0,.28,.04,.05,C.red,{n:7,m:2,pat:6})})},
@@ -444,12 +447,12 @@ function addU(k,p,x,y,o){const d=U[k],u={i:S.nid++,k,p,x,y,px:x,py:y,fx:HX(x,y),
 function explore(X,Y,r){const y0=Math.max(0,Math.floor((Y-r)/RH)-1),y1=Math.min(S.n-1,Math.ceil((Y+r)/RH)),R2=(r+.45)**2;for(let y=y0;y<=y1;y++)for(let x=Math.max(0,Math.floor(X-r)-2);x<=Math.min(S.n-1,Math.ceil(X+r));x++){const a=HX(x,y)+.5-X,b=HY(y)+.5-Y;if(a*a+b*b>R2)continue;const i=idx(x,y);if(!S.seen[i]){S.seen[i]=1;shroudDirty=true}}}
 const seenAt=(wx,wy)=>{const[x,y]=w2t(wx,wy);return inMap(x,y)&&S.seen[idx(x,y)]};
 
-function power(p){const h=S.hs[p];let a=0,u=0,c=0;for(const b of S.blds)if(b.p===p){const d=B[b.k];if(d.pw>0)a+=d.pw*clamp(b.hp/d.hp*1.15,.2,1);else u-=d.pw;if(b.k==='refin')c+=1000;if(b.k==='silo')c+=4000}h.pw=Math.round(a);h.use=u;h.cap=c}
+function power(p){const h=S.hs[p];let a=0,u=0,c=0;for(const b of S.blds)if(b.p===p){const d=B[b.k];if(d.pw>0)a+=d.pw*clamp(b.hp/d.hp*1.15,.2,1);else u-=d.pw;c+=d.cap||0}h.pw=Math.round(a);h.use=u;h.cap=c}
 const pf=p=>{const h=S.hs[p];return h.use<=h.pw?1:Math.max(.25,h.pw/h.use)};
 const radarOn=()=>hasB(0,'radar')&&pf(0)>=1;
 
 /* ---- what can be made ---- */
-function tech(p,k){const d=B[k]||U[k],h=S.hs[p];if(BYLV[k]?!lvOk(p,BYLV[k]):d.m>S.tech)return false;if(d.h!==undefined&&!B[k]&&d.h!==h.h&&!(h.h===3&&d.h===1))return false;return true}
+function tech(p,k){const d=B[k]||U[k],h=S.hs[p];if(FROM[k]&&S.lv<FROM[k])return false;if(BYLV[k]?!lvOk(p,BYLV[k]):d.m>S.tech)return false;if(d.h!==undefined&&!B[k]&&d.h!==h.h&&!(h.h===3&&d.h===1))return false;return true}
 function canMake(b,k){const d=B[k]||U[k];if(!tech(b.p,k))return 'no';if((d.up||0)>b.up&&!(k==='quad'&&S.hs[b.p].h===1))return 'up';if(d.need&&!hasB(b.p,d.need))return 'need';return ''}
 function makeList(b){return b.k==='yard'?BUILDS:Object.keys(U).filter(k=>U[k].by===b.k)}
 const upOpen=b=>{const u=UPG[b.k];return b.k==='hbarr'?lvOk(b.p,u[1]):b.k==='light'?S.hs[b.p].h!==1&&lvOk(b.p,u[1]):S.tech>=u[1]};   // KRAGG has quads without an upgrade
@@ -586,6 +589,7 @@ function tickUnit(u){const d=U[u.k];if(u.dead)return;
  // turrets work on the move
  if(armed(u)&&(u.i+S.t)%7===0&&(!t||o.k!=='attack'&&distTo(cx(u),cy(u),t)>d.r)){const e=findTarget(u,u.p,cx(u),cy(u),d.r+(o.k==='guard'?1.5:o.k==='amove'?1:0),d.aa,d.min||0);if(e){u.tg=e.i;t=e}}
  const busy=u.pr<1;if(d.tur){if(t&&distTo(cx(u),cy(u),t)<=d.r)engage(u,d,t);else u.td+=clamp(angd(u.td,u.d),-.15,.15)}
+ if(u.k==='harv'&&(S.t+u.i)%5===0)wormAlarm(u);
  if(advance(u))return;
  const X=cx(u),Y=cy(u);
  if(u.k==='harv'&&(o.k==='harvest'||o.k==='return'))return tickHarv(u,o);
@@ -609,15 +613,27 @@ function capture(u,e){const was=e.p;kill(u,1);e.p=u.p;e.cap=u.p+1;e.q=[];e.pr=0;
 
 /* ---- harvesting ---- */
 function nearSpice(u,X,Y){const q=nearSp(u,X,Y,human(u.p));return q<0&&human(u.p)?nearSp(u,X,Y,false):q}
-function nearSp(u,X,Y,known){const n=S.n;let b=-1,bs=1e9;const R=Math.min(n,46);for(let y=Math.max(0,Y-R);y<Math.min(n,Y+R);y++)for(let x=Math.max(0,X-R);x<Math.min(n,X+R);x++){const i=y*n+x;if(!S.sp[i]||bm[i]||occ[i]&&occ[i]!==u.i||known&&!S.seen[i])continue;const d=wd(x,y,X,Y)-S.sp[i]*.04;if(d<bs){bs=d;b=i}}return b}
+/* worms on the surface, and the distance from a place in the world to the closest one */
+const worms=()=>S.units.filter(w=>w.k==='worm'&&!w.dive&&!w.dead);
+const wormAt=(fx,fy,W=worms())=>W.reduce((m,w)=>Math.min(m,Math.hypot(w.fx-fx,w.fy-fy)),1e9);
+/* a worm comes close: the nearest carryall drops what it was going to do and takes the harvester home */
+function wormAlarm(u){if(S.ter[idx(u.x,u.y)]>1)return;const D=wormAt(u.fx,u.fy);if(D>18)return;
+ const was=u.cl&&get(u.cl);if(was&&was.job&&was.job.id===u.i&&was.job.why==='worm')return;
+ let c=null,bs=1e9;for(const q of S.units)if(q.k==='carry'&&q.p===u.p&&!q.cg&&!(q.job&&q.job.why==='worm')){const s=Math.hypot(q.fx-u.fx,q.fy-u.fy);if(s<bs){bs=s;c=q}}
+ if(!c||D>8+bs*.4)return;const b=S.blds.filter(b=>b.p===u.p&&b.k==='refin').sort((a,b)=>distTo(cx(u),cy(u),a)-distTo(cx(u),cy(u),b))[0]||S.blds.find(b=>b.p===u.p);if(!b)return;
+ if(was&&was!==c&&was.job&&was.job.id===u.i)was.job=0;const[x,y]=gate(b);c.job={id:u.i,x:HX(x,y),y:HY(y),why:'worm'};u.cl=c.i;u.path=null;
+ u.o={k:u.o.k!=='harvest'&&u.o.k!=='return'?'guard':u.ld>0?'return':'harvest'};if(human(u.p))ev('rescue',{x:u.fx,y:u.fy})}
+function nearSp(u,X,Y,known){const n=S.n,W=worms();let b=-1,bs=1e9;const R=Math.min(n,46);for(let y=Math.max(0,Y-R);y<Math.min(n,Y+R);y++)for(let x=Math.max(0,X-R);x<Math.min(n,X+R);x++){const i=y*n+x;if(!S.sp[i]||bm[i]||occ[i]&&occ[i]!==u.i||known&&!S.seen[i])continue;const d=wd(x,y,X,Y)-S.sp[i]*.04;if(d<bs&&(!W.length||wormAt(HX(x,y),HY(y),W)>11)){bs=d;b=i}}return b}
 function lift(u,x,y,why){const c=S.units.find(c=>c.k==='carry'&&c.p===u.p&&!c.job&&!c.cg);if(!c)return false;c.job={id:u.i,x:HX(x,y),y:HY(y),why};u.cl=c.i;return true}
+/* every refinery comes with one harvester and one carryall */
+function giveCarry(b){b.kit=1;const c=addU('carry',b.p,b.x,b.y);c.fx=cx(b)-3;c.fy=cy(b)-8;c.d=1.2}
 function tickHarv(u,o){
  if(u.cl){const c=get(u.cl);if(c&&c.job&&c.job.id===u.i)return;u.cl=0}
  if(o.k==='harvest'&&u.ld>=100){u.o=o={k:'return'};u.path=null}
  if(o.k==='harvest'){const i=idx(u.x,u.y);
   if(S.sp[i]&&(!u.path||!u.path.length)){u.dig=S.t;if(S.t%5===0){S.sp[i]--;u.ld=Math.min(100,u.ld+1);if(S.t%10===0)puff(u.fx+.5-Math.cos(u.d)*.45,u.fy+.5-Math.sin(u.d)*.45,'dust')}return}
   if(u.path&&u.path.length)return;if((S.t+u.i)%8)return;
-  const q=nearSpice(u,o.x??u.x,o.y??u.y);if(q<0){if(u.ld>0)u.o={k:'return'};else if(human(u.p)&&S.t-(u.nag||-9999)>TPS*60){u.nag=S.t;ev('nospice',{})}return}
+  const q=nearSpice(u,o.x??u.x,o.y??u.y);if(q<0){if(u.ld>0)u.o={k:'return'};else if(human(u.p)&&!worms().length&&S.t-(u.nag||-9999)>TPS*60){u.nag=S.t;ev('nospice',{})}return}
   const x=q%S.n,y=q/S.n|0;o.x=x;o.y=y;if(wd(x,y,u.x,u.y)>9&&lift(u,x,y,'field'))return;goTo(u,x,y);return}
  let b=o.id&&get(o.id);if(!b||b.p!==u.p){b=null;let bs=1e9;for(const r of S.blds)if(r.p===u.p&&r.k==='refin'){const s=distTo(cx(u),cy(u),r)+(r.dock?6:0);if(s<bs){bs=s;b=r}}if(!b)return;o.id=b.i}
  const D=distTo(cx(u),cy(u),b);
@@ -635,7 +651,7 @@ function fly(u,d,x,y,stop){const a=Math.atan2(y-u.fy,x-u.fx),D=Math.hypot(x-u.fx
 function tickAir(u,d){
  if(u.k==='frig'){if(u.st===0){if(fly(u,d,u.gx,u.gy,1)<.25){u.st=1;u.wt=TPS*2.5}}else if(u.st===1){if(--u.wt<=0){for(const k of u.goods){const s=freeNear(u.ex,u.ey,9,k);if(s){const n=addU(k,u.p,s[0],s[1]);n.d=n.td=PI/2}}u.st=2;if(human(u.p))ev('arrive',{x:u.gx,y:u.gy})}}else{fly(u,d,u.fx+10,u.fy-6);if(u.fy<-6||u.fx>S.n+6)kill(u,1)}return}
  if(u.k==='carry'){const j=u.job;
-  if(u.cg){const c=get(u.cg);if(!c){u.cg=0;return}const D=fly(u,d,j.x,j.y,1);c.fx=u.fx;c.fy=u.fy;c.d=c.td=u.d;if(D<.3){const s=freeNear(...inT(j.x+.5,j.y+.5),9,c.k);if(s){putAt(c,s);c.cl=0;u.cg=0;u.job=0;for(let i=0;i<4;i++)puff(cx(c),cy(c),'dust')}}return}
+  if(u.cg){const c=get(u.cg);if(!c){u.cg=0;return}if(j.why==='field'&&S.t%10===0&&wormAt(j.x,j.y)<9){const b=S.blds.find(b=>b.p===u.p&&b.k==='refin');if(b){const[x,y]=gate(b);j.x=HX(x,y);j.y=HY(y);j.why='worm';c.o={k:'harvest'}}}const D=fly(u,d,j.x,j.y,1);c.fx=u.fx;c.fy=u.fy;c.d=c.td=u.d;if(D<.3){const s=freeNear(...inT(j.x+.5,j.y+.5),9,c.k);if(s){putAt(c,s);c.cl=0;u.cg=0;u.job=0;for(let i=0;i<4;i++)puff(cx(c),cy(c),'dust')}}return}
   if(j){const c=get(j.id);if(!c||c.in||c.up){u.job=0;return}if(fly(u,d,c.fx,c.fy,1)<.3){for(const q of[idx(c.x,c.y),idx(c.px,c.py)])if(occ[q]===c.i)occ[q]=0;c.up=u.i;c.path=null;u.cg=c.i}return}
   const h=S.blds.find(b=>b.p===u.p&&b.k==='tech')||S.blds.find(b=>b.p===u.p);if(h)fly(u,d,cx(h)-.5+Math.cos(S.t/60+u.i)*2.2,cy(h)-.5+Math.sin(S.t/60+u.i)*2.2);return}
  let t=u.tg&&get(u.tg);if(t&&(t.in||t.up||t.k!=='worm'&&!foe(u.p,t.p)))t=null;
@@ -680,6 +696,7 @@ function tick(){S.t++;pathBudget=S.n>70?6:9;
  for(const b of [...S.blds])if(!b.dead)tickBld(b);
  const us=S.units,off=S.t%Math.max(1,us.length);for(let i=0;i<us.length;i++){const u=us[(i+off)%us.length];if(!u.dead)tickUnit(u)}
  tickShots();
+ if(S.t%10===0)for(const b of S.blds)if(b.k==='refin'&&!b.kit&&!b.dead)giveCarry(b);
  if(S.t%10===0)for(let p=0;p<S.hs.length;p++)power(p);
  if(S.t%(TPS*50)===1)market();
  S.hs.forEach((h,p)=>{h.st=Math.min(h.st,h.cr);if(!h.ai&&h.st>h.cap+7){h.cr-=h.st-h.cap;h.st=h.cap}   // starting money is spent first; spice in a lost silo is gone
@@ -772,7 +789,7 @@ const TIER=[0,
  {cr:2000,n:48,w:2,st:{quad:2,tank:2}},{cr:2800,n:48,w:2,st:{quad:2,tank:2}},{cr:4000,n:48,w:2,st:{quad:2,tank:3}},{cr:5000,n:48,w:2,st:{tank:3,launch:2}}];
 const MISS=[[0, // AURIC
  ['First harvest','q3000',1,1,'Build a windtrap, then a refinery. The harvester brings spice by itself. Only spice in storage counts, so add a silo. Lay concrete slabs first: buildings on bare rock wear down.'],
- ['Water and spice','q6000',2,1,'The settlers need supplies. A refinery stores only 1,000 credits, a silo 4,000. Train infantry against patrols.'],
+ ['Water and spice','q6000',2,1,'The settlers need supplies. A refinery stores only 1,000 credits, a small silo 1,300. Train infantry against patrols.'],
  ['The long watch','h7',2,1,'Raiders are coming for our settlers. Hold the base until help arrives. Barracks and light cars are your shield. Heavy barracks are open too, and an upgraded light factory makes quads.'],
  ['First blood','k',3,1,'Diplomacy has failed. Destroy the enemy base. Something large lives under the sand, so cross it quickly.'],
  ['Silent radar','tradar',3,1,'An enemy radar outpost reads every order we send. Find it and destroy it.'],
@@ -821,7 +838,7 @@ const MISS=[[0, // AURIC
  ['The insured base','h8',4,1,'The insurance starts in eight minutes. Until then keep the base in one piece. Upgraded heavy barracks train squads of three.'],
  ['Heavy argument','k',4,1,'The heavy factory is open. Some talks need a tank on the table.'],
  ['Friendly fire sale','cheavy',5,1,'Why build a factory when one stands over there? Damage it badly, then send light infantry with the papers.'],
- ['Air freight','q10000',5,1,'Carryalls from the air factory double our harvest. Get them early and keep rockets near the fields.'],
+ ['Air freight','q10000',5,1,'Every refinery brings its own carryall. The air factory builds more, so send harvesters far and keep rockets near the fields.'],
  ['New branch','k',5,1,'We open a branch on their land. The base truck is all you get.',1],
  ['Market day','k',6,1,'The starport sells vehicles, and prices change every minute. Buy low and attack early.'],
  ['Closed competition','tport',6,1,'They undercut our prices. Destroy their starport.'],
@@ -1048,7 +1065,7 @@ function panel(force){if(!S||demo)return;const h=S.hs[0],H=h.h;$('cr').textConte
    if(b.k==='pal')s+=`<button class="btn wide ${h.pal>=1?'hot':''}" data-a="palace" ${h.pal>=1?'':'disabled'}>${HOUSES[H].pal}</button><div class="nt">Charges in about four minutes.</div>`;
    else if(b.k==='port'){s+=`<div class="nt">${h.ordT?'A frigate is on its way. You can add up to six vehicles.':'Buy at today’s prices. A frigate brings the order.'}</div><div class="grid">`+Object.keys(h.price).filter(k=>U[k].m<=S.tech).map(k=>{const q=h.ord.filter(x=>x===k).length;return item(k,H,h.price[k],h.cr<h.price[k]||h.ord.length>=6?'no':'',q||'',U[k].n)}).join('')+'</div>'}
    else if(PROD.includes(b.k))s+='<div class="grid">'+makeList(b).filter(k=>tech(0,k)&&(b.k!=='yard'||k!=='yard')).map(k=>{const c=canMake(b,k),d=B[k]||U[k],sd=b.sk===k,on=b.q[0]===k||sd,dn=sd?b.sd:b.done,q=b.q.filter(x=>x===k).length;let nt=d.n;if(c==='up')nt='Needs an upgrade';if(c==='need')nt='Needs '+B[d.need].n.toLowerCase();return item(k,H,d.cost,(c?'no ':'')+(on&&dn?'done':'')+(on&&!dn?'mk':''),b.k!=='yard'&&q>1?q:'',nt,on&&dn)}).join('')+'</div>';
-   if(b.k==='refin'||b.k==='silo')s+=`<div class="nt">In storage ${Math.floor(h.st).toLocaleString('en-US')} of ${h.cap.toLocaleString('en-US')}</div>`;if((b.sl??1)<1)s+='<div class="nt">Partly on bare rock: it wears down. Repair it to finish the foundation.</div>'}}
+   if(V.cap)s+=`<div class="nt">In storage ${Math.floor(h.st).toLocaleString('en-US')} of ${h.cap.toLocaleString('en-US')}</div>`;if((b.sl??1)<1)s+='<div class="nt">Partly on bare rock: it wears down. Repair it to finish the foundation.</div>'}}
  else if(us.length){const by={};us.forEach(u=>by[u.k]=(by[u.k]||0)+1);const k=us[0].k;W=us.length===1?us[0]:null;V=U[k];s+=us.length===1?`<div class="who"><img src="${icon(k,H)}" alt=""><div style="flex:1"><b>${V.n}</b><small data-st></small><div class="hp"><i></i></div></div></div>`:`<div class="grid">${Object.keys(by).map(k=>item(k,H,by[k],'','',U[k].n)).join('')}</div>`;
   s+=`<div class="acts"><button class="btn" data-a="move">Move</button><button class="btn" data-a="attack" ${us.some(u=>armed(u)||u.k==='sabo')?'':'disabled'}>Attack</button><button class="btn" data-a="stop">Guard</button>`;if(us.some(u=>u.k==='harv'))s+='<button class="btn" data-a="harvest">Harvest</button><button class="btn" data-a="unload">Unload</button>';if(k==='mcv'&&us.length===1)s+='<button class="btn hot" data-a="deploy">Deploy</button>';if(hasB(0,'rep')&&us.some(u=>U[u.k].arm!=='i'&&!U[u.k].air))s+='<button class="btn" data-a="mend">To repair</button>';s+='<button class="btn" data-a="none">Deselect</button></div>'}
  else if(o.length){const e=o[0];W=e;V=U[e.k]||B[e.k];s=e.k==='worm'?`<div class="who"><div><b>Sandworm</b><small>Eats everything that drives on sand. Rock is safe.</small><div class="hp"><i></i></div></div></div>`:`<div class="who"><img src="${icon(e.k,S.hs[e.p].h)}" alt=""><div style="flex:1"><b>${V.n}</b><small>${HOUSES[S.hs[e.p].h].n}</small><div class="hp"><i></i></div></div></div>`}
@@ -1081,7 +1098,7 @@ function events(){if(S&&!demo&&!S.over)sideGhost();for(const e of EV){if(demo)co
  case'baseatk':sfx('alarm');ping(e.x,e.y);toast('Our base is under attack','bad');say('Our base is under attack');break;case'harvatk':sfx('alarm');ping(e.x,e.y);toast('A harvester is under attack','bad');say('Harvester under attack');break;
  case'worm':sfx('worm');ping(e.x,e.y,'#ff40d0');toast('Worm sign! Move vehicles to rock','bad');say('Warning. Worm sign.');break;case'eat':if(!e.p){sfx('worm');toast(`The worm swallowed our ${U[e.vk].n.toLowerCase()}`,'bad')}else if(on>.1)sfx('worm');break;case'wormgo':if(on>.1)toast('The worm dives away','good');break;
  case'bdie':if(!e.p){toast('We lost a building','bad')}else if(on>.05)toast('Enemy building destroyed','good');break;case'capt':toast(e.p?'The enemy captured our building':'Building captured',e.p?'bad':'good');say(e.p?'Building lost':'Building captured');break;
- case'full':toast('Spice storage is full: harvesters wait. Build silos','bad');say('Silos needed');break;case'nospice':toast('No known spice. Explore the desert','bad');break;case'bloom':toast('A spice bloom burst: new spice field','good');break;case'dock':if(on>.1)sfx('cash');break;
+ case'rescue':toast('Worm! A carryall is picking up the harvester','bad',2600);break;case'full':toast('Spice storage is full: harvesters wait. Build silos','bad');say('Silos needed');break;case'nospice':toast('No known spice. Explore the desert','bad');break;case'bloom':toast('A spice bloom burst: new spice field','good');break;case'dock':if(on>.1)sfx('cash');break;
  case'arrive':toast('The frigate has landed','good');say('Reinforcements have arrived');break;case'freeharv':toast('A spare harvester has arrived','good');break;case'repaired':toast('Repairs complete','good',1800);break;
  case'turn':if(!e.p)toast('Enemy vehicle changed sides','good');else if(on>.1)toast('Our vehicle was turned by gas','bad');break;
  case'launch':sfx('alarm');toast(e.p?'Warning: enemy missile launched':'Iron Fist launched',e.p?'bad':'good');say('Missile launched');break;case'nuke':sfx('nuke',1);break;case'allies':toast(e.p?'Enemy desert fighters are coming':'Desert fighters joined us',e.p?'bad':'good');break;case'sabo':toast(e.p?'An enemy saboteur is near':'Saboteur ready. Send them to an enemy building',e.p?'bad':'good');break;
@@ -1136,7 +1153,7 @@ function finish(w){paused=true;try{speechSynthesis.cancel()}catch(e){}vq=0;say(w
 function victory(c){scr(`${adviser(c.h).replace('<svg','<svg style="width:min(240px,50vw)"')}<h2 style="font-size:58px;color:var(--hot)">The planet is ours</h2><p style="font-size:22px;max-width:30em;text-align:center;margin:0">Twenty missions, every enemy base in ruins. House ${HOUSES[c.h].n} rules the sands.</p><p style="font-size:26px;margin:0">${rankOf(c.sc/LAST)} · ${c.sc.toLocaleString('en-US')} points</p><button class="btn wide" id="bk">Main menu</button>`);store.del('d.auto');store.del('m.auto');$('bk').onclick=title}
 function pauseMenu(){if(!S||demo)return;auto();const m=S.camp;scr(`<h2>Paused</h2><button class="btn wide hot" id="p1">Resume</button><button class="btn wide" id="p2">Save game</button><button class="btn wide" id="p3">Load game</button><button class="btn wide" id="p4">Settings</button><button class="btn wide" id="p5">How to play</button><button class="btn wide" id="p6">Main menu</button><small style="color:var(--dim);font-size:16px">${esc(S.name)}${m?': '+(mis(m.h,S.mission)||{t:''}).t:''}. The game is autosaved.</small>`);$('p1').onclick=resume;$('p2').onclick=()=>slots('save');$('p3').onclick=()=>slots('load');$('p4').onclick=()=>settings(pauseMenu);$('p5').onclick=()=>help(pauseMenu);$('p6').onclick=title}
 function settings(back){scr(`<h2>Settings</h2><div class="row"><span class="lb">Speed</span>${seg('speed',['Slow','Normal','Fast'],opt.speed)}</div><div class="row"><span class="lb">Sounds</span>${seg('snd',['Off','On'],opt.snd)}</div><div class="row"><span class="lb">Music</span>${seg('mus',['Off','On'],opt.mus)}</div><div class="row"><span class="lb">Voice</span>${seg('voice',['Off','On'],opt.voice)}</div><div class="row"><span class="lb">Hex grid</span>${seg('grid',['Off','On'],opt.grid)}</div><div class="row"><span class="lb">Scrolling</span>${[['edge','Screen edge'],['kbd','Keyboard'],['rdrag','Hold right button']].map(([k,t])=>`<label class="chk"><input type="checkbox" data-c="${k}" ${opt[k]?'checked':''}>${t}</label>`).join('')}</div><button class="btn wide" id="bk">Done</button>`);const f=k=>v=>{opt[k]=v;saveOpt();audio();gains()};segs({speed:f('speed'),snd:f('snd'),mus:f('mus'),voice:f('voice'),grid:f('grid')});$('scr').querySelectorAll('[data-c]').forEach(e=>e.onchange=()=>{opt[e.dataset.c]=e.checked?1:0;saveOpt();sfx('click')});$('bk').onclick=back}
-function help(back){scr(`<h2>How to play</h2><div class="help"><div><h3>Economy</h3><p>The harvester collects spice and unloads at the refinery by itself. A refinery stores 1,000 credits, a silo 4,000. When the stores are full, harvesters wait with their load. Spice in a lost silo is gone.</p><p>Windtraps make power. Without enough of it production slows down and the radar goes dark.</p><h3>Building</h3><p>Pick a building in the panel. When it is ready, place it on rock next to your base. Lay slabs of 1 or 3 hexes first, or the building starts damaged. Slabs and walls are made next to the main building and never hold it up. A finished one appears under the cursor by itself and the next one starts at once; right click or Cancel stops it. Ctrl + wheel or the Rotate button turns a building. Upgrade the yard for slabs of 7.</p><h3>Desert</h3><p>Worms eat anything on sand. Rock is safe. Driving over an orange bloom makes a new spice field, but hurts.</p></div><div><h3>Army</h3><p>Tanks roll over infantry. Troopers and rockets hit aircraft. Foot soldiers capture enemy buildings that are almost destroyed.</p><p>“Attack” on empty ground sends the army forward, fighting on the way.</p><h3>Touch</h3><p>Tap a unit, then tap a place or an enemy. Drag to look around, pinch to zoom, press and hold to draw a frame.</p><h3>Mouse and keys</h3><p>Left button selects and draws a frame, right button gives orders. Wheel zooms, Ctrl + wheel turns a building. Scroll with the screen edge, WASD or arrows, or by holding the right button: each can be switched off in the settings.</p><p>F attack, M move, X guard, E whole army, B build, H home, Ctrl+1–9 groups, P pause, F5 save.</p></div></div><button class="btn wide" id="bk">Back</button>`);$('bk').onclick=back}
+function help(back){scr(`<h2>How to play</h2><div class="help"><div><h3>Economy</h3><p>The harvester collects spice and unloads at the refinery by itself. Every refinery comes with a harvester and a carryall that flies it on long trips. A refinery stores 1,000 credits, a silo of 1 hex 1,300, of 3 hexes 4,000 (from mission 4). When the stores are full, harvesters wait with their load. Spice in a lost silo is gone.</p><p>Windtraps make power. Without enough of it production slows down and the radar goes dark.</p><h3>Building</h3><p>Pick a building in the panel. When it is ready, place it on rock next to your base. Lay slabs of 1 or 3 hexes first, or the building starts damaged. Slabs and walls are made next to the main building and never hold it up. A finished one appears under the cursor by itself and the next one starts at once; right click or Cancel stops it. Ctrl + wheel or the Rotate button turns a building. Upgrade the yard for slabs of 7.</p><h3>Desert</h3><p>Worms eat anything on sand. Rock is safe. When a worm comes near a harvester, a free carryall takes it home. Driving over an orange bloom makes a new spice field, but hurts.</p></div><div><h3>Army</h3><p>Tanks roll over infantry. Troopers and rockets hit aircraft. Foot soldiers capture enemy buildings that are almost destroyed.</p><p>“Attack” on empty ground sends the army forward, fighting on the way.</p><h3>Touch</h3><p>Tap a unit, then tap a place or an enemy. Drag to look around, pinch to zoom, press and hold to draw a frame.</p><h3>Mouse and keys</h3><p>Left button selects and draws a frame, right button gives orders. Wheel zooms, Ctrl + wheel turns a building. Scroll with the screen edge, WASD or arrows, or by holding the right button: each can be switched off in the settings.</p><p>F attack, M move, X guard, E whole army, B build, H home, Ctrl+1–9 groups, P pause, F5 save.</p></div></div><button class="btn wide" id="bk">Back</button>`);$('bk').onclick=back}
 
 /* ---- main loop ---- */
 let pt=0,at=0;
