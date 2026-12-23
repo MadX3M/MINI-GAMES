@@ -606,12 +606,12 @@ function bigWheel(k,x,y,e,r,w){const n=20,ring=[[-.5,.8],[-.38,.97],[.38,.97],[.
   // tread
   for(const j of[-1,0,1]){const b=(i+(j?.5:0))/n*TAU,h=.3/n*TAU,c=(t,v,R)=>[x+Math.cos(b+t*h)*r*R,y+(j*.31+v*.12)*w,r+Math.sin(b+t*h)*r*R],R=j?1:1.03,B=[c(-1,-1,R),c(1,-1,R),c(1,1,R),c(-1,1,R)],o=[Math.cos(b),0,Math.sin(b)];k.face(B,[96,94,92],o);for(const[p,q,O]of[[0,1,[0,-1,0]],[2,3,[0,1,0]]]){const f=v=>v.map((t,i)=>i===1?t:(t-(i?r:x))*.93+(i?r:x));k.face([B[p],B[q],f(B[q]),f(B[p])],TYRE,O)}}}
  const s=y+e*w*.4;k.rod([x,s-e*w*.12,r],[x,s+e*w*.1,r],r*.25,mix(RIM,C.white,.12),10);k.rod([x,s,r],[x,s+e*w*.16,r],r*.12,C.steel,8);for(let i=0;i<8;i++){const a=i/8*TAU,q=[x+Math.cos(a)*r*.39,s-e*w*.03,r+Math.sin(a)*r*.39];k.rod(q,[q[0],q[1]+e*w*.07,q[2]],r*.045,C.dark,5)}}
-const QS=.00078,QX=.027,QD=-34;   // the turret ring stands over the middle of the unit
+const QS=.00078,QX=.027,QD=-74;   // the turret ring stands over the middle of the unit
 MU.quad=(m,H)=>{const k=new Tris(m,QS,QX),{m:G,a:V}=paintOf(H),D=C.dark,W=[36,40,48],ds=c=>mix(c,DUST,.5),up=[0,0,1],seam=mix(G,C.blk,.45);
  for(const e of[-1,1]){const y=v=>v*e,q=(x,Y,z)=>[x,Y*e,z],o=[0,e,.2],ol=[0,e,-.2];
-  for(const x of[-315,315]){bigWheel(k,x,y(293),e,133,122);
+  for(const x of[-315,315]){bigWheel(k,x,y(306),e,153,138);
    // wishbones, a damper with its spring and the drive shaft
-   for(const d of[-45,45])k.rod(q(x+d,95,175),q(x+d*.3,235,140),11,D,5);k.rod(q(x,60,165),q(x,235,133),13,C.gun,6);k.rod(q(x-30,120,330),q(x-10,215,165),9,C.steel,6);for(let i=0;i<6;i++){const t=.12+i*.13,f=t=>q(x-30+20*t,120+95*t,330-165*t);k.rod(f(t),f(t+.06),22,C.gun,8)}}
+   for(const d of[-45,45])k.rod(q(x+d,95,150),q(x+d*.3,245,158),11,D,5);k.rod(q(x,60,150),q(x,245,153),13,C.gun,6);k.rod(q(x-30,120,300),q(x-10,215,175),9,C.steel,6);for(let i=0;i<6;i++){const t=.12+i*.13,f=t=>q(x-30+20*t,120+95*t,300-125*t);k.rod(f(t),f(t+.06),22,C.gun,8)}}
   k.dz=QD;const N1=q(532,169,308),N2=q(480,158,215),B1=q(362,190,350),B2=q(118,247,353),B3=q(-117,247,353),B4=q(-204,226,353),B5=q(-483,221,353),W1=q(315,160,405),W2=q(262,118,498),F2=q(119,222,398),R1=q(108,150,520),R2=q(-208,150,520),K1=q(-272,190,430),T5=q(-443,192,413),E1=q(-448,205,278);
   const a1=q(-408,206,278),a2=q(-358,216,330),a3=q(-218,222,330),a4=q(-150,206,228),m1=q(122,206,228),f1=q(207,220,328),f2=q(345,188,328),f3=q(417,172,258);
   // upper sides
