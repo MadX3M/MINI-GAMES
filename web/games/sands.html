@@ -607,50 +607,58 @@ function bigWheel(k,x,y,e,r,w){const n=20,ring=[[-.5,.8],[-.38,.97],[.38,.97],[.
   for(const j of[-1,0,1]){const b=(i+(j?.5:0))/n*TAU,h=.3/n*TAU,c=(t,v,R)=>[x+Math.cos(b+t*h)*r*R,y+(j*.31+v*.12)*w,r+Math.sin(b+t*h)*r*R],R=j?1:1.03,B=[c(-1,-1,R),c(1,-1,R),c(1,1,R),c(-1,1,R)],o=[Math.cos(b),0,Math.sin(b)];k.face(B,[96,94,92],o);for(const[p,q,O]of[[0,1,[0,-1,0]],[2,3,[0,1,0]]]){const f=v=>v.map((t,i)=>i===1?t:(t-(i?r:x))*.93+(i?r:x));k.face([B[p],B[q],f(B[q]),f(B[p])],TYRE,O)}}}
  const s=y+e*w*.4;k.rod([x,s-e*w*.12,r],[x,s+e*w*.1,r],r*.25,mix(RIM,C.white,.12),10);k.rod([x,s,r],[x,s+e*w*.16,r],r*.12,C.steel,8);for(let i=0;i<8;i++){const a=i/8*TAU,q=[x+Math.cos(a)*r*.39,s-e*w*.03,r+Math.sin(a)*r*.39];k.rod(q,[q[0],q[1]+e*w*.07,q[2]],r*.045,C.dark,5)}}
 const QS=.00078,QX=.027,QD=-74;   // the turret ring stands over the middle of the unit
-MU.quad=(m,H)=>{const k=new Tris(m,QS,QX),{m:G,a:V}=paintOf(H),D=C.dark,W=[36,40,48],ds=c=>mix(c,DUST,.5),up=[0,0,1],seam=mix(G,C.blk,.45);
- for(const e of[-1,1]){const y=v=>v*e,q=(x,Y,z)=>[x,Y*e,z],o=[0,e,.2],ol=[0,e,-.2];
+/* the streamlined hull (ALEX: «кузов более обтекаемый»): a smooth skin over cross sections. Along x: half width w, shoulder height s, top t, bottom b */
+const HULL=[[-500,142,330,372,292],[-488,168,331,398,272],[-455,188,332,414,250],[-400,205,334,436,224],[-320,221,337,468,204],[-220,232,339,502,192],[-120,238,340,520,188],[-35,240,340,523,188],[60,239,338,520,188],[140,235,335,510,190],[205,229,331,484,194],[260,222,327,440,197],[310,215,322,404,200],[380,202,313,376,203],[450,182,301,347,207],[510,154,288,318,213],[542,122,278,298,224],[556,88,270,280,240]];
+/* smooth curve through the table */
+function hullAt(x){let i=0;while(i<HULL.length-2&&x>HULL[i+1][0])i++;const A=HULL[i],B=HULL[i+1],h=B[0]-A[0],u=clamp((x-A[0])/h,0,1),sl=(j,k)=>{const P=HULL[Math.max(0,j-1)],Q=HULL[Math.min(HULL.length-1,j+1)];return(Q[k]-P[k])/(Q[0]-P[0])*h};
+ return[1,2,3,4].map(k=>{const a=sl(i,k),b=sl(i+1,k),v=u*u,c=v*u;return A[k]*(2*c-3*v+1)+a*(c-2*v+u)+B[k]*(3*v-2*c)+b*(c-v)})}
+/* a point of the skin: t 0 on the shoulder, 1 on the middle line of the top, -1 on that of the bottom; e the side; h above the skin */
+function skin(x,t,e,h=0){const f=(x,t)=>{const[w,s,T,b]=hullAt(x);if(t<0){const a=-t*Math.PI/2;return[x,w*Math.max(0,Math.cos(a))**.6,s-(s-b)*Math.sin(a)**.9]}
+  // the side leans in up to .5, bends over to the roof up to .7, the roof is slightly arched
+  const r=(T-s),A=[1,0],B=[.76,.8],C1=[.66,.97],D=[0,1],L=(p,q,v)=>[lerp(p[0],q[0],v),lerp(p[1],q[1],v)],c=t<.5?[lerp(1,.76,t/.5)+Math.sin(t/.5*Math.PI)*.025,.8*t/.5]:t<.7?L(L(B,[.71,.95],(t-.5)/.2),L([.71,.95],C1,(t-.5)/.2),(t-.5)/.2):[lerp(.66,0,(t-.7)/.3),.97+.03*Math.sin((t-.7)/.3*Math.PI/2)];return[x,w*c[0],s+r*c[1]]},p=f(x,t);
+ if(h){const d=.012,T=clamp(t,-.985,.985),A=f(x-3,T),B=f(x+3,T),C1=f(x,T-d),D=f(x,T+d),u=B.map((v,i)=>v-A[i]),v=D.map((q,i)=>q-C1[i]);let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;if(Math.abs(t)>.985)n[1]=0;p.forEach((q,i)=>p[i]=q-n[i]/l*h)}
+ return[p[0],p[1]*e,p[2]]}
+/* a panel that follows the skin, h thick; Q its corners as [x,t]: two along the lower edge, two along the upper one */
+function skinPlate(k,e,Q,h,col,n=4,m=2,edge=mix(col,C.blk,.15)){const at=(u,v,H)=>{const L=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)],q=L(L(Q[0],Q[1],u),L(Q[3],Q[2],u),v);return skin(q[0],q[1],e,H)},c=at(.5,.5,-40);
+ const out=P=>P[0].map((v,i)=>(P[0][i]+P[2][i])/2-c[i]);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const P=[at(i/n,j/m,h),at((i+1)/n,j/m,h),at((i+1)/n,(j+1)/m,h),at(i/n,(j+1)/m,h)],M=(P[0][0]+P[2][0])/2,o=skin(M,lerp(Q[0][1],Q[3][1],(j+.5)/m),e,0),o2=skin(M,lerp(Q[0][1],Q[3][1],(j+.5)/m),e,10);k.face(P,col,o2.map((v,i)=>v-o[i]))}
+ if(h>4){const E=(a,b)=>{const P=[at(...a,0),at(...b,0),at(...b,h),at(...a,h)];k.face(P,edge,out(P))};for(let i=0;i<n;i++){E([i/n,0],[(i+1)/n,0]);E([i/n,1],[(i+1)/n,1])}for(let j=0;j<m;j++){E([0,j/m],[0,(j+1)/m]);E([1,j/m],[1,(j+1)/m])}}}
+MU.quad=(m,H)=>{const k=new Tris(m,QS,QX),{m:G,a:V}=paintOf(H),D=C.dark,W=[36,40,48],up=[0,0,1],seam=mix(G,C.blk,.45),low=mix(G,DUST,.55);
+ const X=[-500,-494,-486,-472,-450,-420,-385,-345,-300,-255,-210,-165,-120,-75,-30,15,60,105,150,190,230,270,310,350,390,425,460,490,515,533,546,556],T=[-1,-.8,-.55,-.3,-.12,0,.08,.17,.27,.38,.5,.62,.75,.88,1];
+ for(const e of[-1,1]){const y=v=>v*e,q=(x,Y,z)=>[x,Y*e,z],S=(x,t,h=0)=>skin(x,t,e,h),pan=(Q,h,col,n,m,g)=>skinPlate(k,e,Q,h,col,n,m,g),box=(x0,x1,t0,t1)=>[[x0,t0],[x1,t0],[x1,t1],[x0,t1]],line=(x0,t0,x1,t1,w,n=3)=>{const L=Math.abs(x1-x0)>1;pan(L?[[x0,t0],[x1,t1],[x1,t1+w*.006],[x0,t0+w*.006]]:[[x0,t0],[x0+w,t0],[x0+w,t1],[x0,t1]],2.2,seam,L?n:1,L?1:n)},nail=(x,t,c=G)=>pan(box(x-3.5,x+3.5,t-.011,t+.011),3,mix(c,C.blk,.4),1,1);
   for(const x of[-315,315]){bigWheel(k,x,y(306),e,153,138);
    // wishbones, a damper with its spring and the drive shaft
    for(const d of[-45,45])k.rod(q(x+d,95,150),q(x+d*.3,245,158),11,D,5);k.rod(q(x,60,150),q(x,245,153),13,C.gun,6);k.rod(q(x-30,120,300),q(x-10,215,175),9,C.steel,6);for(let i=0;i<6;i++){const t=.12+i*.13,f=t=>q(x-30+20*t,120+95*t,300-125*t);k.rod(f(t),f(t+.06),22,C.gun,8)}}
-  k.dz=QD;const N1=q(532,169,308),N2=q(480,158,215),B1=q(362,190,350),B2=q(118,247,353),B3=q(-117,247,353),B4=q(-204,226,353),B5=q(-483,221,353),W1=q(315,160,405),W2=q(262,118,498),F2=q(119,222,398),R1=q(108,150,520),R2=q(-208,150,520),K1=q(-272,190,430),T5=q(-443,192,413),E1=q(-448,205,278);
-  const a1=q(-408,206,278),a2=q(-358,216,330),a3=q(-218,222,330),a4=q(-150,206,228),m1=q(122,206,228),f1=q(207,220,328),f2=q(345,188,328),f3=q(417,172,258);
-  // upper sides
-  k.face([N1,B1,W1],G,[.3,e,.5]);k.face([B1,B2,F2,W1],V,o);k.rivets([B1,B2,F2,W1],5,.05,V,o,.1);const FR=[W1,F2,R1,W2];k.face(FR,V,o);const DR=[B2,B3,R2,R1];k.face(DR,G,o);k.face([B3,B4,R2],G,o);k.face([B4,K1,R2],G,o);k.face([B4,B5,T5,K1],G,o);k.plate([B4,B5,T5,K1],[0,0,1,.36],2,V,o);k.plate(DR,[0,0,1,.09],2,mix(G,DUST,.4),o);k.plate([B3,B4,K1,R2],[0,0,1,.12],2,mix(G,DUST,.35),o);
-  // lower sides: arches in the second colour, the door part in the first, dust along the bottom
-  const L1=[B5,E1,a1,a2],L2=[B5,a2,a3,B4],L3=[B4,a3,a4,B3],L4=[a4,m1,B2,B3],L5=[B2,m1,f1],L6=[B2,f1,f2,B1],L7=[B1,f2,f3,N1];for(const P of[L1,L2,L3,L5,L6])k.face(P,V,ol);k.face(L4,G,ol);k.face(L7,G,ol);k.face([N1,f3,N2],G,ol);
-  k.plate(L4,[0,0,1,.3],1.5,ds(G),ol);k.plate([a4,B3,B4,a3],[0,0,.35,1],1.5,ds(V),ol);k.plate([m1,f1,f1,B2],[0,0,1,.3],1.5,ds(V),ol);k.plate([E1,a1,a2,B5],[0,0,1,.35],1.5,ds(V),ol);k.plate([N2,f3,f3,N1],[0,0,1,.45],1.5,ds(G),ol);
-  // arch lining and the sill
-  for(const[a,b]of[[a1,a2],[a2,a3],[a3,a4],[m1,f1],[f1,f2],[f2,f3]])k.face([a,b,[b[0],y(95),b[2]],[a[0],y(95),a[2]]],[44,42,44],[0,0,-1]);k.face([a4,m1,q(120,120,186),q(-150,120,186)],D,ol);
-  // side window with its visor
-  k.plate(FR,[.14,.2,.86,.78],2,W,o);k.plate(FR,[.2,.3,.5,.7],3,[92,112,128],o);k.plate(FR,[.08,.8,.92,.93],22,V,o);k.rivets(FR,5,.03,V,o,.08);
-  // door
-  k.frame(DR,[.08,.04,.66,.9],.022,3,seam,o);k.plate(DR,[.16,.62,.54,.78],3,W,o);k.frame(DR,[.14,.58,.56,.82],.025,5,mix(G,C.white,.12),o);for(const v of[.16,.72])k.plate(DR,[.03,v,.13,v+.1],9,mix(G,C.blk,.18),o);k.plate(DR,[.44,.3,.6,.36],10,D,o);k.frame(L4,[.32,.3,.9,1],.022,3,seam,ol);k.rivets(DR,7,.014,G,o,.03);
-  // jerrycan
-  const CN=[q(-120,247,360),q(-212,226,360),q(-222,165,490),q(-125,165,490)];k.plate(CN,[.08,.06,.92,.86],34,mix([136,144,104],G,.25),o);k.frame(CN,[.2,.16,.8,.72],.05,38,[96,104,74],o);k.plate(CN,[.55,.84,.85,.97],26,D,o);
-  // storage tube, exhaust, steps
-  k.rod(q(-412,216,384),q(-292,216,390),19,C.gun,8);for(const x of[-400,-352,-304])k.rod(q(x-5,216,386),q(x+5,216,386),23,C.steel,8);k.rod(q(-118,205,262),q(-118,252,266),16,C.steel,8);k.rod(q(-118,252,266),q(-140,272,290),16,C.steel,8);k.rod(q(-140,272,290),q(-142,274,293),11,C.blk,8);
-  for(const[z,Y]of[[188,250],[128,268]]){k.block(-32,52,Math.min(y(Y-50),y(Y)),Math.max(y(Y-50),y(Y)),z,z+14,mix(RIM,C.blk,.25))}for(const x of[-20,40]){k.rod(q(x,206,240),q(x,232,192),7,D,5);k.rod(q(x,232,195),q(x,250,132),6,D,5)};
-  // cage tube, shackle, rear lamp
-  k.rod(q(-196,128,540),q(-318,134,540),13,C.steel,7);k.rod(q(-318,134,540),q(-432,158,436),13,C.steel,7);k.rod(q(-196,128,540),q(-190,128,516),13,C.steel,7);k.rod(q(-432,158,436),q(-440,160,408),13,C.steel,7);
-  k.rod(q(500,105,268),q(536,105,262),10,C.gun,6);k.rod(q(536,90,262),q(538,90,222),7,C.steel,5);k.rod(q(536,120,262),q(538,120,222),7,C.steel,5);k.rod(q(538,88,222),q(538,122,222),7,C.steel,5);k.block(-492,-470,Math.min(y(125),y(200)),Math.max(y(125),y(200)),322,350,C.red);k.rod(q(-474,110,380),q(-492,110,388),8,C.steel,5);k.dz=0;
- }
+  k.dz=QD;
+  // the skin and its two ends
+  for(let i=0;i<X.length-1;i++)for(let j=0;j<T.length-1;j++){const P=[S(X[i],T[j]),S(X[i+1],T[j]),S(X[i+1],T[j+1]),S(X[i],T[j+1])],M=[(X[i]+X[i+1])/2,(T[j]+T[j+1])/2],a=S(...M),b=S(...M,10);k.face(P,j<2?D:j<4?low:G,b.map((v,n)=>v-a[n]))}
+  for(const[x,o]of[[-500,-1],[556,1]])for(let j=0;j<T.length-1;j++)k.tri2([x,0,hullAt(x)[1]],S(x,T[j]),S(x,T[j+1]),j<2?D:G,[o,0,0]);
+  // a stripe of the house along the shoulder, wide over the wheels
+  pan([[-470,-.1],[-190,-.1],[-150,.1],[-470,.1]],4,V,8,2);pan([[130,-.12],[455,-.1],[500,.06],[110,.12]],4,V,9,2);for(const x of[-450,-390,-330,-270,-210,170,230,290,350,410])nail(x,.03,V);
+  // side window in its frame, a visor over it
+  pan([[118,.14],[292,.14],[214,.52],[112,.52]],5,V,5,4);pan([[134,.2],[262,.2],[212,.42],[130,.42]],6.5,W,4,2);pan([[142,.24],[190,.24],[176,.39],[139,.39]],7.5,[92,112,128],2,1);pan([[126,.44],[222,.44],[210,.49],[124,.49]],20,V,3,1);
+  // door with its slit, hinges and handle
+  line(-88,-.32,-88,.5,4,6);line(82,-.32,82,.5,4,6);line(-88,.5,86,.5,4,4);line(-88,-.32,86,-.32,4,4);pan(box(-44,44,.26,.42),4.5,mix(G,C.white,.12),2,2);pan(box(-34,34,.29,.39),6,W,2,1);for(const t of[-.2,.3])pan(box(76,98,t,t+.07),10,mix(G,C.blk,.18),1,1);pan(box(-70,-38,.08,.11),10,D,1,1);for(const t of[-.2,-.05,.1,.25,.4]){nail(-76,t);nail(70,t)}
+  // jerrycan let into the side, a tube, the exhaust, steps
+  pan([[-198,.14],[-116,.14],[-116,.46],[-190,.46]],20,mix([136,144,104],G,.25),2,3);pan([[-182,.2],[-132,.2],[-132,.39],[-178,.39]],23,[96,104,74],1,2);pan(box(-146,-128,.44,.49),24,D,1,1);
+  k.rod(S(-400,.16,10),S(-270,.16,10),17,C.gun,8);for(const x of[-388,-338,-288])k.rod(S(x-5,.16,10),S(x+5,.16,10),21,C.steel,8);k.rod(S(-122,-.3,-4),S(-122,-.3,26),15,C.steel,8);k.rod(S(-122,-.3,26),S(-150,-.22,38),14,C.steel,8);k.rod(S(-150,-.22,38),S(-153,-.21,39),10,C.blk,8);
+  for(const[z,Y]of[[206,250],[150,268]])k.block(-32,52,Math.min(y(Y-46),y(Y)),Math.max(y(Y-46),y(Y)),z,z+13,mix(RIM,C.blk,.25));for(const x of[-20,40]){k.rod(q(x,200,240),q(x,234,212),7,D,5);k.rod(q(x,234,212),q(x,250,155),6,D,5)}
+  // half of the windscreen: a frame of the house, a slit, a visor and hinges
+  pan([[318,.56],[318,1],[222,1],[236,.56]],5,V,4,4);pan([[298,.62],[298,1],[256,1],[260,.62]],6.5,W,3,2);if(e>0)pan([[292,.7],[292,.86],[266,.86],[268,.7]],7.5,[92,112,128],1,1);pan([[256,.6],[256,1],[242,1],[244,.6]],22,V,3,1);pan([[330,.72],[330,.8],[312,.8],[312,.72]],12,V,1,1);pan([[246,.72],[246,.8],[226,.8],[228,.72]],24,mix(V,C.white,.12),1,1);
+  // bonnet seams, roof seams, rivets
+  line(330,.72,512,.72,4,6);line(420,.3,420,1,4,6);line(-215,.6,-215,1,4,4);for(const x of[345,390,435,480])nail(x,.66);for(const x of[-190,-140,-90,-40,10,60,110,160])nail(x,.56);
+  // engine cover with its slots
+  pan([[-430,.6],[-238,.6],[-238,1],[-430,1]],14,V,5,3);for(let i=0;i<6;i++)pan(box(-416+i*28,-404+i*28,.68,.9),16,D,1,2);
+  // a rail laid along the tail, the shackle, lamps
+  const R=[-196,-250,-310,-370,-425,-462].map((x,i)=>S(x,.5-i*.012,i===0||i===5?2:22));for(let i=0;i<5;i++)k.rod(R[i],R[i+1],11,C.steel,7);
+  k.rod(q(520,86,262),q(562,86,254),9,C.gun,6);k.rod(q(562,72,254),q(564,72,218),7,C.steel,5);k.rod(q(562,100,254),q(564,100,218),7,C.steel,5);k.rod(q(564,70,218),q(564,102,218),7,C.steel,5);
+  pan([[-497,.1],[-478,.1],[-478,.32],[-497,.32]],7,C.red,2,1);pan([[508,.1],[534,.1],[530,.34],[504,.34]],6,[250,232,180],2,1);k.dz=0}
  k.dz=QD;
- const g=(x,Y,z)=>[[x,-Y,z],[x,Y,z]],ST=(a,b)=>[a[0],b[0],b[1],a[1]],N1=g(532,169,308),N2=g(480,158,215),W1=g(315,160,405),W2=g(262,118,498),R1=g(108,150,520),R2=g(-208,150,520),K1=g(-272,190,430),T5=g(-443,192,413),B5=g(-483,221,353),E1=g(-448,205,278);
- // underbody, nose, bonnet
- k.block(-440,440,-95,95,170,345,D);k.face(ST(N2,N1),G,[1,0,.3]);k.plate(ST(N2,N1),[0,0,.4,1],1.5,ds(G),[1,0,.3]);k.block(418,486,-90,90,165,222,D);const HD=ST(N1,W1);k.face(HD,G,up);for(const v of[.27,.73])k.plate(HD,[.02,v-.007,.98,v+.007],2,seam,up);for(const[u,a,b]of[[.42,.27,.73],[.7,0,.27],[.7,.73,1]])k.plate(HD,[u-.01,a,u+.01,b],2,seam,up);k.rivets(HD,6,.012,G,up,.06);k.rivets(ST(N2,N1),2,.012,G,[1,0,0],.2);
- // windscreen: a slit in a frame of the second colour, a visor over it, hinges
- const WS=ST(W1,W2),wo=[1,0,.5];k.face(WS,V,wo);k.plate(WS,[.26,.09,.74,.91],2,W,wo);k.plate(WS,[.36,.14,.56,.5],3,[92,112,128],wo);k.plate(WS,[.76,.04,.93,.96],30,V,wo);for(const v of[.2,.74]){k.plate(WS,[.9,v,1,v+.08],36,mix(V,C.white,.12),wo);k.plate(HD,[.9,v,1,v+.08],14,V,up)}k.rivets([WS[3],WS[0],WS[1],WS[2]],7,.02,V,wo,.06);
- // roof
- const RF=ST(W2,R1),RT=ST(R1,R2);k.face(RF,G,up);k.face(RT,G,up);k.plate(RF,[.0,.01,.05,.99],3,seam,up);k.block(150,212,-92,-30,506,536,V,{t:[.7,.8]});k.block(-172,-128,70,116,518,527,mix(G,C.white,.1));k.block(-172,-128,-116,-70,518,527,mix(G,C.white,.1));k.rivets(RT,8,.012,G,up,.04);k.plate(RT,[.0,.0,.012,1],2.5,mix(G,C.white,.25),up);
- // engine bay and the tail
- k.face(ST(R2,K1),G,[-1,0,.7]);k.face(ST(K1,T5),mix(G,C.blk,.12),up);k.block(-420,-262,-112,112,408,474,V,{t:[.72,.8],sx:14});for(const e of[-1,1])for(let i=0;i<5;i++)k.block(-392+i*24,-382+i*24,e>0?66:-104,e>0?104:-66,440,470,D);k.plate(ST(K1,T5),[.2,.3,.8,.7],60,mix(G,C.white,.06),up);
- k.rod([-436,-160,430],[-436,160,430],13,C.steel,7);const RR=ST(B5,T5);k.face(RR,G,[-1,0,.3]);const RL=ST(E1,B5);k.face(RL,G,[-1,0,-.2]);k.plate(RL,[.05,.27,.95,.73],10,mix(G,C.blk,.1),[-1,0,-.2]);k.rod([-492,-110,388],[-492,110,388],9,C.steel,6);
- // aerial
- k.rod([-178,-128,518],[-180,-128,556],9,D,6,5);k.rod([-180,-128,556],[-190,-128,700],3,C.blk,4,2);
+ // cross bar of the rail, bumper, hatch, aerial
+ k.rod(skin(-425,.452,-1,22),skin(-425,.452,1,22),11,C.steel,7);k.block(470,556,-62,62,196,236,D);k.block(138,190,-88,-34,488,516,V,{t:[.7,.8],sx:-4});k.rod([-190,-120,488],[-192,-120,540],9,D,6,5);k.rod([-192,-120,540],[-204,-120,690],3,C.blk,4,2);
 };
 /* the turret: twin 30 mm guns in ribbed sleeves, a middle block, ammunition boxes with belts of brass at the sides */
 MU.quad_t=(m,H)=>{const k=new Tris(m,QS),{m:G,a:V}=paintOf(H);k.dz=QD;const L=mix(V,C.white,.14),Q=mix(V,C.blk,.2),up=[0,0,1];
- k.rod([0,0,518],[0,0,532],126,D2,24);k.rod([0,0,530],[0,0,540],108,Q,20);
+ k.rod([0,0,486],[0,0,532],126,D2,24);k.rod([0,0,530],[0,0,540],108,Q,20);
  k.block(-70,112,-46,46,538,600,V,{b:[.8,.9]});const T=k.block(-70,112,-46,46,600,662,V,{t:[.74,.9],sx:-12});k.rivets(T,2,.04,V,up,.16);
  k.block(-172,-52,-74,74,548,596,V,{b:[.84,.86]});const B=k.block(-172,-52,-74,74,596,646,V,{t:[.8,.8],sx:8});k.plate(B,[.12,.14,.88,.86],4,L,up);k.rivets(B,3,.03,V,up,.1);k.block(-184,-168,-50,50,566,622,Q);
  for(const e of[-1,1]){const y=v=>v*e,bl=(x0,x1,a,b,...r)=>k.block(x0,x1,Math.min(y(a),y(b)),Math.max(y(a),y(b)),...r);
