@@ -586,12 +586,13 @@ function findPath(u,tx,ty,o,r,avoid){
  const n=S.n,N=n*n;if(!G||G.length!==N){G=new Float32Array(N);PV=new Int32Array(N);STM=new Int32Array(N);CL=new Uint8Array(N);stamp=0}
  stamp++;HI.length=HF.length=0;const inf=U[u.k].arm==='i',f=o&&o.b?B[o.k].f:1,T=f===3?cells(o):null,H=T?(x,y)=>Math.min(hexd(x,y,T[0][0],T[0][1]),hexd(x,y,T[1][0],T[1][1]),hexd(x,y,T[2][0],T[2][1])):f===7?(x,y)=>Math.max(0,hexd(x,y,tx,ty)-1):(x,y)=>hexd(x,y,tx,ty);
  const ax=HX(tx,ty),ay=HY(ty),tie=(x,y)=>.001*Math.hypot(HX(x,y)-ax,HY(y)-ay);              // straighter lines among equal paths
- const s=idx(u.x,u.y);G[s]=0;STM[s]=stamp;PV[s]=-1;CL[s]=0;let bh=H(u.x,u.y),best=s,cnt=0,goal=-1;hpush(s,bh);
- while(HI.length){const i=hpop();if(CL[i])continue;CL[i]=1;const x=i%n,y=i/n|0,hh=H(x,y);if(hh<bh){bh=hh;best=i}if(hh<=r&&(i===s||!occ[i]||occ[i]===u.i)){goal=i;break}if(++cnt>4500)break;
+ const PMAX=Math.max(4500,N*.6),s=idx(u.x,u.y);G[s]=0;STM[s]=stamp;PV[s]=-1;CL[s]=0;let bh=H(u.x,u.y),best=s,cnt=0,goal=-1;hpush(s,bh);
+ while(HI.length){const i=hpop();if(CL[i])continue;CL[i]=1;const x=i%n,y=i/n|0,hh=H(x,y);if(hh<bh){bh=hh;best=i}if(hh<=r&&(i===s||!occ[i]||occ[i]===u.i)){goal=i;break}if(++cnt>PMAX)break;
   for(const[dx,dy]of NBR[y&1]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=n||Y>=n)continue;const j=Y*n+X;if(bm[j]||S.ter[j]===MNT&&!inf)continue;
    let c=S.ter[j]===DUNE?1.25:S.ter[j]===MNT?1.8:1;const q=occ[j];if(q&&q!==u.i)c+=avoid?avoid>1?30:7:1.5;
    const g=G[i]+c;if(STM[j]!==stamp||g<G[j]&&!CL[j]){STM[j]=stamp;CL[j]=0;G[j]=g;PV[j]=i;hpush(j,g+H(X,Y)+tie(X,Y))}}}
- const p=[];let e=goal>=0?goal:best;while(e!==s&&e>=0){p.push(e);e=PV[e]}return p}
+ pathBudget-=cnt/2500;const p=[];let e=goal>=0?goal:best;   // long searches use up more of the tick
+ while(e!==s&&e>=0){p.push(e);e=PV[e]}return p}
 function goTo(u,x,y,o=null,r=0){if(pathBudget<=0)return false;pathBudget--;u.path=findPath(u,x,y,o,r,u.av||0);u.av=0;u.wt=0;return true}
 function halt(u){u.path=null}
 function order(u,o){u.o=o;u.tg=0;u.tries=0;u.path=null;u.cap=0;if(o.k==='move'||o.k==='amove'){u.hx=o.x;u.hy=o.y}else if(o.k==='guard'){u.hx=u.x;u.hy=u.y}}
@@ -930,9 +931,10 @@ const rankOf=s=>RANKS.filter(r=>s>=r[0]).pop()[1];
 /* ===== campaign missions: twenty for every house =====
    [title, goal, tech 1-9, enemies, briefing, start with a base truck]
    goal: q credits of spice lying in storage | k destroy everything | h hold out for minutes | t destroy buildings of a kind | c capture a building of a kind */
+/* n: side of the map; ALEX 2026-12-23: twice as wide and twice as long as before */
 const TIER=[0,
- {cr:1000,n:36,w:0,st:{inf:3}},{cr:1200,n:40,w:0,st:{inf:3,trike:1}},{cr:1500,n:40,w:1,st:{inf:3,trike:2}},{cr:1600,n:44,w:1,st:{trike:2,quad:1}},{cr:1800,n:44,w:1,st:{quad:2,tank:1}},
- {cr:2000,n:48,w:2,st:{quad:2,tank:2}},{cr:2800,n:48,w:2,st:{quad:2,tank:2}},{cr:4000,n:48,w:2,st:{quad:2,tank:3}},{cr:5000,n:48,w:2,st:{tank:3,launch:2}}];
+ {cr:1000,n:72,w:0,st:{inf:3}},{cr:1200,n:80,w:0,st:{inf:3,trike:1}},{cr:1500,n:80,w:1,st:{inf:3,trike:2}},{cr:1600,n:88,w:1,st:{trike:2,quad:1}},{cr:1800,n:88,w:1,st:{quad:2,tank:1}},
+ {cr:2000,n:96,w:2,st:{quad:2,tank:2}},{cr:2800,n:96,w:2,st:{quad:2,tank:2}},{cr:4000,n:96,w:2,st:{quad:2,tank:3}},{cr:5000,n:96,w:2,st:{tank:3,launch:2}}];
 const MISS=[[0, // AURIC
  ['First harvest','q3000',1,1,'Build a windtrap, then a refinery. The harvester brings spice by itself. Only spice in storage counts; the refinery holds 5,000. Lay concrete slabs first: buildings on bare rock wear down.'],
  ['Water and spice','q6000',2,1,'The settlers need supplies. A refinery stores 5,000 credits, a small silo 1,300 more. Train infantry against patrols.'],
