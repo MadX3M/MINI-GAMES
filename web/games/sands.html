@@ -1051,7 +1051,7 @@ function frame(){const z=cam.z,Z=z*DPR,X=v=>(v-cam.x)*Z,Y=v=>(v-cam.y)*Z,n=S.n,a
  L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L)o.b?drawB(o,X,Y,Z):drawU(o,X,Y,Z);
  for(const u of S.units)if(u.in&&!u.dead){const b=get(u.in);if(b&&!B[b.k].gar&&seenAt(cx(b),cy(b))){const D0=(b.rot||0)*PI/3,s=uSpr(u.k,S.hs[u.p].h,D0),[ax,ay]=turn(b.rot,0,b.k==='refin'?.86:.1),x=cx(b)+ax,y=cy(b)+ay;draw(g,s,X(x),Y(y)-.08*Z,Z*UZ);const h=U[u.k];if(h.tur)draw(g,uSpr(u.k+'_t',S.hs[u.p].h,D0),X(x),Y(y)-.08*Z,Z*UZ)}}
  // who sits in the bunkers: a dot for every place
- for(const b of S.blds)if(B[b.k].gar&&!b.p&&vis(cx(b),cy(b),2)){const n=B[b.k].gar,k=n-room(b),q=.13*Z,x=X(cx(b))-(n-1)*q/2,y=Y(cy(b))+.5*Z;for(let i=0;i<n;i++){g.fillStyle='#140a08';g.beginPath();g.arc(x+i*q,y,.062*Z,0,TAU);g.fill();g.fillStyle=i<k?'#7dff9a':'#5a4636';g.beginPath();g.arc(x+i*q,y,.04*Z,0,TAU);g.fill()}}
+ for(const b of S.blds)if(B[b.k].gar&&!b.p&&vis(cx(b),cy(b),2)){const n=B[b.k].gar,L=inside(b).flatMap(u=>Array(U[u.k].men).fill(u.k==='inf'?'#fff':'#ff8c1a')).sort(),q=.13*Z,x=X(cx(b))-(n-1)*q/2,y=Y(cy(b))+.5*Z;for(let i=0;i<n;i++){g.fillStyle='#140a08';g.beginPath();g.arc(x+i*q,y,.062*Z,0,TAU);g.fill();g.fillStyle=L[i]||'#5a4636';g.beginPath();g.arc(x+i*q,y,.04*Z,0,TAU);g.fill()}}
  // selection
  for(const id of sel){const o=get(id);if(!o){sel.delete(id);continue}if(!o.in&&!aloft(o))selBox(o,X,Y,Z)}
  const SB=shownB();if(SB&&!demo&&!sel.has(SB.i))selBox(SB,X,Y,Z);
