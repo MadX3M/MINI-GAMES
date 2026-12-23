@@ -727,9 +727,10 @@ function facets(k,F,B,R,zF,zB,zR,V,Q,L){const N=10,round=P=>{const A=[...P,...[.
  for(let i=1;i<=7;i++){const t=i/7,q=t**1.7;ring.push([b.map((p,j)=>[lerp(p[0],r[j][0],q),lerp(p[1],r[j][1],q)]),zB+(zR-3-zB)*Math.sin(t*PI/2)**.9])}for(const[c,h]of[[.9,zR-1],[.7,zR],[0,zR]])ring.push([r.map(p=>[lerp((R[0][0]+R[3][0])/2,p[0],c),p[1]*c]),h]);
  const X=(B[0][0]+B[3][0])/2,Z=zB-20;for(let i=0;i<ring.length-1;i++)for(let j=0;j<n;j++){const g=(j+1)%n,[A,z0]=ring[i],[D,z1]=ring[i+1],P=[[...A[j],z0],[...A[g],z0],[...D[g],z1],[...D[j],z1]];k.face(P,i<3?Q:i<9?V:mix(V,L,.5),[(A[j][0]+A[g][0])/2-X,(A[j][1]+A[g][1])/2,i<3?-40:i<9?60:900])}}
 /* a belt of links along a closed line, y0 to y1 wide */
-function trackBelt(k,L,y0,y1,step=36){const P=[];for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length],d=Math.hypot(b[0]-a[0],b[1]-a[1]);P.push([a,b,d])}const all=P.reduce((a,p)=>a+p[2],0),n=Math.round(all/step),at=t=>{t=(t%all+all)%all;for(const[a,b,d]of P){if(t<=d)return[lerp(a[0],b[0],t/d),lerp(a[1],b[1],t/d)];t-=d}return L[0]},w=all/n,ym=(y0+y1)/2;
- for(let i=0;i<n;i++){const a=at(i*w),b=at((i+1)*w);if(a[1]>165&&b[1]>165&&Math.abs(a[0])<400)continue;   // the upper run is under the hull
+function trackBelt(k,L,y0,y1,step=36,big){const P=[];for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length],d=Math.hypot(b[0]-a[0],b[1]-a[1]);P.push([a,b,d])}const all=P.reduce((a,p)=>a+p[2],0),n=Math.round(all/step),at=t=>{t=(t%all+all)%all;for(const[a,b,d]of P){if(t<=d)return[lerp(a[0],b[0],t/d),lerp(a[1],b[1],t/d)];t-=d}return L[0]},w=all/n,ym=(y0+y1)/2;
+ for(let i=0;i<n;i++){const a=at(i*w),b=at((i+1)*w);if(a[1]>(big?big[2]:165)&&b[1]>(big?big[2]:165)&&Math.abs(a[0])<400)continue;   // the upper run is under the hull
   const d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=[(b[0]-a[0])/d,(b[1]-a[1])/d],o=[t[1],-t[0]],q=(u,y,h)=>[a[0]+t[0]*u*d+o[0]*h,y,a[1]+t[1]*u*d+o[1]*h],O=[o[0],0,o[1]],pl=(u0,u1,Y0,Y1,h0,h1,col)=>{k.face([q(u0,Y0,h1),q(u1,Y0,h1),q(u1,Y1,h1),q(u0,Y1,h1)],col,O);for(const[Y,s]of[[Y0,-1],[Y1,1]])k.face([q(u0,Y,h0),q(u1,Y,h0),q(u1,Y,h1),q(u0,Y,h1)],mix(col,C.blk,.2),[0,s,0]);for(const[u,s]of[[u0,-1],[u1,1]])k.face([q(u,Y0,h0),q(u,Y1,h0),q(u,Y1,h1),q(u,Y0,h1)],mix(col,C.blk,.3),[t[0]*s,0,t[1]*s])};
+  if(big){pl(.02,.98,y0,y1,-9,5,[72,69,68]);pl(.16,.84,y0+3,y1-3,5,big[0]*.6,big[1]);pl(.3,.7,y0+6,y1-6,big[0]*.6,big[0],mix(big[1],C.white,.1));continue}
   pl(.06,.94,y0,y1,-9,4,[72,69,68]);pl(.3,.7,y0+4,ym-5,4,12,[98,95,92]);pl(.3,.7,ym+5,y1-4,4,12,[98,95,92])}}
 function roadWheel(k,x,y,e,z,r,G,teeth=0){const Y=d=>y+e*d;k.rod([x,Y(-34),z],[x,Y(0),z],r,TYRE,18);k.rod([x,Y(0),z],[x,Y(5),z],r*.76,mix(G,C.blk,.12),12);k.rod([x,Y(5),z],[x,Y(6),z],r*.58,mix(G,C.blk,.38),10);k.rod([x,Y(0),z],[x,Y(14),z],r*.32,G,8);k.rod([x,Y(14),z],[x,Y(19),z],r*.15,C.steel,5);for(let i=0;i<5;i++){const a=i/5*TAU,p=[x+Math.cos(a)*r*.46,Y(6),z+Math.sin(a)*r*.46];k.rod(p,[p[0],Y(10),p[2]],r*.08,C.dark,4)}for(let i=0;i<teeth;i++){const a=i/teeth*TAU,c=Math.cos(a),n=Math.sin(a);k.rod([x+c*r*.95,Y(-8),z+n*r*.95],[x+c*r*1.16,Y(-8),z+n*r*1.16],6,C.gun,5,3)}}
 const TNK=[[-520,250,198,212,176],[-508,280,205,232,174],[-470,296,211,248,186],[-400,302,213,254,194],[0,304,214,256,195],[200,303,213,253,195],[300,301,210,238,194],[400,298,201,213,189],[470,292,185,193,176],[515,278,167,174,153],[540,252,150,156,137],[548,222,144,148,139]];
@@ -824,53 +825,59 @@ MU.hover_t=(m,H)=>{const k=new Tris(m,KS),{m:G,a:V}=paintOf(H),D=C.dark,W=[36,40
  // roof: an eight-cornered hatch, sights, plates, aerials
  k.rod([-52,46,344],[-52,46,360],54,Q,22);k.rod([-52,46,360],[-52,46,367],54,Q,22,46);k.rod([-52,46,367],[-52,46,372],42,L,20,34);for(const x of[-88,-24])k.block(x,x+12,30,62,364,376,D);k.soft(14,57,-76,-34,340,370,Q);k.block(54,57,-68,-42,352,364,GLASS2);k.block(-118,-62,-78,-38,347,354,hiOf(V));k.block(-156,-128,-30,30,346,354,D);
  for(const[x,Y,h]of[[-128,-92,150],[-140,84,200]]){k.rod([x,Y,346],[x,Y,366],8,D,6,5);k.rod([x,Y,366],[x-12,Y,346+h],3,C.blk,4,2)}};
-/* ----- siege tank (ALEX 20:34: «сам, по рисунку из дюны»): a long low hull between two wide tracks under round covers, a broad round turret, two howitzers in one shield ----- */
+/* ----- siege tank (ALEX 20:34 and 20:39: after the Dune II picture, pressed to the ground): long and flat, armour over the middle of the tracks,
+   big coarse links and domed wheels bare at both ends, a low long turret, two howitzers coming out of one wedge ----- */
 const SS=.00088;
-const SGE=[[-545,186,188,210,150],[-528,204,206,238,128],[-480,212,220,262,108],[-380,216,228,272,90],[-100,218,230,274,84],[150,218,228,270,84],[270,214,214,246,88],[390,206,190,206,96],[480,194,162,172,104],[540,176,138,146,112],[556,158,130,134,120]];
-/* cover over a track. Along x: lower edge, top */
-const COV=[[-592,158,166],[-584,146,196],[-560,134,220],[-510,124,242],[-430,118,254],[-300,116,258],[0,116,258],[260,116,257],[380,122,250],[470,136,236],[540,154,214],[580,168,194],[592,174,180]],CY=[204,352];
-function cover(x,v,e,h=0){let i=0;while(i<COV.length-2&&x>COV[i+1][0])i++;const A=COV[i],B=COV[i+1],u=clamp((x-A[0])/(B[0]-A[0]),0,1),b=lerp(A[1],B[1],u),t=lerp(A[2],B[2],u),a=v*Math.PI,c=Math.cos(a),y=(CY[0]+CY[1])/2,w=(CY[1]-CY[0])/2*(1-.3*smooth(500,592,Math.abs(x)));   // v: 0 the outer edge, .5 the top, 1 the inner edge
+const SGE=[[-500,186,118,138,90],[-485,202,138,170,70],[-440,211,152,188,56],[-350,214,158,194,50],[0,214,158,195,50],[300,214,158,193,50],[380,212,148,180,54],[440,208,130,156,60],[500,198,108,124,66],[540,184,94,106,74],[552,172,88,96,84]];
+/* armour over a track. Along x: lower edge, top */
+const COV=[[-478,136,152],[-470,130,170],[-445,126,186],[-405,122,194],[-345,50,197],[-200,44,198],[200,44,198],[345,50,197],[405,122,192],[445,126,182],[470,130,166],[478,136,150]],CY=[200,352];
+const covAt=x=>{let i=0;while(i<COV.length-2&&x>COV[i+1][0])i++;const A=COV[i],B=COV[i+1],u=clamp((x-A[0])/(B[0]-A[0]),0,1);return[lerp(A[1],B[1],u),lerp(A[2],B[2],u)]};
+function cover(x,v,e,h=0){const[b,t]=covAt(x),a=v*Math.PI,c=Math.cos(a),y=(CY[0]+CY[1])/2,w=(CY[1]-CY[0])/2*(1-.12*smooth(400,478,Math.abs(x)));   // v: 0 the outer edge, .5 the top, 1 the inner edge
  return[x,(y+(w+h)*Math.sign(c)*Math.abs(c)**.42)*e,b+(t-b+h)*Math.max(0,Math.sin(a))**.5]}
-function coverPlate(k,e,x0,x1,v0,v1,h,col,n=1,m=1){for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=lerp(x0,x1,i/n),b=lerp(x0,x1,(i+1)/n),c=lerp(v0,v1,j/m),d=lerp(v0,v1,(j+1)/m),P=[cover(a,c,e,h),cover(b,c,e,h),cover(b,d,e,h),cover(a,d,e,h)],M=P.reduce((q,p)=>q.map((t,i)=>t+p[i]/4),[0,0,0]);k.face(P,col,[(M[0]-clamp(M[0],-430,380))*.5,M[1]-(CY[0]+CY[1])/2*e,(M[2]-130)*.9])}}
+function coverPlate(k,e,x0,x1,v0,v1,h,col,n=1,m=1){for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=lerp(x0,x1,i/n),b=lerp(x0,x1,(i+1)/n),c=lerp(v0,v1,j/m),d=lerp(v0,v1,(j+1)/m),P=[cover(a,c,e,h),cover(b,c,e,h),cover(b,d,e,h),cover(a,d,e,h)],M=P.reduce((q,p)=>q.map((t,i)=>t+p[i]/4),[0,0,0]);k.face(P,col,[(M[0]-clamp(M[0],-400,400))*.5,M[1]-(CY[0]+CY[1])/2*e,(M[2]-110)*.9])}}
+/* a band d high along the outer side, following the line L of [x,z] */
+function coverBand(k,e,L,d,h,col){const at=(x,z)=>{const[b,t]=covAt(x),v=Math.asin(clamp((z-b)/(t-b),0,.999)**2)/Math.PI;return cover(x,v,e,h)};for(let i=0;i<L.length-1;i++){const[A,B]=[L[i],L[i+1]],n=Math.max(1,Math.round(Math.abs(B[0]-A[0])/90));for(let j=0;j<n;j++){const p=[lerp(A[0],B[0],j/n),lerp(A[1],B[1],j/n)],q=[lerp(A[0],B[0],(j+1)/n),lerp(A[1],B[1],(j+1)/n)];k.face([at(...p),at(...q),at(q[0],q[1]+d),at(p[0],p[1]+d)],col,[0,e,.2])}}}
+/* a smooth tapering sleeve along x; rows of x, middle y, half width, bottom, top */
+function sleeve(k,T,col,n=20,E=.55){const P=(r,i)=>{const a=i/n*TAU,c=Math.cos(a),s=Math.sin(a),p=v=>Math.sign(v)*Math.abs(v)**E;return[r[0],r[1]+r[2]*p(c),(r[3]+r[4])/2+(r[4]-r[3])/2*p(s)]};for(let j=0;j<T.length-1;j++)for(let i=0;i<n;i++){const a=(i+.5)/n*TAU;k.face([P(T[j],i),P(T[j+1],i),P(T[j+1],i+1),P(T[j],i+1)],col,[(T[j][2]-T[j+1][2])/(T[j+1][0]-T[j][0]+1),Math.cos(a),Math.sin(a)])}
+ for(const[r,s]of[[T[0],-1],[T[T.length-1],1]])for(let i=0;i<n;i++)k.tri2([r[0],r[1],(r[3]+r[4])/2],P(r,i),P(r,i+1),col,[s,0,0])}
 MU.siege=(m,H)=>{SKIN=SGE;const k=new Tris(m,SS),{m:G,a:V}=paintOf(H),D=C.dark,W=[36,40,48],seam=mix(G,C.blk,.45),low=mix(G,DUST,.55),hi=mix(G,C.white,.1),GL=[92,112,128];
- const XS=[-545,-538,-526,-506,-480,-430,-330,-160,40,150,210,270,330,390,440,480,515,540,556],TS2=[-1,-.4,0,.2,.4,.5,.55,.6,.65,.7,.85,1],arc=(x,z,r,a,b,n=7)=>Array.from({length:n},(_,i)=>{const t=lerp(a,b,i/(n-1))*Math.PI/180;return[x+Math.cos(t)*r,z+Math.sin(t)*r]}),BELT=[[-400,14],[-133,14],[133,14],[400,14],...arc(500,130,70,-56,90),[250,190],[0,186],[-250,190],...arc(-500,132,70,90,236)];
- for(const e of[-1,1]){const y=v=>v*e,q=(x,Y,z)=>[x,Y*e,z],yb=(a,b)=>[Math.min(y(a),y(b)),Math.max(y(a),y(b))],S=(x,t,h=0)=>skin(x,t,e,h),pan=(Q,h,col,n,m)=>skinPlate(k,e,Q,h,col,n,m),pb=(x0,x1,t0,t1)=>[[x0,t0],[x1,t0],[x1,t1],[x0,t1]];
-  trackBelt(k,BELT,...yb(214,342),40);for(let i=0;i<7;i++)roadWheel(k,-387+i*129,y(332),e,76,60,G);roadWheel(k,500,y(328),e,130,52,G);roadWheel(k,-500,y(328),e,132,52,G,11);
+ const XS=[-500,-494,-485,-465,-440,-395,-350,-180,0,150,300,340,380,410,440,470,500,525,540,552],TS2=[-1,-.4,0,.2,.4,.5,.55,.6,.65,.7,.85,1],arc=(x,z,r,a,b,n=11)=>Array.from({length:n},(_,i)=>{const t=lerp(a,b,i/(n-1))*Math.PI/180;return[x+Math.cos(t)*r,z+Math.sin(t)*r]}),BELT=[...arc(500,92,76,-90,90),...arc(-500,92,76,90,270)];
+ for(const e of[-1,1]){const y=v=>v*e,q=(x,Y,z)=>[x,Y*e,z],yb=(a,b)=>[Math.min(y(a),y(b)),Math.max(y(a),y(b))],pan=(Q,h,col,n,m)=>skinPlate(k,e,Q,h,col,n,m),pb=(x0,x1,t0,t1)=>[[x0,t0],[x1,t0],[x1,t1],[x0,t1]],S=(x,t,h=0)=>skin(x,t,e,h);
+  // coarse links, and a domed wheel at each end
+  trackBelt(k,BELT,...yb(208,346),52,[26,mix(G,C.blk,.38),140]);for(const x of[-500,500]){k.rod(q(x,214,92),q(x,322,92),70,TYRE,20);k.soft(x-62,x+62,...yb(292,346),30,154,mix(G,C.blk,.22),{e:1,n:18,m:10});k.rod(q(x,340,92),q(x,352,92),20,C.steel,12);k.rod(q(x,352,92),q(x,356,92),11,C.dark,8);for(let i=0;i<6;i++){const a=i/6*TAU,p=q(x+Math.cos(a)*40,332,92+Math.sin(a)*40);k.rod(p,[p[0],p[1]+e*7,p[2]],5,D,5)}}
   for(let i=0;i<XS.length-1;i++)for(let j=0;j<TS2.length-1;j++){const P=[S(XS[i],TS2[j]),S(XS[i+1],TS2[j]),S(XS[i+1],TS2[j+1]),S(XS[i],TS2[j+1])],M=[(XS[i]+XS[i+1])/2,(TS2[j]+TS2[j+1])/2],a=S(...M),b=S(...M,10);k.face(P,j<1?D:G,b.map((v,n)=>v-a[n]))}
   for(const[x,o]of[[XS[0],-1],[XS[XS.length-1],1]])for(let j=0;j<TS2.length-1;j++)k.tri2([x,0,hullAt(x)[1]],S(x,TS2[j]),S(x,TS2[j+1]),G,[o,0,0]);
-  // the cover: a smooth shell, a stripe of the house along its shoulder, seams, bolts, a dusty lower edge
-  for(let i=0;i<COV.length-1;i++){const n=i>3&&i<7?3:2;coverPlate(k,e,COV[i][0],COV[i+1][0],0,1,0,G,n,14)}
-  coverPlate(k,e,-500,460,.004,.05,1.5,low,14);coverPlate(k,e,-520,480,.16,.3,3,V,18,3);for(const x of[-340,-170,0,170,340])coverPlate(k,e,x-2,x+2,.01,.8,4,seam,1,10);
-  for(let x=-470;x<450;x+=46)coverPlate(k,e,x-4,x+4,.085,.11,4,mix(G,C.blk,.4));for(const x of[500,520,540])coverPlate(k,e,x,x+9,.34,.66,4,mix(G,C.blk,.35),1,3);
-  // on the covers: crates, a rolled tarpaulin, tools, a headlamp in a hood
-  k.soft(-470,-372,...yb(236,322),250,300,mix([120,104,76],G,.3),{e:.3});for(const x of[-448,-398])k.block(x-4,x+4,...yb(234,324),252,302,D);
-  k.soft(392,452,...yb(252,306),232,282,G,{sx:-6,e:.55});k.rod(q(446,279,258),q(454,279,257),21,C.steel,14);k.rod(q(454,279,257),q(456,279,257),17,[250,236,190],14);
-  if(e<0){k.rod(q(60,330,262),q(330,330,260),6,[120,86,52],6);k.rod(q(300,330,261),q(352,330,260),17,C.steel,6,8)}else{k.rod(q(250,300,274),q(370,300,266),17,mix([136,144,104],G,.3),10);for(const x of[275,340])k.rod(q(x,300,273),q(x+9,300,272),19,D,10)}
-  // engine grilles in frames of the house, twin exhausts, tow hooks, tail and rear lamps
-  pan(pb(-470,-318,.58,.95),7,V,4,3);for(let i=0;i<8;i++)pan(pb(-457+i*17,-447+i*17,.63,.91),10,D,1,2);k.rod(q(-520,140,214),q(-572,140,220),24,C.gun,12);k.rod(q(-572,140,220),q(-573,140,220),17,C.blk,12);k.rod(q(-540,140,216),q(-550,140,217),28,C.steel,12);
-  k.rod(q(530,112,118),q(566,112,112),12,C.gun,7);k.rod(q(562,98,112),q(562,126,112),9,C.steel,6);k.block(-604,-590,...yb(262,300),168,184,C.red);k.face([q(540,0,130),q(540,160,130),q(480,170,66),q(480,0,66)],low,[1,0,-.5]);k.face([q(-540,0,170),q(-540,180,170),q(-500,180,80),q(-500,0,80)],mix(G,C.blk,.1),[-1,0,-.2]);
-  for(const x of[250,350,440])pan(pb(x,x+3,.56,1),2.2,seam,1,3)}
- // tub, the driver's hood in the middle with three slits, spare links on the nose, the turret ring
- k.block(-500,460,-206,206,60,180,D);k.soft(232,372,-72,72,206,286,G,{t:[.62,.8],sx:-18,e:.5});for(const Y of[-38,0,38]){k.block(330,346,Y-15,Y+15,244,258,W);k.block(345,348,Y-10,Y+10,247,255,GL)}k.rod([286,0,280],[286,0,288],38,hi,16,32);
- for(let i=0;i<6;i++){const Y=-96+i*33,z=hullAt(446)[2];k.block(426,462,Y,Y+28,z-10,z+12,[88,84,80],{t:[.8,.84]});k.block(438,450,Y+8,Y+20,z+12,z+18,[122,118,112])}
- k.rod([0,0,262],[0,0,276],196,D2,30)};
-MU.siege_t=(m,H)=>{const k=new Tris(m,SS),{m:G,a:V}=paintOf(H),D=C.dark,W=[36,40,48],L=mix(V,C.white,.13),Q=mix(V,C.blk,.2),GL=[92,112,128];k.rod([0,0,268],[0,0,280],186,D2,28);
- facets(k,[[196,96],[96,196],[-130,200],[-240,124]],[[236,104],[116,238],[-150,242],[-296,150]],[[120,66],[52,146],[-122,152],[-206,104]],278,314,386,V,Q,L);
- for(const e of[-1,1]){const q=(x,y,z)=>[x,y*e,z],yb=(a,b)=>[Math.min(a*e,b*e),Math.max(a*e,b*e)];
-  // smoke launchers on the cheeks, stowage at the sides, rails of the basket
-  for(let i=0;i<4;i++){const x=128-i*24,y=196+i*11;k.rod(q(x,y,322),q(x+26,y+26,338),11,D,8);k.rod(q(x+26,y+26,338),q(x+27,y+27,338.6),8,C.blk,8)}
-  k.soft(-170,-60,...yb(214,262),296,346,mix([136,144,104],G,.3),{e:.4});for(const x of[-140,-92])k.block(x-4,x+4,...yb(212,265),296,347,D);
-  for(const z of[306,344])k.rod(q(-236,176,z),q(-352,120,z),5,C.steel,6);k.rod(q(-352,120,302),q(-352,120,348),5,C.steel,6);
-  // a howitzer: ribbed collar, sleeve, evacuator, barrel, muzzle brake
-  const Y=56*e,z=326,rod=(a,b,r,c,n=12,r2=r)=>k.rod([a,Y,z],[b,Y,z],r,c,n,r2),B=mix(G,C.blk,.05);
-  for(let i=0;i<4;i++)rod(322+i*17,335+i*17,41-i*1.5,i%2?mix(G,C.blk,.25):G,14);rod(320,520,29,B,14);rod(446,456,31,G,14,38);rod(456,530,38,G,14);rod(530,542,38,G,14,28);rod(536,684,26,B,12,24);rod(676,688,28,C.steel,12,39);rod(688,756,39,C.steel,14);rod(756,757,25,C.blk,12);for(const x of[698,728]){k.block(x,x+17,Y+(e>0?29:-41),Y+(e>0?41:-29),z-20,z+20,C.blk);k.block(x,x+17,Y-17,Y+17,z+33,z+40.5,C.blk)}}
- for(const z of[306,344])k.rod([-352,-120,z],[-352,120,z],5,C.steel,6);k.soft(-346,-284,-106,-8,296,342,mix([120,104,76],G,.3),{e:.3});k.soft(-344,-286,8,102,296,334,[92,98,72],{e:.45});
- // the shield both guns share, a sight above it, bolts
- k.soft(60,334,-146,146,274,386,V,{t:[.8,.8],b:[.92,.94],sx:-20,e:.5,n:32,m:10});k.soft(314,337,-112,112,286,366,Q,{e:.5,n:24});k.soft(190,256,-26,26,370,402,Q,{e:.5});k.block(252,257,-15,15,380,394,GL);
- // roof: the commander's cupola with a ring of sights, a hatch, the gunner's sight, a vent, aerials
- k.rod([-50,78,384],[-50,78,408],64,V,22,58);for(let i=0;i<8;i++){const a=i/8*TAU;k.rod([-50+Math.cos(a)*54,78+Math.sin(a)*54,398],[-50+Math.cos(a)*63,78+Math.sin(a)*63,397],9,W,5)}k.rod([-50,78,408],[-50,78,416],44,L,18);k.soft(-22,18,56,100,404,440,Q);k.block(15,20,66,90,415,431,GL);
- k.rod([-70,-78,384],[-70,-78,394],52,Q,20);k.rod([-70,-78,394],[-70,-78,400],44,L,18);k.block(-110,-34,-82,-74,399,406,D);k.soft(40,104,-100,-40,372,414,V,{t:[.84,.88],sx:-4});k.block(98,104,-88,-52,386,404,W);k.block(103,106,-82,-64,389,401,GL);k.rod([-160,0,384],[-160,0,398],30,Q,14,24);
- for(const[x,Y,h]of[[-186,-112,190],[-214,92,240]]){k.rod([x,Y,376],[x,Y,406],9,D,7,5);k.rod([x,Y,404],[x-14,Y,384+h],3,C.blk,4,2)}};
+  // the side armour, its long slot that steps up at both ends, the stripe of the house above the slot
+  for(let i=0;i<COV.length-1;i++)coverPlate(k,e,COV[i][0],COV[i+1][0],0,1,0,G,i===4||i===6?2:i===5?4:1,14);
+  const path=z=>[[-452,148+z*.5],[-396,146+z*.6],[-344,100+z],[344,100+z],[396,146+z*.6],[452,148+z*.5]];coverBand(k,e,path(0),9,2,D);coverBand(k,e,path(15),20,4,V);
+  coverBand(k,e,[[-330,54],[330,54]],10,1.5,low);for(const x of[-170,0,170])coverPlate(k,e,x-2,x+2,.01,.85,5,seam,1,10);for(let x=-310;x<=310;x+=62)coverBand(k,e,[[x-5,80],[x+5,80]],7,3,mix(G,C.blk,.4));
+  for(let i=0;i<4;i++)coverPlate(k,e,-438+i*13,-431+i*13,.12,.72,3,mix(G,C.blk,.45),1,6);for(let i=0;i<3;i++)coverPlate(k,e,404+i*14,411+i*14,.3,.7,3,mix(G,C.blk,.35),1,4);
+  if(e<0){k.rod(q(40,318,202),q(270,318,202),5,[120,86,52],6);k.rod(q(244,318,202),q(290,318,201),15,C.steel,6,7)}else{k.rod(q(200,300,206),q(320,300,204),13,mix([136,144,104],G,.3),10);for(const x of[224,288])k.rod(q(x,300,206),q(x+8,300,206),15,D,10)}
+  // engine grilles in frames of the house, exhausts, a headlamp, tow hooks, lamps
+  pan(pb(-452,-346,.57,.95),5,V,4,3);for(let i=0;i<6;i++)pan(pb(-442+i*16,-433+i*16,.62,.91),8,D,1,2);k.rod(q(-470,150,150),q(-532,150,152),20,C.gun,12);k.rod(q(-532,150,152),q(-533,150,152),14,C.blk,12);k.rod(q(-496,150,151),q(-506,150,151),23,C.steel,12);
+  k.soft(424,476,...yb(132,180),132,170,G,{sx:-6,e:.6});k.rod(q(470,156,150),q(478,156,149),16,C.steel,12);k.rod(q(478,156,149),q(480,156,149),12,[250,236,190],12);k.rod(q(530,96,88),q(564,96,84),11,C.gun,7);k.rod(q(560,82,84),q(560,110,84),8,C.steel,6);
+  coverPlate(k,e,-476,-468,.2,.45,4,C.red,1,3);for(const x of[330,420])pan(pb(x,x+3,.56,1),2.2,seam,1,3)}
+ // tub, the driver's low hood, spare links, the tow gear at the back, the turret ring
+ k.block(-470,470,-204,204,34,130,D);k.soft(262,362,-64,64,160,204,G,{t:[.6,.8],sx:-14,e:.55});for(const Y of[-34,0,34]){k.block(334,347,Y-14,Y+14,182,193,W);k.block(346,349,Y-9,Y+9,184,191,GL)}
+ for(let i=0;i<6;i++){const Y=-96+i*33,z=hullAt(425)[2];k.block(408,442,Y,Y+28,z-10,z+10,[88,84,80],{t:[.8,.84]});k.block(419,431,Y+8,Y+20,z+10,z+15,[122,118,112])}
+ k.block(-560,-496,-14,14,104,124,C.gun);k.rod([-556,0,96],[-556,0,146],13,C.steel,10);k.block(-520,-498,-64,64,98,130,mix(G,C.blk,.2));for(const e of[-1,1])k.rod([-500,e*60,122],[-560,e*8,122],6,C.steel,6);
+ k.rod([-40,0,190],[-40,0,200],178,D2,30)};
+MU.siege_t=(m,H)=>{const k=new Tris(m,SS),{m:G,a:V}=paintOf(H),D=C.dark,W=[36,40,48],L=mix(V,C.white,.13),Q=mix(V,C.blk,.2),GL=[92,112,128],R=268;
+ facets(k,[[176,84],[84,184],[-180,190],[-286,122]],[[206,92],[104,214],[-196,222],[-338,144]],[[110,60],[44,136],[-176,150],[-272,104]],200,222,R,V,Q,L);
+ // the wedge: one shield that narrows forward, then a sleeve for each howitzer, steel muzzles
+ sleeve(k,[[60,0,150,204,262],[120,0,148,206,274],[180,0,140,208,279],[260,0,124,212,280],[330,0,110,217,278],[350,0,104,221,274]],V,28);sleeve(k,[[346,0,98,224,271],[356,0,96,226,269]],D,24);
+ for(const e of[-1,1]){const q=(x,y,z)=>[x,y*e,z],yb=(a,b)=>[Math.min(a*e,b*e),Math.max(a*e,b*e)],Y=52*e,z=250;
+  sleeve(k,[[350,Y,41,216,277],[380,Y,41,217,279],[460,Y,36,221,278],[540,Y,31,225,276],[552,Y,28,228,273]],G,16,.7);for(const x of[392,524])sleeve(k,[[x,Y,x<400?43:35,x<400?215:222,x<400?281:279],[x+10,Y,x<400?42.5:34,x<400?215.5:222.5,x<400?281:278.5]],mix(G,C.blk,.3),16,.7);
+  k.rod([548,Y,z],[634,Y,z],22,C.gun,14);k.rod([628,Y,z],[642,Y,z],24,C.steel,14,33);k.rod([642,Y,z],[704,Y,z],33,C.steel,16);k.rod([704,Y,z],[705,Y,z],21,C.blk,12);for(const x of[652,678])k.block(x,x+15,Y-14,Y+14,z+28,z+34.5,C.blk);
+  // smoke launchers low on the cheeks, stowage and rails at the back, a vent on the side
+  for(let i=0;i<3;i++){const x=120-i*24,y=186+i*10;k.rod(q(x,y,236),q(x+26,y+24,248),10,D,8);k.rod(q(x+26,y+24,248),q(x+27,y+25,248.5),7,C.blk,8)}
+  k.soft(-196,-96,...yb(200,238),214,248,mix([136,144,104],G,.3),{e:.45});for(const x of[-168,-124])k.block(x-4,x+4,...yb(199,240),214,249,D);for(const z of[222,246])k.rod(q(-286,168,z),q(-392,112,z),5,C.steel,6);k.rod(q(-392,112,218),q(-392,112,250),5,C.steel,6);
+  for(let i=0;i<3;i++)k.block(-30+i*22,-18+i*22,...yb(150,186),R-14,R-3,D)}
+ for(const z of[222,246])k.rod([-392,-112,z],[-392,112,z],5,C.steel,6);k.soft(-388,-330,-100,-8,212,246,mix([120,104,76],G,.3),{e:.35});k.soft(-386,-332,8,98,212,242,[92,98,72],{e:.45});
+ // roof, all of it low: the commander's hatch in a ring of sights, a second hatch, the gunner's sight, a vent, aerials
+ k.rod([-90,74,R-2],[-90,74,R+12],62,V,22,56);for(let i=0;i<8;i++){const a=i/8*TAU;k.rod([-90+Math.cos(a)*52,74+Math.sin(a)*52,R+7],[-90+Math.cos(a)*61,74+Math.sin(a)*61,R+6],7,W,5)}k.rod([-90,74,R+12],[-90,74,R+17],42,L,18);k.soft(-64,-28,56,94,R+4,R+30,Q);k.block(-31,-26,64,86,R+12,R+24,GL);
+ k.rod([-110,-76,R-2],[-110,-76,R+5],50,Q,20);k.rod([-110,-76,R+5],[-110,-76,R+9],42,L,18);k.block(-148,-74,-80,-72,R+9,R+14,D);k.soft(4,64,-92,-38,R-10,R+22,V,{t:[.84,.88],sx:-4});k.block(58,64,-82,-48,R+2,R+14,W);k.block(63,66,-76,-58,R+4,R+12,GL);k.rod([-200,0,R-2],[-200,0,R+8],30,Q,14,24);
+ for(const[x,Y,h]of[[-236,-104,170],[-262,84,215]]){k.rod([x,Y,R-12],[x,Y,R+14],9,D,7,5);k.rod([x,Y,R+12],[x-14,Y,R+h],3,C.blk,4,2)}};
 const GLASS2=[92,112,128],hiOf=c=>mix(c,C.white,.2);
 const D2=[50,48,54];
 /* models from sketches carry more detail, so their sprites are drawn larger */
@@ -1030,7 +1037,7 @@ const big155=w=>w==='he155'||w==='ap155';
 function hitFx(s){fx.push(s.w==='plasma'?{k:'hit',pl:1,x:s.tx,y:s.ty,z:.2,t:0,T:6,r:.15}:{k:'hit',x:s.tx,y:s.ty,z:.2,t:0,T:4,r:.12});if(s.w==='ac20'||s.w==='gat')for(let i=0;i<3;i++)fx.push({k:'spark',x:s.tx,y:s.ty,z:.2,vx:rnd(-.03,.03),vy:rnd(-.025,.025),vz:rnd(.01,.035),t:0,T:6,r:.015});if(s.w==='ac30'){fx.push({k:'fire',x:s.tx+rnd(-.08,.08),y:s.ty+rnd(-.06,.06),z:.18,t:0,T:9,r:.07});for(let i=0;i<3;i++)fx.push({k:'spark',x:s.tx,y:s.ty,z:.2,vx:rnd(-.035,.035),vy:rnd(-.03,.03),vz:rnd(.01,.04),t:0,T:7,r:.02})}}
 const SPD={gun:21,ac20:26,ac30:24,plasma:17,shell:14,he155:14,ap155:14,gat:26,mini:11,sonic:6,rocket:8.5,gas:8.5};
 function lead(w,t,X,Y){if(t.b||!t.go||w!=='sonic'||!U[t.k]||U[t.k].air||t.px===undefined)return[0,0];const k=Math.min(3,Math.hypot(cx(t)-X,cy(t)-Y))/SPD[w]*U[t.k].sp,a=Math.atan2(HY(t.y)-HY(t.py),HX(t.x,t.y)-HX(t.px,t.py));return[Math.cos(a)*k,Math.sin(a)*k]}
-function shoot(o,d,w,t,p,tur){const q=o.b?0:(TOFF[o.k]||0)*UZ,X=cx(o)+Math.cos(o.d||0)*q,Y=cy(o)+Math.sin(o.d||0)*q,[mx,my]=lead(w,t,X,Y),tx=cx(t)+mx+(t.b?rnd(-.3,.3):0),ty=cy(t)+my+(t.b?rnd(-.3,.3):0),a=Math.atan2(ty-Y,tx-X),twin=o.k==='quad'||o.k==='trike',L=o.b?.3:big155(w)?.46:w==='gat'?.37:w==='mini'?.06:o.k==='trike'?.18:twin?.24:.32,sd=twin?((o.bur||0)%2?-1:1)*(o.k==='trike'?.033:.045):w==='mini'?((o.bur||0)%2?-1:1)*.15:w==='ap155'?((o.bur||0)%2?-1:1)*.035:0;   // the quad, the trike and the siege tank fire their two guns in turn
+function shoot(o,d,w,t,p,tur){const q=o.b?0:(TOFF[o.k]||0)*UZ,X=cx(o)+Math.cos(o.d||0)*q,Y=cy(o)+Math.sin(o.d||0)*q,[mx,my]=lead(w,t,X,Y),tx=cx(t)+mx+(t.b?rnd(-.3,.3):0),ty=cy(t)+my+(t.b?rnd(-.3,.3):0),a=Math.atan2(ty-Y,tx-X),twin=o.k==='quad'||o.k==='trike',L=o.b?.3:w==='he155'?.46:w==='ap155'?.43:w==='gat'?.37:w==='mini'?.06:o.k==='trike'?.18:twin?.24:.32,sd=twin?((o.bur||0)%2?-1:1)*(o.k==='trike'?.033:.045):w==='mini'?((o.bur||0)%2?-1:1)*.15:w==='ap155'?((o.bur||0)%2?-1:1)*.032:0;   // the quad, the trike and the siege tank fire their two guns in turn
  const mul=human(p)?1:DIFF[S.diff].dmg,miss=w==='rocket'?.3:0;
  S.shots.push({w,x:X+Math.cos(a)*L-Math.sin(a)*sd,y:Y+Math.sin(a)*L+Math.cos(a)*sd,z:d.air?.9:twin?.3:.25,tx:tx+rnd(-miss,miss),ty:ty+rnd(-miss,miss),t:t.i,dmg:d.dmg*mul,p,s:o.i,a,sp:SPD[w],L:0});
  ev('fire',{w,x:X,y:Y});if(w!=='gun'||S.t%2)fx.push({k:'fl',pl:w==='plasma'?1:0,x:X+Math.cos(a)*L-Math.sin(a)*sd,y:Y+Math.sin(a)*L+Math.cos(a)*sd,z:twin?.3:.25,t:0,T:big155(w)?5:3,r:big155(w)?.34:w==='gun'?.14:w==='ac20'?.09:w==='gat'?.07:w==='mini'?.12:w==='ac30'?.12:w==='plasma'?.1:.26});
