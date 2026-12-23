@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>NEON</title>
-<meta name="claude:search" content="NEON: a free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks), STAR RANGER (space shooter), BRICKS (brick breaker), STACK (falling-block puzzle), SCAN (number-clue logic puzzle), RALLY (paddle tennis and air hockey for one or two players), CHESS (animated pixel-art battle chess with fight scenes), PURGATORY (first-person 3D shooter in an endless heaven-and-hell labyrinth) and more arcade games, plus a colour-blindness setting for all games.">
+<meta name="claude:search" content="NEON: a free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks), SANDS (desert strategy), STAR RANGER (space shooter), BRICKS (brick breaker), STACK (falling-block puzzle), SCAN (number-clue logic puzzle), RALLY (paddle tennis and air hockey for one or two players), CHESS (animated pixel-art battle chess with fight scenes), PURGATORY (first-person 3D shooter in an endless heaven-and-hell labyrinth) and more arcade games, plus a colour-blindness setting for all games.">
 <link href="fonts/nunito.css" rel="stylesheet">
 <style>
 /*
@@ -466,6 +466,19 @@ const GAMES=[
     <circle cx="200" cy="206" r="46" fill="url(#pgL)"/>
     <g stroke="#08080a" stroke-width="3"><path d="M178 300L184 212H199V300zM201 300V212H216L222 300z" fill="url(#pgM)"/><path d="M160 300L172 258H228L240 300z" fill="#6b3a1c"/></g>
     <ellipse cx="191.500" cy="212" rx="6" ry="3.500" fill="#050506"/><ellipse cx="208.500" cy="212" rx="6" ry="3.500" fill="#050506"/>`},
+  {id:'sands',name:'SANDS',file:'games/sands.html',c:['#e08a44','#b5551f','#7a3312'],art:`
+    <rect width="400" height="300" fill="#e9934a"/><circle cx="292" cy="92" r="62" fill="#ffd58a"/><circle cx="92" cy="54" r="15" fill="#f7b56e"/>
+    <path d="M0 150l40-26h54l30 26 60-8 40 8h176v60H0z" fill="#b8622f"/>
+    <path d="M0 176c80-34 150 14 230-8s120-20 170-4v136H0z" fill="#d98a45"/>
+    <path d="M262 214C244 120 262 62 318 58c44 0 58 34 54 62l-30-4c0-16-8-26-24-24-26 4-28 60-18 122z" fill="#8a4a2a"/>
+    <path d="M262 190l38-6M259 162l39-2M261 132l38 4M270 102l34 14M288 74l24 22M318 60l2 32M352 74l-12 26" stroke="#5e2d18" stroke-width="5"/>
+    <ellipse cx="357" cy="122" rx="20" ry="9" fill="#4a120e"/><path d="M340 122l4 13 5-9 5 13 5-13 5 12 5-10 4 7 2-13z" fill="#fff1d6"/>
+    <path d="M0 226c90-30 170 14 250-10s110-12 150 0v84H0z" fill="#c2702f"/><path d="M0 252c100-20 200 18 400-6M0 276c140-18 240 14 400-4" stroke="#a35a24" stroke-width="5" fill="none"/>
+    <ellipse cx="126" cy="262" rx="104" ry="12" fill="#5e2d18" opacity=".4"/>
+    <rect x="34" y="214" width="184" height="44" rx="22" fill="#2e2a2a"/><g fill="#8b8f98"><circle cx="58" cy="236" r="13"/><circle cx="92" cy="236" r="13"/><circle cx="126" cy="236" r="13"/><circle cx="160" cy="236" r="13"/><circle cx="194" cy="236" r="13"/></g>
+    <path d="M36 212l10-54h112l8 26h40l12 28z" fill="#3476ff"/><path d="M50 158h104l-8-18H60z" fill="#f0621c"/><path d="M170 184h34l9 20h-43z" fill="#8fe6ff"/><path d="M52 176h96M49 194h108" stroke="#1f4fc0" stroke-width="5"/>
+    <path d="M210 216l28 22" stroke="#6e727b" stroke-width="10"/><circle cx="242" cy="242" r="17" fill="#6e727b"/><circle cx="242" cy="242" r="8" fill="#2e2a2a"/><rect x="66" y="116" width="10" height="26" fill="#2e2a2a"/>
+    <g fill="#ff6a1c"><circle cx="286" cy="262" r="6"/><circle cx="306" cy="272" r="8"/><circle cx="330" cy="260" r="6"/><circle cx="270" cy="280" r="7"/><circle cx="352" cy="278" r="7"/></g>`},
 ];
 const $=id=>document.getElementById(id);
 const grid=$('grid'),menu=$('menu'),stage=$('stage'),frame=$('frame'),ask=$('ask');
