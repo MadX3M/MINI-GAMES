@@ -1071,6 +1071,9 @@ hose()}
 /* ===== missile tank (ALEX 2026-12-23 21:25: as close to the Dune II picture as possible). Sizes are read off the picture:
    one unit is one sixth of its pixel, the middle of the hull is 0, the ground is 0. A long low hull on tracks, a dark flat deck behind,
    a cab with a long ramp in front, a tilted dark pod of missiles on a pedestal far back ===== */
+/* ALEX 21:32: the width of the hull is 0.55 of its length (1050 with the deck). The table below is 504 wide, so the hull is stretched sideways; round parts keep their shape and only move */
+const LW=.55*1050/504;
+const wide=k=>{const t=k.tri;k.y0=null;k.tri=function(...a){return t.apply(this,a.map((p,i)=>i<3?[p[0],k.y0===null?p[1]*LW:p[1]+k.y0*(LW-1),p[2]]:p))};k.round=(y,fn)=>{k.y0=y;fn();k.y0=null}};
 const LS=.0009,LT=-315,LZ=306,LA=.185;
 TOFF.launch=LT*LS;
 /* a smooth body along u: rows of u, half width, bottom, top; at() puts it into the world; on() gives its side at a height, over() its top at a width */
@@ -1087,7 +1090,7 @@ const MSH=[[-474,232,132,168],[-450,244,120,172],[-402,250,94,172],[-288,250,90,
 const MCB=[[-8,146,150,174],[40,150,150,193],[140,155,150,233],[250,159,150,281],[285,160,150,291],[420,157,150,291],[446,151,150,282],[474,139,150,238],[500,118,150,212]];
 const RUST=[84,64,54];
 {const l0=MU.launch,t0=MU.launch_t,d0=MU.deviat,e0=MU.deviat_t,old=f=>(m,H)=>{const a=MU.launch,b=MU.launch_t;MU.launch=l0;MU.launch_t=t0;try{f(m,H)}finally{MU.launch=a;MU.launch_t=b}};MU.deviat=old(d0);MU.deviat_t=old(e0)}   // the Mirage launcher waits for its own model
-MU.launch=(m,H)=>{const k=new Tris(m,LS),{m:G,a:V}=paintOf(H),D=C.dark,seam=mix(G,C.blk,.45),low=mix(G,DUST,.55),hi=mix(G,C.white,.1),GL=[150,196,226],W=[36,40,48],id=(x,y,z)=>[x,y,z];
+MU.launch=(m,H)=>{const k=new Tris(m,LS);wide(k);const {m:G,a:V}=paintOf(H),D=C.dark,seam=mix(G,C.blk,.45),low=mix(G,DUST,.55),hi=mix(G,C.white,.1),GL=[150,196,226],W=[36,40,48],id=(x,y,z)=>[x,y,z];
  const arc=(x,z,r,a,b,n=9)=>Array.from({length:n},(_,i)=>{const t=lerp(a,b,i/(n-1))*Math.PI/180;return[x+Math.cos(t)*r,z+Math.sin(t)*r]}),BELT=[[-440,10],[-150,10],[150,10],[448,10],...arc(452,54,44,-86,92),[150,96],[-150,96],...arc(-442,64,54,92,266)];
  // a quarter of an ellipse from the lower edge of the side over the shoulder to the middle of the deck
  const row=x=>loftRow(MSH,x),side=(x,v,e,h=0)=>{const[,w,b,t]=row(x),a=v*Math.PI/2;return[x,(w+h)*Math.cos(a)**.3*e,b+(t-b+h)*Math.sin(a)**.62]},sy=(x,z)=>{const[,w,b,t]=row(x),s=clamp((z-b)/(t-b),0,.999)**(1/.62);return w*Math.sqrt(1-s*s)**.3};
@@ -1106,7 +1109,7 @@ MU.launch=(m,H)=>{const k=new Tris(m,LS),{m:G,a:V}=paintOf(H),D=C.dark,seam=mix(
   const cb=(P,h,col)=>patch(P,p=>k.face(p.map(([x,z])=>q(x,loftOn(MCB,x,z)+h+2,z)),col,[0,e,.3]),6,5);cb([[306,221],[432,221],[430,276],[312,276]],1.5,W);cb([[314,228],[388,228],[388,270],[318,270]],3,GL);cb([[394,228],[424,228],[423,270],[394,270]],3,mix(GL,C.white,.35));cb([[330,242],[352,242],[372,266],[350,266]],4,mix(GL,C.white,.5));cb([[296,205],[299,205],[299,284],[296,284]],1.8,seam);cb([[250,206],[288,206],[288,214],[250,214]],3,D);for(const x of[150,186,222])cb([[x,204],[x+22,204],[x+22,212],[x,212]],2,D);
   cb([[90,190],[240,190],[240,200],[90,200]],1.8,V);
   // a lamp in the shoulder of the nose, hooks, the arch of the front wheel
-  const[lx,ly]=[486,196];k.rod(q(lx-14,ly-8,166),q(lx+14,ly,164),17,C.steel,14);k.rod(q(lx+14,ly,164),q(lx+17,ly+1,164),13,[236,244,250],14);k.rod(q(500,96,96),q(538,96,92),10,C.gun,7);k.rod(q(534,82,92),q(534,110,92),7,C.steel,6);bl(410,474,150,232,96,138,D,{b:[.8,.96]});
+  const[lx,ly]=[486,196];k.round(ly*e,()=>{k.rod(q(lx-14,ly-8,166),q(lx+14,ly,164),17,C.steel,14);k.rod(q(lx+14,ly,164),q(lx+17,ly+1,164),13,[236,244,250],14)});k.rod(q(500,96,96),q(538,96,92),10,C.gun,7);k.rod(q(534,82,92),q(534,110,92),7,C.steel,6);bl(410,474,150,232,96,138,D,{b:[.8,.96]});
   // machinery and the frame under the rear deck
   bl(-522,-472,150,222,138,184,C.gun);bl(-512,-470,60,140,120,184,mix(G,C.blk,.3));k.rod(q(-500,176,120),q(-540,176,120),15,C.gun,10);k.rod(q(-540,176,120),q(-541,176,120),10,C.blk,10);k.rod(q(-524,150,154),q(-524,222,154),8,C.steel,8);bl(-500,-470,196,232,112,140,mix(G,C.blk,.4));on([[-468,140],[-456,140],[-456,160],[-468,160]],3,C.red);
   // deck: rails, tie-downs, plates; then the engine grilles of the middle deck in frames of the house
@@ -1115,10 +1118,10 @@ MU.launch=(m,H)=>{const k=new Tris(m,LS),{m:G,a:V}=paintOf(H),D=C.dark,seam=mix(
   k.rod(q(120,196,184),q(236,196,194),9,mix([136,144,104],G,.3),10);for(const x of[140,212])bl(x,x+8,184,208,176,204,D)}
  // tub, nose between the tracks, the dark flat deck that hangs over behind, the ring
  k.block(-470,440,-150,150,38,140,D);k.soft(410,522,-150,150,60,168,G,{e:.45,sx:0,n:28});k.block(515,523,-60,60,96,128,D);for(let i=0;i<4;i++)k.block(521,526,-52+i*28,-38+i*28,98,126,C.steel);
- k.block(-526,-50,-232,232,186,204,RUST,{b:[.985,.97]});k.block(-474,-50,-170,170,166,188,D);k.rod([LT,0,203],[LT,0,209],140,mix(RUST,C.blk,.35),30);
+ k.block(-526,-50,-232,232,186,204,RUST,{b:[.985,.97]});k.block(-474,-50,-170,170,166,188,D);k.round(0,()=>k.rod([LT,0,203],[LT,0,209],140,mix(RUST,C.blk,.35),30));
  // the cab with its long ramp behind, windscreen, roof
  loft(k,MCB,G,id,.5,32);const f=(x,y,h)=>[x,y,loftOver(MCB,x,y)+h];for(const[a,b]of[[-112,-40],[-36,36],[40,112]]){k.face([f(472,a,1),f(472,b,1),f(447,b,1),f(447,a,1)],W,[1,0,.6]);k.face([f(470,a+6,2.4),f(470,b-6,2.4),f(452,b-6,2.4),f(452,a+6,2.4)],GL,[1,0,.6]);k.face([f(462,a+12,3.4),f(462,a+34,3.4),f(453,a+44,3.4),f(453,a+22,3.4)],mix(GL,C.white,.6),[1,0,.6])}
- k.block(424,456,-122,122,288,296,D,{sx:4});k.block(292,404,-104,104,288,297,V,{t:[.94,.94]});k.rod([336,-46,296],[336,-46,304],36,mix(V,C.blk,.2),18);k.rod([336,-46,304],[336,-46,308],28,mix(V,C.white,.13),16);k.soft(360,394,24,74,294,316,G);k.block(391,396,32,66,299,311,W);
+ k.block(424,456,-122,122,288,296,D,{sx:4});k.block(292,404,-104,104,288,297,V,{t:[.94,.94]});k.round(-46,()=>{k.rod([336,-46,296],[336,-46,304],36,mix(V,C.blk,.2),18);k.rod([336,-46,304],[336,-46,308],28,mix(V,C.white,.13),16)});k.soft(360,394,24,74,294,316,G);k.block(391,396,32,66,299,311,W);
  const rf=(a,b,y0,y1,h,c)=>{for(let i=0;i<4;i++){const p=lerp(a,b,i/4),r=lerp(a,b,(i+1)/4);k.face([f(p,y0,h),f(r,y0,h),f(r,y1,h),f(p,y1,h)],c,[-.3,0,1])}};rf(40,236,-84,-80,1.6,seam);rf(40,236,80,84,1.6,seam);rf(70,210,-50,50,1.8,hi);for(let i=0;i<5;i++)rf(84+i*24,94+i*24,-42,42,3.4,D);
  k.rod([262,112,280],[262,112,312],8,D,7,5);k.rod([262,112,310],[250,112,440],3,C.blk,4,2)};
 MU.launch_t=(m,H)=>{const k=new Tris(m,LS),{m:G,a:V}=paintOf(H),D=C.dark,c=Math.cos(LA),s=Math.sin(LA),at=(u,y,v)=>[c*u-s*v,y,LZ+s*u+c*v],Q=mix(V,C.blk,.22),L=mix(V,C.white,.14),POD=[104,82,68],PD=mix(POD,C.blk,.3),PL=mix(POD,C.white,.12),YE=[246,196,40],RD=[214,58,34];
