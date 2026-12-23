@@ -1144,8 +1144,8 @@ MU.launch_t=(m,H,gas)=>{const k=new Tris(m,LS),{m:G,a:V}=paintOf(H),D=C.dark,c=M
  // the open front: a frame, four tubes, white missiles looking out
  tb(436,452,-128,128,46,62,PD);tb(436,452,-128,128,-62,-46,PD);for(const e of[-1,1])tb(436,452,e>0?114:-128,e>0?128:-114,-62,62,PD);if(!gas){tb(438,452,-9,9,-50,50,PD);tb(438,450,-120,120,-4,4,PD)}
  {const P=[[447,-116,-50],[447,116,-50],[447,116,50],[447,-116,50]].map(p=>at(...p));k.face(P,[22,18,18],[c,0,s])}
- if(gas){   // one big missile with a gas warhead
-  const r=(a,b,R,col,R2=R,n=20)=>k.rod(at(a,0,0),at(b,0,0),R,col,n,R2);tb(437,453,-44,44,-46,46,PD);r(446,458,42,C.gun);r(458,459,38,C.blk);r(452,492,31,[236,238,240]);r(492,500,32,V);r(500,528,31,LIME,22);r(528,556,22,LIME,3);r(-104,-96,34,C.blk);for(const e of[-1,1]){k.rod(at(250,e*86,-20),at(449,e*86,-20),24,LIME,14);k.rod(at(449,e*86,-20),at(456,e*86,-20),14,C.steel,10);for(const u of[300,400])k.rod(at(u,e*86,-20),at(u+8,e*86,-20),26,C.dark,14)}}
+ if(gas)for(const y of[-76,0,76]){   // three rails, a gas missile on each (ALEX 21:55); one is fired at a time
+  const r=(a,b,R,col,R2=R,n=20)=>k.rod(at(a,y,0),at(b,y,0),R,col,n,R2);r(437,458,37,C.gun);r(458,459,34,C.blk);r(452,492,29,[236,238,240]);r(492,500,30,V);r(500,528,29,LIME,21);r(528,556,21,LIME,3);r(-104,-96,26,C.blk)}
  else for(const y of[-61,61])for(const v of[-26,26]){const r=(a,b,R,col,R2=R,n=14)=>k.rod(at(a,y,v),at(b,y,v),R,col,n,R2);r(440,456,24,C.gun);r(456,457,21,C.blk);r(450,486,17,[236,238,240]);r(486,492,17.5,V);r(492,512,17,[246,247,248],10);r(512,528,10,[250,250,250],1.5);
   r(-100,-96,18,C.blk)}};
 FINE.launch=FINE.launch_t=FINE.deviat=FINE.deviat_t=1.6;
