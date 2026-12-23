@@ -32,6 +32,7 @@ Ready-made installers are built automatically on GitHub:
 | **DRILL** | A drilling shooter seen from above: your squad fires upward and cuts through a sliding rock wall. Shoot +1 gates for more drillers and reward boxes for faster shots, stronger shots and mega blasts. Levels end with a core to destroy, plus free play. |
 | **CHESS** | Animated battle chess with a retro pixel-art look: the pieces are little characters that walk across the board, and every capture plays a short comic fight scene (each piece has its own attack, each victim its own reaction). Full chess rules, against the computer (easy, normal, hard) or with two players on one device. Fight scenes can be turned off. |
 | **CHECKERS** | Six games for a checkers board in one: draughts with 12 rule sets (Russian, International, English, Brazilian, Pool, Spanish, Italian, Czech, Turkish, Canadian, Frisian, Thai), Giveaway, Corners, Wolf & Sheep, Hasami and Dai Hasami. Each rule set has its own board, setup, king moves and capture rules (most-pieces, king-first, value rules), with the rules shown in the game. Against the computer (easy, normal, hard) or with two players on one device. |
+| **PURGATORY** | A first-person 3D shooter in the spirit of the 1990s classics: an endless, procedurally generated labyrinth where heaven and hell are one place. Fight angels and demons with 9 weapons, find keycards, switches and secrets, and save at checkpoints in safe zones. Mouse and keyboard, or touch controls. |
 
 ## Settings
 
@@ -40,7 +41,7 @@ The gear button in the menu opens the platform settings. **Field size** (Classic
 ## Files
 
 - `web/index.html` – the launcher (menu, Home bar, settings)
-- `web/games/*.html` – the games (SNAKE, BATTLE GROUND, STAR RANGER, BRICKS, STACK, MAZE, HOP, MOLE, SIEGE, DRIFT, SWARM, CLIMB, SCAN, RALLY, FUSE, CARGO, SQUAD, TILES, GO, DRILL and CHESS), each a single self-contained HTML file
+- `web/games/*.html` – the games (SNAKE, BATTLE GROUND, STAR RANGER, BRICKS, STACK, MAZE, HOP, MOLE, SIEGE, DRIFT, SWARM, CLIMB, SCAN, RALLY, FUSE, CARGO, SQUAD, TILES, GO, DRILL, CHESS, CHECKERS and PURGATORY), each a single self-contained HTML file
 - `web/fonts/` – the bundled Nunito font (SIL Open Font License)
 - `src-tauri/` – the [Tauri](https://tauri.app) app shell that packages `web/` for Windows, macOS, Linux and Android
 - `.github/workflows/build.yml` – automatic builds of all installers

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>NEON</title>
-<meta name="claude:search" content="NEON: a free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks), STAR RANGER (space shooter), BRICKS (brick breaker), STACK (falling-block puzzle), SCAN (number-clue logic puzzle), RALLY (paddle tennis and air hockey for one or two players), CHESS (animated pixel-art battle chess with fight scenes) and more arcade games, plus a colour-blindness setting for all games.">
+<meta name="claude:search" content="NEON: a free kids' game launcher in the style of an app store: big bright illustrated cards for each mini-game. Tap a card and the game opens full screen; the Home button returns to the menu. Includes SNAKE, BATTLE GROUND (tanks), STAR RANGER (space shooter), BRICKS (brick breaker), STACK (falling-block puzzle), SCAN (number-clue logic puzzle), RALLY (paddle tennis and air hockey for one or two players), CHESS (animated pixel-art battle chess with fight scenes), PURGATORY (first-person 3D shooter in an endless heaven-and-hell labyrinth) and more arcade games, plus a colour-blindness setting for all games.">
 <link href="fonts/nunito.css" rel="stylesheet">
 <style>
 /*
@@ -442,6 +442,30 @@ const GAMES=[
     <path d="M176 173l-6-14 8 7 5-10 5 10 8-7-6 14z" fill="#ffe600"/>
     <path d="M183 166L249 100" stroke="#39ff14" stroke-width="3" stroke-dasharray="6 6" fill="none" filter="url(#ckglow)"/>
     <circle cx="249" cy="100" r="7" fill="#39ff14" filter="url(#ckglow)"/>`},
+  {id:'purgatory',name:'PURGATORY',file:'games/purgatory.html',c:['#1a0608','#a8641a','#ff4a1c'],art:`
+    <defs><linearGradient id="pgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".6" stop-color="#d9a84e"/><stop offset="1" stop-color="#7a5320"/></linearGradient>
+      <linearGradient id="pgI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0508"/><stop offset=".6" stop-color="#8c1a0c"/><stop offset="1" stop-color="#ff6a1e"/></linearGradient>
+      <radialGradient id="pgL"><stop offset="0" stop-color="#fff8dc"/><stop offset=".35" stop-color="#ffd070" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a20" stop-opacity="0"/></radialGradient>
+      <linearGradient id="pgM" x1="0" x2="1"><stop offset="0" stop-color="#191a1f"/><stop offset=".4" stop-color="#8a8d96"/><stop offset="1" stop-color="#121317"/></linearGradient></defs>
+    <rect width="200" height="300" fill="url(#pgH)"/><rect x="200" width="200" height="300" fill="url(#pgI)"/>
+    <path d="M0 300L150 190H250L400 300z" fill="#3b2a24"/><path d="M0 300L150 190H200V300z" fill="#b99a66"/>
+    <g stroke="#0004" stroke-width="2" fill="none"><path d="M200 190V300M175 190L100 300M225 190L300 300M112 218H288M62 254H338"/></g>
+    <path d="M0 0L150 92V190L0 300z" fill="#e9d5a4"/><path d="M400 0L250 92V190L400 300z" fill="#4a1210"/>
+    <g fill="#fff6dc" stroke="#a87c36" stroke-width="2"><path d="M14 10L36 23V275L14 291zM74 47L90 57V235L74 247zM118 73L128 79V206L118 213z"/></g>
+    <g fill="#1c0607" stroke="#ff5a20" stroke-width="2"><path d="M386 10L364 23V275L386 291zM326 47L310 57V235L326 247zM282 73L272 79V206L282 213z"/></g>
+    <g fill="#ffb040"><path d="M344 150q-9-16 0-34q2 10 8 14q6 10-2 20zM296 146q-6-10 0-22q6 10 5 22z"/></g>
+    <rect x="150" y="92" width="100" height="98" fill="#1b0f10"/><circle cx="200" cy="128" r="92" fill="url(#pgL)"/>
+    <g stroke="#2a1408" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M192 118C168 76 128 74 104 92C118 98 116 106 128 108C126 118 138 120 146 120C146 132 160 134 168 134C172 144 184 146 192 144z" fill="#fffaf0"/>
+      <path d="M208 118C226 70 262 62 298 82L280 96L286 114L266 114L264 132L242 128L230 146L208 144z" fill="#7a1410"/>
+      <path d="M176 200L184 122Q200 108 216 122L224 200z" fill="#e8c878"/><path d="M200 114Q212 114 216 122L224 200H200z" fill="#5a0f10"/>
+      <path d="M185 98Q185 80 200 80V120Q185 116 185 98z" fill="#ffe9c8"/><path d="M200 80Q215 80 215 98Q215 116 200 120z" fill="#c22a18"/>
+      <path d="M208 84Q224 80 222 62Q232 80 216 94z" fill="#e8d6b0"/></g>
+    <ellipse cx="194" cy="70" rx="19" ry="5.5" fill="none" stroke="#fff2a8" stroke-width="4"/>
+    <path d="M189 98l8 3-1 4-7-2z" fill="#2a78ff"/><path d="M211 98l-8 3 1 4 7-2z" fill="#ffe600"/><path d="M191 110h18l-3 4-3-3-3 4-3-4-3 3z" fill="#1a0406"/>
+    <circle cx="200" cy="206" r="46" fill="url(#pgL)"/>
+    <g stroke="#08080a" stroke-width="3"><path d="M178 300L184 212H199V300zM201 300V212H216L222 300z" fill="url(#pgM)"/><path d="M160 300L172 258H228L240 300z" fill="#6b3a1c"/></g>
+    <ellipse cx="191.500" cy="212" rx="6" ry="3.500" fill="#050506"/><ellipse cx="208.500" cy="212" rx="6" ry="3.500" fill="#050506"/>`},
 ];
 const $=id=>document.getElementById(id);
 const grid=$('grid'),menu=$('menu'),stage=$('stage'),frame=$('frame'),ask=$('ask');
