@@ -154,6 +154,8 @@ const U={
  worm:{n:'Sandworm',cost:0,t:1,hp:900,sp:1.9,r:0,arm:'w',s:0}};
 for(const k in U)if(k!=='worm')U[k].hp=Math.round(U[k].hp*1.5);   // ALEX: +50% for every unit; the worm keeps its own
 /* soldiers left in a squad: that many are drawn and that many shots go off in a row */
+/* ALEX: every weapon reaches one hex further than in the tables; the dead zone of the launchers (min) stays */
+for(const k in U)if(U[k].r)U[k].r++;
 const men=u=>clamp(Math.ceil(u.hp/U[u.k].hp*U[u.k].men),1,U[u.k].men);
 /* buildings. pw power: + makes, - needs. f: hexes in the footprint, 1, 3 or 7 */
 const B={
@@ -182,6 +184,7 @@ const B={
  ix:{n:'Science lab',f:7,cost:500,t:22,hp:400,pw:-40,m:7,need:'tech',s:3},
  pal:{n:'Palace',f:7,cost:999,t:35,hp:1000,pw:-80,m:8,need:'ix',s:5}};
 for(const k in U){U[k].k=k;U[k].need=U[k].need||0}for(const k in B)B[k].k=k;
+for(const k in B)if(B[k].r)B[k].r++;
 for(const k in B)if(B[k].hp>1)B[k].hp=Math.round(B[k].hp*1.5);   // ALEX: +50% for buildings too; slabs have no health
 const BUILDS=['slab','slab3','slab7','wind','refin','silo1','silo','radar','barr','hbarr','light','heavy','gun','rock','bunk','wall','fix1','fix3','rep','tech','port','ix','pal'];
 const gapOf=k=>k==='gun'||k==='rock'||k==='wall'?3:1;   // empty hexes allowed between this and an own building
@@ -611,6 +614,11 @@ function tickMend(u,o){const own=o.k==='mend',X=cx(u),Y=cy(u),hX=HX(u.hx,u.hy)+.
  if(!q){if((!u.path||!u.path.length)&&wd(u.x,u.y,u.hx,u.hy)>1&&(S.t+u.i)%20===0&&goTo(u,u.hx,u.hy)&&!u.path.length){u.hx=u.x;u.hy=u.y}return}
  if(distTo(X,Y,q)<=MD){halt(u);if(!aim(u,U.fixer,q))return;const m=U[q.k].hp;q.hp=Math.min(m,q.hp+m/(TPS*22));u.wld=S.t;u.wid=q.i;return}
  if(!u.path||!u.path.length||(S.t+u.i)%30===0){if(goTo(u,q.x,q.y,q,3)&&!u.path.length&&++u.tries>6){u.bad=q.i;u.badt=S.t+TPS*15;u.mt=0;if(own)order(u,{k:'guard'})}}}
+/* on its way to a target a unit stops at the first hex from which its weapon reaches, not at the end of the path */
+function reached(u){const d=U[u.k],o=u.o;if(!armed(u)||u.k==='worm')return false;
+ const e=o.k==='attack'?get(o.id):o.k==='fire'?{fx:HX(o.x,o.y),fy:HY(o.y)}:(o.k==='amove'||o.k==='guard')&&u.tg?get(u.tg):null;if(!e||e.dead||e.in||e.b!==1&&e.up||e.dive)return false;
+ if(e.b&&d.arm==='i'&&o.k==='attack'&&e.hp<B[e.k].hp*.34&&!['wall','gun','rock','bunk'].includes(e.k))return false;   // they walk in to capture it
+ const D=distTo(cx(u),cy(u),e);return D<=d.r&&D>=(d.min||0)}
 /* returns true while the unit is between tiles or turning */
 function advance(u){const d=U[u.k];
  if(u.pr<1){const t=idx(u.x,u.y),L=1,ter=S.ter[t];let sp=d.sp*(S.slab[t]?1.25:ter===DUNE?.8:ter===MNT?.45:ter===ROCK?1.05:1);if(u.k!=='worm'&&u.hp<U[u.k].hp*.5)sp*=.8;
@@ -619,7 +627,7 @@ function advance(u){const d=U[u.k];
   if(d.arm!=='i'&&ter<2&&S.t%5===0&&d.sp<3)marks.push({x:u.fx+.5,y:u.fy+.5,d:u.d,t:S.t,k:'trk'});
   if(u.pr>=1){u.px=u.x;u.py=u.y;if(human(u.p))explore(cx(u),cy(u),d.s);if(S.blooms.length){const q=S.blooms.indexOf(idx(u.x,u.y));if(q>=0)bloom(q,u)}}
   if(u.pr<1)return true}
- u.go=0;if(!u.path||!u.path.length)return false;
+ u.go=0;if(!u.path||!u.path.length)return false;if(reached(u)){halt(u);return false}
  const j=u.path[u.path.length-1],X=j%S.n,Y=j/S.n|0;if(hexd(X,Y,u.x,u.y)!==1){u.path=null;return false}
  const a=Math.atan2(HY(Y)-HY(u.y),HX(X,Y)-HX(u.x,u.y)),da=angd(u.d,a),tr=d.arm==='i'?9:d.sp>2?6:3.4;
  if(Math.abs(da)>.12){u.d+=clamp(da,-tr/TPS,tr/TPS);if(Math.abs(angd(u.d,a))>.35){u.go=2;return true}}
@@ -672,7 +680,7 @@ function splash(x,y,r,dm,by,w,p){for(const u of [...S.units]){if(u.in||U[u.k].ai
 /* a shot that lands on a spice bloom bursts it */
 function hitBloom(x,y){const q=S.blooms.findIndex(i=>Math.hypot(HX(i%S.n,i/S.n|0)+.5-x,HY(i/S.n|0)+.5-y)<.6);if(q>=0)bloom(q)}
 function tickShots(){const keep=[];for(const s of S.shots){
-  if(s.w==='sonic'){hitBloom(s.x,s.y);s.L+=s.sp/TPS;s.x+=Math.cos(s.a)*s.sp/TPS;s.y+=Math.sin(s.a)*s.sp/TPS;if(S.t%2)splash(s.x,s.y,.85,s.dmg,get(s.s),'sonic',s.p);if(s.L<7.5)keep.push(s);continue}
+  if(s.w==='sonic'){hitBloom(s.x,s.y);s.L+=s.sp/TPS;s.x+=Math.cos(s.a)*s.sp/TPS;s.y+=Math.sin(s.a)*s.sp/TPS;if(S.t%2)splash(s.x,s.y,.85,s.dmg,get(s.s),'sonic',s.p);if(s.L<U.sonic.r+.5)keep.push(s);continue}
   if(s.w==='nuke'){s.L+=1/(TPS*6);if(s.L>=1){boom(s.tx,s.ty,5);for(let i=0;i<14;i++)boom(s.tx+rnd(-2.5,2.5),s.ty+rnd(-2.5,2.5),1.5,irnd(16));splash(s.tx,s.ty,3.6,420,null,'boom');ev('nuke',{x:s.tx,y:s.ty})}else keep.push(s);continue}
   const t=get(s.t);if(t&&!t.b&&(s.w==='gun'||U[t.k].air)||t&&s.w==='rocket'&&s.L<3){const X=cx(t),Y=cy(t);s.tx=lerp(s.tx,X,.5);s.ty=lerp(s.ty,Y,.5)}
   const D=Math.hypot(s.tx-s.x,s.ty-s.y),v=s.sp/TPS;s.a=Math.atan2(s.ty-s.y,s.tx-s.x);if(D>v){s.x+=Math.cos(s.a)*v;s.y+=Math.sin(s.a)*v;s.L+=v;if(s.w==='rocket'||s.w==='gas')puff(s.x,s.y,'trail');keep.push(s);continue}
