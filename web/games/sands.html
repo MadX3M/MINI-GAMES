@@ -131,7 +131,7 @@ const HOUSES=[
  {n:'VERDANE',c:[36,170,60],css:'#5fd873',motto:'Everything has a price',sp:'deviat',pal:'Saboteur',txt:'Rich and sly. The Mirage launcher makes enemy vehicles change sides, and the palace trains saboteurs.'},
  {n:'THRONE',c:[150,60,210],css:'#c78bff',motto:'',sp:'devast',pal:'Iron Fist missile',txt:''}];
 
-/* pets of the light barracks: a three-headed desert cerb, and a lab mutant for VERDANE */
+/* pets of the light barracks: a desert puppy, and a lab mutant for VERDANE */
 const PETN=['Cerberlin','Cerberlin','Grember','Cerberlin'],petK=h=>h===2?'gremb':'cerb';
 /* units. sp tiles/s, r range, rl reload s, arm: i infantry l light h heavy a air; w weapon */
 const U={
@@ -442,15 +442,15 @@ function assault(m,H,x,y,f){const s=f===1?.065:f===3?-.065:0,dk=mix(H,C.blk,.62)
  q.box(.1,0,.15,.17,.04,.044,C.dark);q.box(.02,0,.142,.06,.034,.05,C.gun);q.box(.12,0,.194,.12,.026,.012,wt);q.cyl(.185,0,.172,.018,.15,C.gun,{ax:'x',n:10});for(let i=0;i<4;i++)q.cyl(.2+i*.03,0,.172,.028,.012,i%2?P:V,{ax:'x',n:12,...gl});q.cyl(.33,0,.172,.026,.03,st,{ax:'x',n:12});q.cyl(.36,0,.172,.015,.006,P,{ax:'x',n:10,...gl});q.cyl(.09,0,.1,.022,.055,V,{n:10,...gl});q.box(.06,0,.206,.05,.018,.02,C.glass)})}
 /* pets. f: 0-3 steps of a run, 4 in a leap */
 const eyes=(q,x,y,z,r,c=C.blk)=>{for(const e of[-1,1]){q.cyl(x,e*y,z,r,.012,[250,250,244],{ax:'x',n:10});q.cyl(x+.012,e*y,z,r*.62,.006,c,{ax:'x',n:8})}};
-/* Cerberlin: a desert puppy with three heads, huge ears and a collar of the house on every neck */
+/* Cerberlin: a desert puppy with huge ears, a collar and a saddle cloth of the house */
 function cerb(m,H,x,y,f){const T=[226,170,98],L=[250,222,170],D=[120,74,44],P=[255,150,150],sw=f===4?.05:[0,.04,0,-.04][f],up=f===4;m.at(x-.03,y,0,0,q=>{
  for(const e of[-1,1]){const a=up?.06:sw*e,b=up?-.07:-sw*e;q.cyl(.075+a,e*.05,.02,.022,.09,T,{n:8});q.dome(.085+a,e*.05,0,.03,.03,L,{n:8,m:2});q.cyl(-.09+b,e*.052,.02,.025,.09,T,{n:8});q.dome(-.08+b,e*.052,0,.031,.03,L,{n:8,m:2});q.dome(-.085,e*.045,.07,.045,.06,T,{n:10,m:3})}
  q.cyl(-.12,0,.135,.062,.21,T,{ax:'x',n:14});q.dome(-.115,0,.1,.062,.09,T,{n:12,m:3});q.box(-.03,0,.185,.19,.045,.018,D,{tx:.8});q.box(-.02,0,.105,.06,.134,.07,H,{tx:.9});q.box(-.02,0,.19,.055,.07,.014,H);
  q.at(-.14,0,.15,sw*8,t=>{for(let i=0;i<4;i++)t.cyl(-i*.022,0,i*.026,.02-i*.003,.03,i===3?L:T,{n:8})});
- for(const[s,a,z,k]of[[-1,-.5,.15,.92],[1,.5,.15,.92],[0,0,.185,1.08]])q.at(.07+(s?0:.02),s*.072,z,a,h=>{
+ {const k=1.3;q.at(.085,0,.185,0,h=>{
   h.cyl(-.02,0,0,.036,.05*k,T,{ax:'x',n:10});h.cyl(.012,0,.004,.042*k,.016,H,{ax:'x',n:12});h.dome(.055,0,-.02,.058*k,.03,T,{n:14,m:2});h.dome(.055,0,.01,.058*k,.066*k,T,{n:14,m:4});
-  h.box(.115,0,-.018,.05,.05,.036,L,{tx:.8,ty:.7});h.box(.138,0,.01,.018,.026,.018,C.blk,{tx:.8});h.box(.122,0,-.024,.036,.022,.008,P);eyes(h,.098,.026,.032,.017);
-  for(const e of[-1,1]){h.box(.035,e*.045*k,.055*k,.026,.036,.075,T,{tx:.3,ty:.3,sx:-.012});h.box(.049,e*.045*k,.058*k,.006,.022,.05,P,{tx:.3,ty:.3,sx:-.01})}})})}
+  h.box(.135,0,-.022,.07,.062,.044,L,{tx:.8,ty:.7});h.box(.166,0,.014,.022,.032,.022,C.blk,{tx:.8});h.box(.146,0,-.03,.044,.026,.008,P);eyes(h,.112,.034,.04,.021);
+  for(const e of[-1,1]){h.box(.035,e*.045*k,.05*k,.034,.05,.1,T,{tx:.3,ty:.3,sx:-.014});h.box(.053,e*.045*k,.054*k,.006,.032,.07,P,{tx:.3,ty:.3,sx:-.012})}})}})}
 /* Grember: a small lab mutant, a round spotted body on strong hind legs, bat ears, three eyes and a harness of the house */
 function gremb(m,H,x,y,f){const T=[126,196,120],L=[206,236,170],V=[146,92,190],P=[236,150,214],sw=f===4?.05:[0,.045,0,-.045][f],up=f===4;m.at(x-.02,y,0,0,q=>{
  for(const e of[-1,1]){const a=up?-.06:sw*e;q.dome(-.045+a*.4,e*.07,.04,.05,.075,T,{n:12,m:3});q.box(-.01+a,e*.075,0,.11,.05,.026,T,{tx:.8});for(let i=-1;i<2;i++)q.box(.052+a,e*.075+i*.016,0,.02,.01,.014,C.white);const c=up?.05:-sw*e;q.cyl(.075+c,e*.078,.05,.016,.07,T,{n:8});q.dome(.085+c,e*.078,.03,.024,.03,L,{n:8,m:2})}
