@@ -719,11 +719,12 @@ function sees(a,b){const dx=b.x-a.x,dy=b.y-a.y,D_=hypot(dx,dy)||1,z=a.z+a.h*.75;
 // nearest living thing crossed by a line; returns {e,t}
 function lineHit(sh,x,y,z,dx,dy,dz,R){let bt=R,be=null;const tst=m=>{const rx=m.x-x,ry=m.y-y,t=rx*dx+ry*dy;if(t<0||t-m.r>bt)return;const p=abs(rx*dy-ry*dx);if(p>m.r*1.05)return;const q=max(0,t-sqrt(max(0,m.r*m.r-p*p))),zz=z+dz*q;if(zz<m.z||zz>m.z+m.h)return;if(q<bt){bt=q;be=m}};
   for(const m of mons)if(m!==sh&&m.hp>0)tst(m);for(const m of decs)if(m.sol)tst(m);if(sh!==P&&P&&!P.dead)tst(P);return{e:be,t:bt}}
-function aimSlope(sh,a,R){const z=sh.z+sh.h/2+8,dx=cos(a),dy=sin(a);let best=null,bt=R;const tst=m=>{const rx=m.x-sh.x,ry=m.y-sh.y,t=rx*dx+ry*dy;if(t<=0||t>bt)return;if(abs(rx*dy-ry*dx)>m.r)return;const s=(m.z+m.h*.5-z)/t;if(abs((m.z+m.h*.5-z)/t)>.9)return;const r=ray(sh.x,sh.y,z,dx,dy,s,t);if(r.t<t-m.r-2){const s2=(m.z+m.h*.9-z)/t;if(ray(sh.x,sh.y,z,dx,dy,s2,t).t<t-m.r-2)return;bt=t;best=[s2,m];return}bt=t;best=[s,m]};
+const EYE=41,gunZ=e=>e.pl?e.z+EYE:e.z+e.h/2+8;   // the hero's shots start at the eyes, so they land where the cross is
+function aimSlope(sh,a,R){const z=gunZ(sh),dx=cos(a),dy=sin(a);let best=null,bt=R;const tst=m=>{const rx=m.x-sh.x,ry=m.y-sh.y,t=rx*dx+ry*dy;if(t<=0||t>bt)return;if(abs(rx*dy-ry*dx)>m.r)return;const s=(m.z+m.h*.5-z)/t;if(abs((m.z+m.h*.5-z)/t)>.9)return;const r=ray(sh.x,sh.y,z,dx,dy,s,t);if(r.t<t-m.r-2){const s2=(m.z+m.h*.9-z)/t;if(ray(sh.x,sh.y,z,dx,dy,s2,t).t<t-m.r-2)return;bt=t;best=[s2,m];return}bt=t;best=[s,m]};
   for(const m of mons)if(m!==sh&&m.hp>0)tst(m);for(const m of decs)if(m.k==='barrel')tst(m);if(sh!==P&&!P.dead)tst(P);return best}
 function autoAim(R){for(const o of[0,.098,-.098]){const s=aimSlope(P,P.a+o,R);if(s)return[s[0],P.a+o,s[1]]}return[Math.tan(P.pt||0),P.a,null]}
 const spr=k=>(P256()-P256())/255*k;               // triangular spread
-function bullet(sh,a,sl,dmg,R=2048,saw){const z=sh.z+sh.h/2+8,dx=cos(a),dy=sin(a),w={...ray(sh.x,sh.y,z,dx,dy,sl,R)},h=lineHit(sh,sh.x,sh.y,z,dx,dy,sl,w.t);
+function bullet(sh,a,sl,dmg,R=2048,saw){const z=gunZ(sh),dx=cos(a),dy=sin(a),w={...ray(sh.x,sh.y,z,dx,dy,sl,R)},h=lineHit(sh,sh.x,sh.y,z,dx,dy,sl,w.t);
   if(h.e){const x=sh.x+dx*h.t,y=sh.y+dy*h.t,zz=z+sl*h.t;if(h.e.k==='barrel')puff(x,y,zz);else if(h.e.T||h.e.pl){if(h.e.pl!==1)blood(x,y,zz,dmg,dx,dy)}else puff(x,y,zz);hurt(h.e,dmg,sh,sh);return h.e}
   if(w.t<R&&!w.sky){const q=max(0,w.t-1.5);puff(sh.x+dx*q,sh.y+dy*q,z+sl*q,w);if(w.m&&w.m.hid&&sh===P)w.m.knock=tic}return null}
 
@@ -919,7 +920,7 @@ function shoot(w,k){const T=WPN[w];if(T.am&&!CHT.ammo){if(P.am[T.am]<T.use&&w!==
   else if(w==='pistol'||w==='chaingun'){sfx('pistol');mz(340,[1.9,1.4,.6]);const s=autoAim(2048);pbul(!P.rf&&k===0,s[0])}
   else if(w==='shotgun'){sfx('shotgun');mz(430,[2.4,1.7,.7]);const s=autoAim(2048);for(let i=0;i<7;i++)pbul(0,s[0])}
   else if(w==='ssg'){sfx('ssg');mz(540,[3,2,.8]);const s=autoAim(2048);for(let i=0;i<20;i++)bullet(P,P.a+spr(.1956),s[0]+spr(.1245),5*D(3))}
-  else{const s=autoAim(1024),a=s[1],k={launcher:'rocket',plasma:'plasma',void:'void'}[w];launch(P,k,a,P.x,P.y,P.z+32,null,{sl:s[0]});if(w==='plasma')mz(280,[.7,1.3,2.4]);else if(w==='launcher')mz(420,[2.4,1.5,.6]);else mz(700,[.8,2.6,.8])}}
+  else{const s=autoAim(1024),a=s[1],k={launcher:'rocket',plasma:'plasma',void:'void'}[w];const t=s[2]?max(60,hypot(s[2].x-P.x,s[2].y-P.y)):max(60,ray(P.x,P.y,P.z+EYE,cos(a),sin(a),s[0],2048).t);launch(P,k,a,P.x,P.y,P.z+32,null,{sl:s[0]+(EYE-32)/t});if(w==='plasma')mz(280,[.7,1.3,2.4]);else if(w==='launcher')mz(420,[2.4,1.5,.6]);else mz(700,[.8,2.6,.8])}}
 function weaponTic(fire){if(P.nw&&P.wt<0){P.wy+=.17;if(P.wy>=1){P.cw=P.nw;P.nw=null;P.wy=1;if(P.cw==='chainsaw')sfx('sawup')}return}if(P.wy>0&&!P.nw){P.wy=max(0,P.wy-.17);return}
   if(P.kick>0)P.kick=max(0,P.kick-.16);if(P.fl)P.fl--;const T=WPN[P.cw];
   if(P.wt<0){if(P.safe)return;if(fire){if(!canUse(P.cw)){bestW();return}P.wt=0;P.rf=0;if(P.cw==='void'){sfx('vcharge')}}else{if(P.cw==='chainsaw'&&tic%8===0)sfx('sawidle');return}}
@@ -1079,6 +1080,8 @@ function drawSprites(al){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_
 
 // ── weapon in hand ──
 const WV={fist:['w_fist',14,0,-6.6,0],chainsaw:['w_saw',26,-7,-15,0],pistol:['w_pistol',18,-1,-7.8,32],shotgun:['w_shot',13,-1.5,-8.9,38],ssg:['w_ssg',14,-.8,-9.6,33],chaingun:['w_chain',16,0,-12,37],launcher:['w_rocket',17,0,-12.5,29],plasma:['w_plasma',16,0,-12,32],void:['w_void',18,0,-14,37]};
+const CROSS=.395,GUNLOW=.423,crossY=()=>(vH()-barH)*CROSS;   // both measured on ALEX's drawing: the cross as a share of the picture above the bar, the gun lower than it used to be
+const GUNUP={fist:.13,plasma:.087,void:.1,chaingun:.094};   // short ones stand higher, so that every top reaches the same line
 let spin=0;const SAW=[-.35,.2,.3];   // the saw's tilt: blade up, inwards, rolled
 function drawWeapon(al,asp){if(P.dead&&P.dt>14)return;gl.clear(gl.DEPTH_BUFFER_BIT);gl.depthRange(0,.05);const w=P.cw,[mn,x0,y0,z0,mz]=WV[w],md=model(mn),p=clr(),t=P.wt<0?-1:P.wt+al,T=WPN[w];const b=P.wt<0||w==='chaingun'||w==='plasma'?P.bobs*.16:0,ph=(tic+al)*TAU/64*1.5;
   let x=x0,y=y0+cos(ph)*b*1.5,z=z0-abs(sin(ph))*b*1.1-max(0,P.wy-.17*al*(P.wy>0&&P.wy<1?1:0))*20-(P.dead?P.dt:0)*1.4-(P.safeK||0)*.7,ry=(P.safeK||0)*.08,rx=0,rz=0;const k=max(0,P.kick-.16*al);
@@ -1089,7 +1092,7 @@ function drawWeapon(al,asp){if(P.dead&&P.dt>14)return;gl.clear(gl.DEPTH_BUFFER_B
   else if(w==='fist'){const q=t<0?0:t<8?sstep(0,8,t):1-sstep(8,17,t),h=P.punchL?1:2;p[h][3]=16*q;p[h][4]=(h===1?-1:1)*6*q;p[h][5]=4.5*q;p[h][2]=(h===1?-1:1)*.35*q;p[3-h][3]=-5*q;if(t<0)P.pf=0;else if(!P.pf&&t>=0){P.pf=1;P.punchL=!P.punchL}if(t>17)P.pf=0}
   else if(w==='void'&&t>=0&&t<30){x+=spr(.3)*t/30;z+=spr(.3)*t/30}
   const asp2=min(1.6,max(.72,asp)),vp=M4.mul(M4.persp(asp<1?.95:.72,asp,1,400),M4.view(cam.a,cam.p*.0,0)),M=M4.mul(M4.trs(0,0,0,0,0,cam.a),M4.trs(x+(asp<1?7:0),y,z,rx,ry,rz));
-  {const up=2*barH/vH()+(asp<1?0:TOUCH?.2:.12);for(let i=0;i<4;i++)vp[i*4+1]+=up*vp[i*4+3]}   // the gun stands on the status bar, not behind it
+  {const up=2*barH/vH()+(asp<1?0:TOUCH?.2:.12)-GUNLOW+(GUNUP[w]||0);for(let i=0;i<4;i++)vp[i*4+1]+=up*vp[i*4+3]}   // the gun stands on the status bar, not behind it
   useEnt(vp);if(P.pw.invis>0&&(P.pw.invis>128||P.pw.invis&8))gl.uniform1f(eP.u.uFz,1);if(w==='fist'&&P.pw.berserk>0)gl.uniform4f(eP.u.uBl,3,5,1,.62);if(w==='plasma'||w==='void')gl.uniform1f(eP.u.uEmi,w==='void'&&t>=0&&t<30?t/60:0);
   drawM(md,M,p);
   if((P.fl>0&&mz)||(w==='void'&&t>=0&&t<30)){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.disable(gl.CULL_FACE);const q=[mz,0,{pistol:3,shotgun:2.2,ssg:1.6,launcher:1,void:1}[w]||0],X=M[0]*q[0]+M[4]*q[1]+M[8]*q[2]+M[12],Y=M[1]*q[0]+M[5]*q[1]+M[9]*q[2]+M[13],Z=M[2]*q[0]+M[6]*q[1]+M[10]*q[2]+M[14],c={plasma:[.35,.65,1],void:[.4,1,.4]}[w]||[1,.72,.28],s={pistol:7,shotgun:12,ssg:17,chaingun:9,launcher:12,plasma:8,void:P.fl?26:4+t*.35}[w],f=w==='void'&&!P.fl?1:P.fl/4;const u0=cU;cU=[0,0,1];const fd=fogD;fogD=0;bill(X,Y,Z,s*(.7+f*.5),8,random(),c,f,random()*6);bill(X,Y,Z,s*1.9,0,0,c,.5*f);flushQ(vp);fogD=fd;cU=u0;gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE)}gl.depthRange(0,1)}
@@ -1109,8 +1112,10 @@ let fdt=.016;
 function render(al,o){const W=vW(),H=vH(),asp=W/H;gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.ms);gl.viewport(0,0,RW,RH);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);
   const vf=o.fov?(asp>1?o.fov:min(1.5,o.fov/asp*.8)):asp>1?1.10:clamp(2*Math.atan(Math.tan(.62)/asp),1.1,1.62),hf=Math.atan(Math.tan(vf/2)*asp);
   cam.vp=M4.mul(M4.persp(vf,asp,4,6000),M4.view(cam.a,cam.p,cam.r));{const sp=sin(cam.p),cp=cos(cam.p);cR=[sin(cam.a),-cos(cam.a),0];cU=[-cos(cam.a)*sp,-sin(cam.a)*sp,cp]}
+  // the middle of the view is where the cross stands, above the middle of the screen, so shots go exactly there
+  const mid=o.fov?0:1-2*crossY()/H;if(mid)for(let i=0;i<4;i++)cam.vp[i*4+1]+=mid*cam.vp[i*4+3];
   // looking up or down, the corners of the picture reach further round
-  const tv=Math.tan(vf/2),cz=cos(cam.p)-tv*abs(sin(cam.p)),hw=cz>.05?Math.atan(tv*asp/cz):PI/2;visible(cam.x,cam.y,cam.a,min(PI*.8,max(hf,hw)+(cam.r?.3:0)),!G.demo);
+  const tv=Math.tan(vf/2)*(1+abs(mid)),cz=cos(cam.p)-tv*abs(sin(cam.p)),hw=cz>.05?Math.atan(tv*asp/cz):PI/2;visible(cam.x,cam.y,cam.a,min(PI*.8,max(hf,hw)+(cam.r?.3:0)),!G.demo);
   const c0=chunkAt(floor(cam.x/CS),floor(cam.y/CS));if(c0){fogT=c0.T.fog;for(let i=0;i<3;i++){fogC[i]+=(fogT[i]-fogC[i])*.04;skyC[i]+=(c0.T.sky[i]-skyC[i])*.04}}brN=brightness*(P&&(P.pw.visor>120||P.pw.visor&8)?2.4:1);
   // nearest lights
   const L_=[];for(const f of flash)L_.push([f.x,f.y,f.z,f.r,f.c,min(1,(f.t-al+1)/f.t0*1.2)]);for(const p of projs)L_.push([mix(p.px,p.x,al),mix(p.py,p.y,al),mix(p.pz,p.z,al),p.k==='void'?600:300,p.T.c,1.5]);for(const m of mons)if(m.k==='skull'&&m.hp>0)L_.push([m.x,m.y,m.z+30,190,[1,.42,.12],.7]);
@@ -1212,7 +1217,7 @@ function drawBar(){const y=H-barH,h=barH,wide=W>620,M=min(W,h*11.5),x0=(W-M)/2,p
 function drawHud(al){hx.setTransform(DP,0,0,DP,0,0);hx.clearRect(0,0,W,H);faceR=null;if(mode!=='play'&&mode!=='pause')return;
   if(mapOn)drawMap();drawBar();
   hx.textAlign='left';hx.textBaseline='alphabetic';const fs=clamp(H*.032,16,26);let y=fs+8;for(const m of msgs){const a=min(1,m.t/12);hx.globalAlpha=a;let s=m.big?fs*1.25:fs;hx.font='700 '+s+'px '+FN;const mw=hx.measureText(m.s).width,rm=W-(TOUCH?136:76);if(mw>rm){s*=rm/mw;hx.font='700 '+s+'px '+FN}hx.lineJoin='round';hx.lineWidth=4;hx.strokeStyle='#120302';hx.strokeText(m.s,12,y);hx.fillStyle=m.big?'#ffe08a':'#ff8a5a';hx.fillText(m.s,12,y);y+=s*1.15}hx.globalAlpha=1;
-  if(!mapOn&&!P.dead){hx.fillStyle='rgba(255,235,200,.55)';hx.fillRect(W/2-1.5,H*.5-1.5,3,3)}
+  if(!mapOn&&!P.dead){const x=W/2,y=crossY(),l=clamp(H*.025,9,24);for(const[w,c]of[[4,'rgba(10,2,2,.55)'],[2,'#ff2a1c']]){hx.fillStyle=c;const e=l+(w-2)/2;hx.fillRect(x-e,y-w/2,e*2,w);hx.fillRect(x-w/2,y-e,w,e*2)}}
   const pw=[['invuln','INVULNERABLE','#ffe890'],['berserk','BERSERK','#ff6a4a'],['invis','INVISIBLE','#d79cff'],['suit','FIREPROOF','#8dffb0'],['visor','LIGHT VISOR','#ff9a7a'],['mapi','COMPUTER MAP','#8ecbff']].filter(q=>P.pw[q[0]]>0);pw.forEach((q,i)=>{hx.font='700 '+fs*.85+'px '+FN;hx.textAlign='center';hx.lineWidth=3;hx.strokeStyle='#120302';const s=q[1]+' '+Math.ceil(P.pw[q[0]]/35);hx.strokeText(s,W/2,fs+8+i*fs);hx.fillStyle=q[2];hx.fillText(s,W/2,fs+8+i*fs)});
   if(P.zb>0&&!P.dead){const a=min(1,P.zb/25,(150-P.zb)/20);hx.globalAlpha=max(0,a);hx.textAlign='center';const s=clamp(W*.075,34,64);hx.font='900 '+s+'px Grenze,serif';hx.lineWidth=6;hx.strokeStyle='#041a0e';hx.strokeText('Checkpoint saved',W/2,H*.27);hx.fillStyle='#8dffc0';hx.fillText('Checkpoint saved',W/2,H*.27);hx.globalAlpha=1}
   drawWheel();
@@ -1300,7 +1305,7 @@ function bagState(k){if(k in P.inv)return{off:!P.inv[k],s:P.inv[k]+(k==='med'||k
 function openWheel(){if(mode!=='play'||P.dead||wipe){wheel.id=null;return}wheel.on=1;wheel.held=wheel.q=0;wheel.x=wheel.y=wheel.rt=0;wheel.sel=-1;sfx('menu')}
 function shutWheel(pick){const w=wheel,s=w.sel,on=w.on;w.on=w.held=w.q=0;w.id=null;w.sel=-1;if(on){hudT=-1;if(pick&&s>=0&&mode==='play')useBag(BAG[s][0])}}
 function wheelTo(x,y){const w=wheel,r=wheelC()[2],d=hypot(x,y),k=locked||TOUCH?min(1,r*.8/(d||1)):1;w.x=x*k;w.y=y*k;const s=d<r*.3||!(locked||TOUCH)&&d>r*1.25?-1:mod(round((atan2(y,x)+PI/2)/TAU*BAG.length),BAG.length);if(s!==w.sel){w.sel=s;if(s>=0)sfx('menu')}}
-function drawWheel(){const w=wheel,[x,y,r]=wheelC(),n=BAG.length;if(!w.on){if(w.q>.12){hx.lineWidth=5;hx.strokeStyle='rgba(18,3,2,.7)';hx.beginPath();hx.arc(W/2,H/2,17,0,TAU);hx.stroke();hx.lineWidth=3;hx.strokeStyle='#ffc56b';hx.beginPath();hx.arc(W/2,H/2,17,-PI/2,-PI/2+TAU*min(1,w.q));hx.stroke()}return}
+function drawWheel(){const w=wheel,[x,y,r]=wheelC(),n=BAG.length;if(!w.on){if(w.q>.12){hx.lineWidth=5;hx.strokeStyle='rgba(18,3,2,.7)';hx.beginPath();hx.arc(W/2,crossY(),30,0,TAU);hx.stroke();hx.lineWidth=3;hx.strokeStyle='#ffc56b';hx.beginPath();hx.arc(W/2,crossY(),30,-PI/2,-PI/2+TAU*min(1,w.q));hx.stroke()}return}
   hx.fillStyle='rgba(8,3,3,.55)';hx.fillRect(0,0,W,H-barH);const fs=clamp(r*.082,11,21);
   BAG.forEach((b,i)=>{const a=(i-.5)/n*TAU-PI/2,e=a+TAU/n,g=.012,s=bagState(b[0]),on=w.sel===i,R=r*(on?1.03:1);hx.beginPath();hx.arc(x,y,R,a+g,e-g);hx.arc(x,y,r*.46,e-g*2,a+g*2,true);hx.closePath();hx.fillStyle=on?(s.off||s.wait?'#4a2c22':'#9a3c12'):s.off?'#1a0c09':'#34140d';hx.fill();
     if(on){hx.lineWidth=2.5;hx.strokeStyle='#ffd48a';hx.stroke()}
