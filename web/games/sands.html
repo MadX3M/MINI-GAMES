@@ -136,21 +136,24 @@ const U={
  inf:{n:'Light infantry',cost:100,t:7,hp:60,sp:1,r:2.6,dmg:4,rl:1,w:'gun',arm:'i',men:3,by:'barr',m:2,s:3},
  trp1:{n:'Heavy trooper',cost:60,t:4,hp:30,sp:.95,r:4.6,dmg:5,rl:2.4,w:'rocket',arm:'i',men:1,aa:1,by:'hbarr',m:2,s:4},
  trp:{n:'Heavy troopers',cost:180,t:10,hp:85,sp:.95,r:4.6,dmg:13,rl:2.4,w:'rocket',arm:'i',men:3,aa:1,by:'hbarr',up:1,m:2,s:4},
- trike:{n:'Trike',cost:150,t:9,hp:100,sp:3.2,r:3,dmg:7,rl:.9,w:'gun',arm:'l',by:'light',m:2,s:4},
- quad:{n:'Quad',cost:200,t:11,hp:140,sp:2.5,r:3.2,dmg:11,rl:1,w:'gun',arm:'l',by:'light',up:1,m:2,s:4},
+ trike:{n:'Trike',cost:150,t:9,hp:100,sp:3.2,r:3,dmg:7,rl:.9,bur:2,w:'gun',arm:'l',by:'light',m:2,s:4},
+ quad:{n:'Quad',cost:200,t:11,hp:140,sp:2.5,r:3.2,dmg:11,rl:1,bur:2,w:'gun',arm:'l',by:'light',up:1,m:2,s:4},
  tank:{n:'Combat tank',cost:300,t:15,hp:220,sp:1.7,r:4,dmg:26,rl:2.1,w:'shell',arm:'h',tur:1,by:'heavy',m:4,s:4,crush:1},
  siege:{n:'Siege tank',cost:600,t:25,hp:360,sp:1.25,r:5,dmg:24,rl:2.6,bur:2,w:'shell',arm:'h',tur:1,by:'heavy',up:2,m:6,s:5,crush:1},
  launch:{n:'Rocket launcher',cost:450,t:20,hp:120,sp:1.8,r:8,min:2,dmg:38,rl:4.5,bur:2,w:'rocket',arm:'l',tur:1,aa:1,by:'heavy',up:1,m:5,s:5,crush:1},
  sonic:{n:'Echo tank',cost:600,t:26,hp:150,sp:1.7,r:7,dmg:7,rl:3.6,w:'sonic',arm:'h',by:'heavy',need:'ix',m:7,h:0,s:5,crush:1},
  devast:{n:'Crusher',cost:800,t:32,hp:560,sp:.85,r:5,dmg:42,rl:2.8,bur:2,w:'shell',arm:'h',by:'heavy',need:'ix',m:7,h:1,s:5,crush:1},
  deviat:{n:'Mirage launcher',cost:750,t:28,hp:150,sp:1.8,r:7,min:2,dmg:4,rl:5,w:'gas',arm:'l',tur:1,by:'heavy',need:'ix',m:7,h:2,s:5,crush:1},
- harv:{n:'Harvester',cost:300,t:18,hp:240,sp:1.1,r:3.2,dmg:11,rl:1,w:'gun',tur:1,arm:'h',by:'heavy',m:1,s:2,crush:1},
+ harv:{n:'Harvester',cost:300,t:18,hp:240,sp:1.1,r:3.2,dmg:11,rl:1,bur:2,w:'gun',tur:1,arm:'h',by:'heavy',m:1,s:2,crush:1},
  mcv:{n:'Base truck',cost:900,t:35,hp:220,sp:1,r:0,arm:'h',by:'heavy',up:1,m:4,s:3,crush:1},
  carry:{n:'Carryall',cost:800,t:28,hp:130,sp:5,r:0,arm:'a',air:1,by:'tech',m:5,s:2},
  thop:{n:'Ornithopter',cost:600,t:24,hp:70,sp:6,r:2.6,dmg:26,rl:.6,w:'rocket',arm:'a',air:1,by:'tech',up:1,need:'ix',m:7,s:3},
  frig:{n:'Frigate',cost:0,t:1,hp:9999,sp:6,r:0,arm:'a',air:1,s:0},
  sabo:{n:'Saboteur',cost:0,t:1,hp:40,sp:1.6,r:0,arm:'i',men:1,s:3},
  worm:{n:'Sandworm',cost:0,t:1,hp:900,sp:1.9,r:0,arm:'w',s:0}};
+for(const k in U)if(k!=='worm')U[k].hp=Math.round(U[k].hp*1.5);   // ALEX: +50% for every unit; the worm keeps its own
+/* soldiers left in a squad: that many are drawn and that many shots go off in a row */
+const men=u=>Math.max(1,Math.ceil(u.hp/U[u.k].hp*U[u.k].men));
 /* buildings. pw power: + makes, - needs. f: hexes in the footprint, 1, 3 or 7 */
 const B={
  yard:{n:'Construction yard',f:7,cost:400,t:20,hp:500,pw:0,m:99,s:5},
@@ -177,6 +180,7 @@ const B={
  ix:{n:'Science lab',f:7,cost:500,t:22,hp:400,pw:-40,m:7,need:'tech',s:3},
  pal:{n:'Palace',f:7,cost:999,t:35,hp:1000,pw:-80,m:8,need:'ix',s:5}};
 for(const k in U){U[k].k=k;U[k].need=U[k].need||0}for(const k in B)B[k].k=k;
+for(const k in B)if(B[k].hp>1)B[k].hp=Math.round(B[k].hp*1.5);   // ALEX: +50% for buildings too; slabs have no health
 const BUILDS=['slab','slab3','slab7','wind','refin','silo1','silo','radar','barr','hbarr','light','heavy','gun','rock','wall','fix1','fix3','rep','tech','port','ix','pal'];
 const gapOf=k=>k==='gun'||k==='rock'||k==='wall'?3:1;   // empty hexes allowed between this and an own building
 const isSlab=k=>!!B[k]&&B[k].hp===1;
@@ -256,8 +260,8 @@ try{localStorage.setItem(KEY+'t','1');localStorage.removeItem(KEY+'t')}catch(e){
 const GRIDS=['ter','sp','slab','seen'];
 const pack=a=>{const o=[];for(let i=0;i<a.length;){let j=i;while(j<a.length&&a[j]===a[i])j++;o.push(a[i],j-i);i=j}return o};
 const unpack=(o,n)=>{const a=new Uint8Array(n);let i=0;for(let k=0;k<o.length;k+=2){a.fill(o[k],i,i+o[k+1]);i+=o[k+1]}return a};
-function encode(){const o={...S};for(const g of GRIDS)o[g]=pack(S[g]);return JSON.stringify(o,(k,v)=>k==='path'||k==='ax'||k==='ay'?undefined:typeof v==='number'&&v%1?Math.round(v*1000)/1000:v)}
-function decode(s){const o=JSON.parse(s);if(o.v!==2)throw Error('version');for(const g of GRIDS)o[g]=unpack(o[g],o.n*o.n);o.lv=o.lv||o.mission||o.tech;for(const b of o.blds)if(!b.p&&b.k==='yard'&&!o.hs[0].ai&&isSide(b.q[0])){b.sk=b.q[0];b.sp=b.pr;b.sd=b.done||0;b.q=[];b.pr=0;b.done=0}return o}
+function encode(){const o={...S,hp15:1};for(const g of GRIDS)o[g]=pack(S[g]);return JSON.stringify(o,(k,v)=>k==='path'||k==='ax'||k==='ay'?undefined:typeof v==='number'&&v%1?Math.round(v*1000)/1000:v)}
+function decode(s){const o=JSON.parse(s);if(o.v!==2)throw Error('version');for(const g of GRIDS)o[g]=unpack(o[g],o.n*o.n);o.lv=o.lv||o.mission||o.tech;if(!o.hp15){o.hp15=1;for(const u of o.units)if(u.k!=='worm')u.hp*=1.5;for(const b of o.blds)b.hp*=1.5}for(const b of o.blds)if(!b.p&&b.k==='yard'&&!o.hs[0].ai&&isSide(b.q[0])){b.sk=b.q[0];b.sp=b.pr;b.sd=b.done||0;b.q=[];b.pr=0;b.done=0}return o}
 function relink(){ids=new Map();occ=new Int32Array(S.n*S.n);bm=new Int32Array(S.n*S.n);fx=[];marks=[];
  for(const b of S.blds){ids.set(b.i,b);for(const[x,y]of cells(b))bm[idx(x,y)]=b.i}
  for(const u of S.units){ids.set(u.i,u);if(!U[u.k].air&&!u.in&&u.k!=='worm'){occ[idx(u.x,u.y)]=u.i;if(u.pr<.5)occ[idx(u.px,u.py)]=u.i}}}
@@ -612,7 +616,7 @@ function boom(x,y,r,dl=0,c){fx.push({k:'boom',x,y,z:.15,t:-dl,T:16+r*6,r,c,sd:ir
 
 /* ---- one unit, one step ---- */
 function aim(o,d,t){const a=Math.atan2(cy(t)-cy(o),cx(t)-cx(o)),k=o.b||d.tur?'td':'d',tr=(o.b?5:d.arm==='i'?12:4.5)/TPS,da=angd(o[k],a);o[k]+=clamp(da,-tr,tr);return Math.abs(da)<.16}
-function engage(u,d,t){if(!aim(u,d,t))return;if(u.cd<=0){shoot(u,d,d.w,t,u.p);u.bur=(u.bur||0)+1;if(d.bur&&u.bur<d.bur)u.cd=6;else{u.bur=0;u.cd=d.rl*TPS*rnd(.92,1.08)}}}
+function engage(u,d,t){if(!aim(u,d,t))return;if(u.cd<=0){shoot(u,d,d.w,t,u.p);const n=d.arm==='i'?men(u):d.bur||1;u.bur=(u.bur||0)+1;if(u.bur<n)u.cd=6;else{u.bur=0;u.cd=d.rl*TPS*rnd(.92,1.08)}}}
 function tickUnit(u){const d=U[u.k];if(u.dead)return;
  if(u.cd>0)u.cd--;if(u.dv&&--u.dv<=0){u.dv=0;u.p=u.op;delete u.op;order(u,{k:'guard'})}
  if(u.in||u.up)return;if(u.k==='worm')return tickWorm(u);if(d.air)return tickAir(u,d);
@@ -1033,7 +1037,7 @@ function drawU(u,X,Y,Z){const x=X(u.fx+.5),y=Y(u.fy+.5),d=U[u.k];
   if(u.vic&&v>.05){const V=u.vic,vh=S.hs[V.p].h;g.globalAlpha=Math.min(1,v*2.5);for(const k of U[V.k].tur?[V.k,V.k+'_t']:[V.k])draw(g,U[V.k].arm==='i'?mSpr(k,vh,V.d,0):uSpr(k,vh,V.d+t*2.5),x,y+(1-v)*.1*Z,Z*(.35+.65*v));g.globalAlpha=1}
   if(!paused&&S.t%4===0)puff(u.fx+rnd(1),u.fy+rnd(.3,1),'dust');return}
  const h=S.hs[u.p].h;if(u.dv&&S.t%10<5){g.fillStyle='rgba(150,255,90,.3)';g.beginPath();g.arc(x,y,.5*Z,0,TAU);g.fill()}
- if(d.arm==='i'){const n=u.k==='sabo'?1:Math.max(1,Math.ceil(u.hp/d.hp*d.men)),f=u.go?(S.t>>2)%4:0;const P=n===1?[[0,0]]:SQ.slice(0,n);for(const[a,b]of[...P].sort((p,q)=>p[1]-q[1]))draw(g,mSpr(u.k,h,u.d,f===2?0:f),x+a*1.15*Z,y+b*1.15*Z,Z*1.12);return}
+ if(d.arm==='i'){const n=u.k==='sabo'?1:men(u),f=u.go?(S.t>>2)%4:0;const P=n===1?[[0,0]]:SQ.slice(0,n);for(const[a,b]of[...P].sort((p,q)=>p[1]-q[1]))draw(g,mSpr(u.k,h,u.d,f===2?0:f),x+a*1.15*Z,y+b*1.15*Z,Z*1.12);return}
  const j=u.dig&&S.t-u.dig<8||u.go===1?Math.sin(S.t*1.3+u.i)*.006*Z:0;draw(g,uSpr(u.k,h,u.d),x,y+j,Z);if(d.tur){const m=u.k==='deviat'?'deviat_t':u.k+'_t';draw(g,uSpr(m,h,u.td),x,y+j,Z)}
  if(u.hp<d.hp*.4&&(S.t+u.i)%8===0&&!paused)puff(u.fx+.5,u.fy+.3,'smoke')}
 function tickFx(){for(const f of fx){f.t++;if(f.t<0)continue;f.x+=f.vx||0;f.y+=f.vy||0;f.z+=f.vz||0;if(f.k==='bit')f.vz-=.012}fx=fx.filter(f=>f.t<f.T&&f.z>-.1);if(marks.length>900)marks.splice(0,200)}
