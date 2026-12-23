@@ -177,7 +177,10 @@ const B={
 for(const k in U){U[k].k=k;U[k].need=U[k].need||0}for(const k in B)B[k].k=k;
 const BUILDS=['slab','slab3','slab7','wind','refin','silo1','silo','radar','barr','hbarr','light','heavy','gun','rock','wall','rep','tech','port','ix','pal'];
 const isSlab=k=>!!B[k]&&B[k].hp===1;
-const isSide=k=>isSlab(k)||k==='wall';   // made next to the main building, in a slot of their own
+const isSilo=k=>k==='silo'||k==='silo1';   // takes the ordinary queue, but repeats and appears under the cursor like slabs
+const isSide=k=>isSlab(k)||k==='wall';   // made without a break next to the main building, in a slot of their own
+const sideName=k=>k==='wall'?'walls':'slabs';
+const aloft=o=>!o.b&&!!o.up;   // carried by a carryall (for a building .up is its upgrade level)
 const PROD=['yard','barr','hbarr','light','heavy','tech','port','pal'];
 const UPG={yard:[250,1,1],hbarr:[150,6,1],light:[200,3,1],heavy:[300,5,2],tech:[300,7,1]}; // cost, first tech level, steps
 /* these open by the mission number (in a skirmish: by the technology level), and one level earlier for KRAGG */
@@ -467,6 +470,9 @@ function produce(b){
  if(b.pr>=.9999){if(b.k==='yard'){b.done=1;b.pr=1;if(human(b.p))ev('bready',{vk:k})}
   else{const s=freeNear(...gate(b),8,k);if(!s)return;b.q.shift();b.pr=0;const u=addU(k,b.p,s[0],s[1]);u.d=u.td=gateDir(b);
    if(b.rx!==undefined&&k!=='harv')order(u,{k:'move',x:b.rx,y:b.ry});if(human(b.p))ev('uready',{vk:k,x:cx(u),y:cy(u)})}}}
+/* selling gives back half of the price, less for a damaged building */
+const sellSum=b=>Math.round(B[b.k].cost*.5*clamp(b.hp/B[b.k].hp,0,1));
+function sell(b){if(b.dead)return;while(b.q.length)cancel(b);stopSide(b);const h=S.hs[b.p];h.cr+=sellSum(b);for(const[x,y]of cells(b))puff(HX(x,y)+rnd(1),HY(y)+rnd(1),'dust');kill(b,1);h.lostB--}
 /* slabs and walls: a slot of their own, so they never hold up a building */
 function produceSide(b){if(b.sd)return;const d=B[b.sk],h=S.hs[b.p],st=Math.min(1-b.sp,1/(d.t*TPS)*pf(b.p)),c=d.cost*st;if(h.cr<c){b.spoor=1;return}b.spoor=0;h.cr-=c;b.sp+=st;if(b.sp>=.9999){b.sp=1;b.sd=1;if(human(b.p))ev('bready',{vk:b.sk})}}
 function startSide(b,k){stopSide(b);b.sk=k;b.sp=0;b.sd=0}
@@ -544,7 +550,7 @@ function shoot(o,d,w,t,p,tur){const X=cx(o),Y=cy(o),tx=cx(t)+(t.b?rnd(-.3,.3):0)
  S.shots.push({w,x:X+Math.cos(a)*L,y:Y+Math.sin(a)*L,z:d.air?.9:.25,tx:tx+rnd(-miss,miss),ty:ty+rnd(-miss,miss),t:t.i,dmg:d.dmg*mul,p,s:o.i,a,sp:w==='gun'?14:w==='shell'?9:w==='sonic'?6:5.5,L:0});
  ev('fire',{w,x:X,y:Y});if(w!=='gun'||S.t%2)fx.push({k:'fl',x:X+Math.cos(a)*L,y:Y+Math.sin(a)*L,z:.25,t:0,T:3,r:w==='gun'?.14:.26});
  if(w==='rocket'||w==='gas')for(let i=0;i<3;i++)puff(X-Math.cos(a)*.3,Y-Math.sin(a)*.3,'smoke')}
-function hurt(o,dm,by,w){if(o.hp<=0||o.up)return;const d=o.b?B[o.k]:U[o.k];
+function hurt(o,dm,by,w){if(o.hp<=0||aloft(o))return;const d=o.b?B[o.k]:U[o.k];
  if(DMG[w])dm*=DMG[w][o.b?'b':d.arm]||0;if(dm<=0)return;o.hp-=dm;o.hit=S.t;if(by)o.by=by.i;
  if(o.k==='worm'){if(o.hp<450&&!o.dive){o.dive=TPS*rnd(60,110);o.hp=900;o.tg=0;ev('wormgo',{x:o.fx,y:o.fy})}return}
  const h=S.hs[o.p];
@@ -564,15 +570,18 @@ function kill(o,quiet){if(o.dead)return;o.dead=1;o.hp=Math.min(o.hp,0);ids.delet
 function putAt(u,s){u.x=u.px=s[0];u.y=u.py=s[1];u.fx=HX(...s);u.fy=HY(s[1]);u.pr=1;u.in=0;u.up=0;u.path=null;occ[idx(s[0],s[1])]=u.i;if(human(u.p))explore(cx(u),cy(u),U[u.k].s)}
 function splash(x,y,r,dm,by,w,p){for(const u of [...S.units]){if(u.in||U[u.k].air)continue;if(p!==undefined&&u.k!=='worm'&&!foe(p,u.p))continue;const D=Math.hypot(u.fx+.5-x,u.fy+.5-y);if(D<r)hurt(u,dm*(1-.6*D/r),by,w)}
  for(const b of [...S.blds]){if(p!==undefined&&!foe(p,b.p))continue;const D=distTo(x,y,b);if(D<r*.7)hurt(b,dm*(1-.5*D/r),by,w)}}
+/* a shot that lands on a spice bloom bursts it */
+function hitBloom(x,y){const q=S.blooms.findIndex(i=>Math.hypot(HX(i%S.n,i/S.n|0)+.5-x,HY(i/S.n|0)+.5-y)<.6);if(q>=0)bloom(q)}
 function tickShots(){const keep=[];for(const s of S.shots){
-  if(s.w==='sonic'){s.L+=s.sp/TPS;s.x+=Math.cos(s.a)*s.sp/TPS;s.y+=Math.sin(s.a)*s.sp/TPS;if(S.t%2)splash(s.x,s.y,.85,s.dmg,get(s.s),'sonic',s.p);if(s.L<7.5)keep.push(s);continue}
+  if(s.w==='sonic'){hitBloom(s.x,s.y);s.L+=s.sp/TPS;s.x+=Math.cos(s.a)*s.sp/TPS;s.y+=Math.sin(s.a)*s.sp/TPS;if(S.t%2)splash(s.x,s.y,.85,s.dmg,get(s.s),'sonic',s.p);if(s.L<7.5)keep.push(s);continue}
   if(s.w==='nuke'){s.L+=1/(TPS*6);if(s.L>=1){boom(s.tx,s.ty,5);for(let i=0;i<14;i++)boom(s.tx+rnd(-2.5,2.5),s.ty+rnd(-2.5,2.5),1.5,irnd(16));splash(s.tx,s.ty,3.6,420,null,'boom');ev('nuke',{x:s.tx,y:s.ty})}else keep.push(s);continue}
   const t=get(s.t);if(t&&!t.b&&(s.w==='gun'||U[t.k].air)||t&&s.w==='rocket'&&s.L<3){const X=cx(t),Y=cy(t);s.tx=lerp(s.tx,X,.5);s.ty=lerp(s.ty,Y,.5)}
   const D=Math.hypot(s.tx-s.x,s.ty-s.y),v=s.sp/TPS;s.a=Math.atan2(s.ty-s.y,s.tx-s.x);if(D>v){s.x+=Math.cos(s.a)*v;s.y+=Math.sin(s.a)*v;s.L+=v;if(s.w==='rocket'||s.w==='gas')puff(s.x,s.y,'trail');keep.push(s);continue}
   const by=get(s.s)||{i:0,p:s.p,dead:1};
+  if(!t||t.b)hitBloom(s.tx,s.ty);
   if(s.w==='gas'){boom(s.tx,s.ty,.7,0,'gas');for(const u of S.units)if(!u.in&&!u.up&&U[u.k].arm!=='i'&&!U[u.k].air&&S.hs[u.p]&&foe(s.p,u.p)&&Math.hypot(u.fx+.5-s.tx,u.fy+.5-s.ty)<.95){u.op=u.op??u.p;u.dv=TPS*28;u.p=s.p;order(u,{k:'guard'});ev('turn',{x:u.fx,y:u.fy,p:s.p})}continue}
   if(t&&!t.b&&(U[t.k].air||s.w==='gun')){if(Math.hypot(cx(t)-s.tx,cy(t)-s.ty)<.8)hurt(t,s.dmg,by,s.w);fx.push({k:'hit',x:s.tx,y:s.ty,z:.2,t:0,T:4,r:.12});if(s.w==='rocket')boom(s.tx,s.ty,.5);continue}
-  if(s.w==='gun'){if(t)hurt(t,s.dmg,by,'gun');fx.push({k:'hit',x:s.tx,y:s.ty,z:.2,t:0,T:4,r:.12});continue}
+  if(s.w==='gun'){if(t)hurt(t,s.dmg,by,'gun');else if(!s.t)splash(s.tx,s.ty,.6,s.dmg,by,'gun',s.p);fx.push({k:'hit',x:s.tx,y:s.ty,z:.2,t:0,T:4,r:.12});continue}
   boom(s.tx,s.ty,s.w==='rocket'?.75:.55);splash(s.tx,s.ty,s.w==='rocket'?1.15:.8,s.dmg,by,s.w,s.p)}
  S.shots=keep}
 /* effects only: not saved */
@@ -585,23 +594,29 @@ function engage(u,d,t){if(!aim(u,d,t))return;if(u.cd<=0){shoot(u,d,d.w,t,u.p);u.
 function tickUnit(u){const d=U[u.k];if(u.dead)return;
  if(u.cd>0)u.cd--;if(u.dv&&--u.dv<=0){u.dv=0;u.p=u.op;delete u.op;order(u,{k:'guard'})}
  if(u.in||u.up)return;if(u.k==='worm')return tickWorm(u);if(d.air)return tickAir(u,d);
- const o=u.o;let t=u.tg?get(u.tg):null;if(t&&(t.in||t.up||t.hide||t.k!=='worm'&&!foe(u.p,t.p)||t.k==='worm'&&t.dive||!t.b&&U[t.k].air&&!d.aa))t=null;if(!t)u.tg=0;
+ const o=u.o;let t=u.tg?get(u.tg):null;if(t&&(t.in||aloft(t)||t.hide||t.k!=='worm'&&!foe(u.p,t.p)||t.k==='worm'&&t.dive||!t.b&&U[t.k].air&&!d.aa))t=null;if(!t)u.tg=0;
  // turrets work on the move
- if(armed(u)&&(u.i+S.t)%7===0&&(!t||o.k!=='attack'&&distTo(cx(u),cy(u),t)>d.r)){const e=findTarget(u,u.p,cx(u),cy(u),d.r+(o.k==='guard'?1.5:o.k==='amove'?1:0),d.aa,d.min||0);if(e){u.tg=e.i;t=e}}
- const busy=u.pr<1;if(d.tur){if(t&&distTo(cx(u),cy(u),t)<=d.r)engage(u,d,t);else u.td+=clamp(angd(u.td,u.d),-.15,.15)}
+ if(o.k==='fire')t=null;
+ if(armed(u)&&o.k!=='fire'&&(u.i+S.t)%7===0&&(!t||o.k!=='attack'&&distTo(cx(u),cy(u),t)>d.r)){const e=findTarget(u,u.p,cx(u),cy(u),d.r+(o.k==='guard'?1.5:o.k==='amove'?1:0),d.aa,d.min||0);if(e){u.tg=e.i;t=e}}
+ const busy=u.pr<1;if(d.tur){if(t&&distTo(cx(u),cy(u),t)<=d.r)engage(u,d,t);else if(o.k!=='fire')u.td+=clamp(angd(u.td,u.d),-.15,.15)}
  if(u.k==='harv'&&(S.t+u.i)%5===0)wormAlarm(u);
  if(advance(u))return;
  const X=cx(u),Y=cy(u);
  if(u.k==='harv'&&(o.k==='harvest'||o.k==='return'))return tickHarv(u,o);
  if(o.k==='move'){if(u.x===o.x&&u.y===o.y||u.tries>4)return order(u,{k:'guard'});
   if(!u.path){if(u.stp&&u.stp===idx(u.x,u.y)){u.tries++}u.stp=idx(u.x,u.y);if(goTo(u,o.x,o.y)&&!u.path.length)order(u,{k:'guard'})}else if(!u.path.length)order(u,{k:'guard'});return}
- if(o.k==='attack'){const e=get(o.id);if(!e||e.up||e.in||e.k==='worm'&&e.dive||e.k!=='worm'&&!foe(u.p,e.p)&&!o.ff)return order(u,{k:'guard'});
+ if(o.k==='attack'){const e=get(o.id);if(!e||aloft(e)||e.in||e.k==='worm'&&e.dive||e.k!=='worm'&&!foe(u.p,e.p)&&!o.ff)return order(u,{k:'guard'});
   if(u.k==='sabo'||e.b&&d.arm==='i'&&e.hp<B[e.k].hp*.34&&!['wall','gun','rock'].includes(e.k)){if(distTo(X,Y,e)<1.2){if(u.k==='sabo'){kill(u,1);splash(cx(e),cy(e),2,120,u,'boom',u.p);hurt(e,2500,u,'boom')}else capture(u,e)}
    else if(!u.path||!u.path.length){goTo(u,e.x,e.y,e,1);if(u.path&&!u.path.length&&++u.tries>8)order(u,{k:'guard'})}return}
   if(!d.r)return order(u,{k:'guard'});u.tg=e.i;const D=distTo(X,Y,e);
   if(D<=d.r&&D>=(d.min||0)){halt(u);if(!d.tur)engage(u,d,e);return}
   if(D<(d.min||0)){const a=Math.atan2(Y-cy(e),X-cx(e)),[qx,qy]=inT(X+Math.cos(a)*2,Y+Math.sin(a)*2);if(!u.path||!u.path.length)goTo(u,qx,qy);return}
   if(!u.path||!u.path.length||(S.t+u.i)%40===0){if(goTo(u,e.x,e.y,e,Math.max(1,Math.floor(d.r-.8)))&&!u.path.length){if(++u.tries>6)order(u,{k:'guard'})}}return}
+ // fire at the ground, or at a spice bloom until it bursts
+ if(o.k==='fire'){if(o.bl!==undefined&&!S.blooms.includes(o.bl))return order(u,{k:'guard'});const e={fx:HX(o.x,o.y),fy:HY(o.y),i:0,k:'inf'},D=distTo(X,Y,e);
+  if(D<=d.r&&D>=(d.min||0)){halt(u);engage(u,d,e);return}
+  if(D<(d.min||0)){const a=Math.atan2(Y-cy(e),X-cx(e)),[qx,qy]=inT(X+Math.cos(a)*2,Y+Math.sin(a)*2);if(!u.path||!u.path.length)goTo(u,qx,qy);return}
+  if((!u.path||!u.path.length)&&goTo(u,o.x,o.y,null,Math.max(1,Math.floor(d.r-.8)))&&!u.path.length&&++u.tries>6)order(u,{k:'guard'});return}
  if(o.k==='amove'){if(t){const D=distTo(X,Y,t);if(D<=d.r&&D>=(d.min||0)){halt(u);if(!d.tur)engage(u,d,t);return}if(D<d.r+4&&D>(d.min||0)){if(!u.path||(S.t+u.i)%30===0)goTo(u,t.x,t.y,t,Math.max(1,Math.floor(d.r-.8)));return}u.tg=0}
   if(wd(u.x,u.y,o.x,o.y)<2.5||u.tries>5)return order(u,{k:'guard'});if(!u.path||!u.path.length){if(goTo(u,o.x,o.y)&&!u.path.length)order(u,{k:'guard'});else u.tries+=.3}return}
  if(o.k==='enter'){const b=get(o.id);if(!b)return order(u,{k:'guard'});if(distTo(X,Y,b)<1.25){if(!b.dock){for(const j of[idx(u.x,u.y)])if(occ[j]===u.i)occ[j]=0;u.in=b.i;b.dock=u.i;u.fx=cx(b)-.5;u.fy=cy(b)-.5;u.d=u.td=0}return}if(!u.path||!u.path.length)goTo(u,b.x,b.y,b,1);return}
@@ -654,7 +669,7 @@ function tickAir(u,d){
   if(u.cg){const c=get(u.cg);if(!c){u.cg=0;return}if(j.why==='field'&&S.t%10===0&&wormAt(j.x,j.y)<9){const b=S.blds.find(b=>b.p===u.p&&b.k==='refin');if(b){const[x,y]=gate(b);j.x=HX(x,y);j.y=HY(y);j.why='worm';c.o={k:'harvest'}}}const D=fly(u,d,j.x,j.y,1);c.fx=u.fx;c.fy=u.fy;c.d=c.td=u.d;if(D<.3){const s=freeNear(...inT(j.x+.5,j.y+.5),9,c.k);if(s){putAt(c,s);c.cl=0;u.cg=0;u.job=0;for(let i=0;i<4;i++)puff(cx(c),cy(c),'dust')}}return}
   if(j){const c=get(j.id);if(!c||c.in||c.up){u.job=0;return}if(fly(u,d,c.fx,c.fy,1)<.3){for(const q of[idx(c.x,c.y),idx(c.px,c.py)])if(occ[q]===c.i)occ[q]=0;c.up=u.i;c.path=null;u.cg=c.i}return}
   const h=S.blds.find(b=>b.p===u.p&&b.k==='tech')||S.blds.find(b=>b.p===u.p);if(h)fly(u,d,cx(h)-.5+Math.cos(S.t/60+u.i)*2.2,cy(h)-.5+Math.sin(S.t/60+u.i)*2.2);return}
- let t=u.tg&&get(u.tg);if(t&&(t.in||t.up||t.k!=='worm'&&!foe(u.p,t.p)))t=null;
+ let t=u.tg&&get(u.tg);if(t&&(t.in||aloft(t)||t.k!=='worm'&&!foe(u.p,t.p)))t=null;
  if(!t){const c=[...S.blds.filter(b=>foe(u.p,b.p)&&b.k!=='wall'),...S.units.filter(e=>S.hs[e.p]&&foe(u.p,e.p)&&!e.in&&!U[e.k].air)].filter(e=>!human(u.p)||seenAt(cx(e),cy(e)));if(c.length){c.sort((a,b)=>Math.hypot(cx(a)-u.fx,cy(a)-u.fy)-Math.hypot(cx(b)-u.fx,cy(b)-u.fy));t=c[irnd(Math.min(c.length,6))];u.tg=t.i}}
  if(!t||u.o.k==='move'){const X=u.o.k==='move'?HX(u.o.x,u.o.y):HX(u.hx,u.hy),Y=u.o.k==='move'?HY(u.o.y):HY(u.hy);if(fly(u,d,X+Math.cos(S.t/14)*1.5,Y+Math.sin(S.t/14)*1.5)<1.6&&u.o.k==='move')order(u,{k:'guard'});return}
  const D=Math.hypot(cx(t)-u.fx-.5,cy(t)-u.fy-.5);if(u.brk>0){u.brk--;fly(u,d,u.fx+Math.cos(u.d)*4,u.fy+Math.sin(u.d)*4);return}
@@ -675,7 +690,7 @@ function tickWorm(u){const d=U.worm,sand=(x,y)=>inMap(x,y)&&S.ter[idx(x,y)]<2&&!
 function tickBld(b){const d=B[b.k],h=S.hs[b.p];produce(b);if(b.dock)tickDock(b);
  if(b.rep){if(b.hp>=d.hp)b.rep=0;else if(h.cr>=.3){const r=d.hp/(TPS*22);b.hp=Math.min(d.hp,b.hp+r);h.cr-=r/d.hp*d.cost*.35;b.sl=Math.max(b.sl||0,1)}}
  else if((b.sl??1)<1&&b.hp>d.hp*(.5+.5*b.sl)*.8&&S.t%40===0&&b.hp>d.hp*.5)b.hp-=d.hp*.002;
- if(d.r){if(b.cd>0)b.cd--;if(b.k==='rock'&&pf(b.p)<1)return;let t=b.tg&&get(b.tg);if(t&&(t.in||t.up||t.k==='worm'||!foe(b.p,t.p)||distTo(cx(b),cy(b),t)>d.r))t=null;
+ if(d.r){if(b.cd>0)b.cd--;if(b.k==='rock'&&pf(b.p)<1)return;let t=b.tg&&get(b.tg);if(t&&(t.in||aloft(t)||t.k==='worm'||!foe(b.p,t.p)||distTo(cx(b),cy(b),t)>d.r))t=null;
   if(!t&&(S.t+b.i)%6===0){t=findTarget(b,b.p,cx(b),cy(b),d.r,d.aa);if(t&&t.k==='worm')t=null}b.tg=t?t.i:0;
   if(t){if(aim(b,d,t)&&b.cd<=0){shoot(b,d,d.wp,t,b.p);b.bur=(b.bur||0)+1;if(d.bur&&b.bur<d.bur)b.cd=6;else{b.bur=0;b.cd=d.rl*TPS}}}else if(S.t%90===b.i%90)b.ta=rnd(TAU);else if(b.ta!==undefined)b.td+=clamp(angd(b.td,b.ta),-.04,.04)}
  if(b.hp<d.hp*.5&&(S.t+b.i*7)%9===0&&seenAt(cx(b),cy(b))){const a=b.i*2.4,q=d.f>1?.55:.1,X=cx(b)+q*Math.cos(a),Y=cy(b)+q*Math.sin(a);fx.push({k:'fire',x:X,y:Y,z:.35,t:0,T:18,r:.2});if(S.t%2)puff(X,Y,'smoke')}
@@ -986,29 +1001,31 @@ function thingAt(wx,wy){let b=null,bs=coarse?.95:.7;for(const u of S.units){if(u
  const[X,Y]=w2t(wx,wy);if(inMap(X,Y)){const q=get(bm[idx(X,Y)]);if(q&&S.seen[idx(X,Y)]&&(!b||bs>.5))return q}return b}
 const mine=()=>[...sel].map(get).filter(o=>o&&!o.b&&!o.p&&!o.dead);
 function select(list,add){if(!add)sel.clear();for(const o of list)sel.add(o.i);const b=list.find(o=>o.b&&!o.p);if(b&&PROD.includes(b.k))curB=b.i;panel(1)}
-function command(us,wx,wy,o,mode){if(!us.length)return;const[tx,ty]=inT(wx,wy);let c='#7dff9a';
- if(o&&(o.k==='worm'||S.hs[o.p]&&foe(0,o.p))&&mode!=='move'){for(const u of us)if(armed(u)||u.k==='sabo'){if(U[u.k].air){u.tg=o.i;u.o={k:'guard'}}else order(u,{k:'attack',id:o.i})}else order(u,{k:'move',x:tx,y:ty});c='#ff5a3c';sfx('ok')}
+function command(us,wx,wy,o,mode){if(!us.length)return;const[tx,ty]=inT(wx,wy),ti=idx(tx,ty),mine=S.blooms.includes(ti)&&S.seen[ti];let c='#7dff9a';
+ const gunners=us.filter(u=>armed(u)&&!U[u.k].air);
+ if((mode==='attack'||!mode&&mine)&&!(o&&(o.k==='worm'||S.hs[o.p]&&foe(0,o.p)))&&gunners.length){for(const u of gunners)order(u,mine?{k:'fire',x:tx,y:ty,bl:ti}:{k:'fire',x:tx,y:ty});c='#ff5a3c';sfx('ok')}
+ else if(o&&(o.k==='worm'||S.hs[o.p]&&foe(0,o.p))&&mode!=='move'){for(const u of us)if(armed(u)||u.k==='sabo'){if(U[u.k].air){u.tg=o.i;u.o={k:'guard'}}else order(u,{k:'attack',id:o.i})}else order(u,{k:'move',x:tx,y:ty});c='#ff5a3c';sfx('ok')}
  else if(o&&o.b&&!o.p&&o.k==='refin'&&us.some(u=>u.k==='harv')){us.filter(u=>u.k==='harv').forEach(u=>{u.path=null;u.o={k:'return',id:o.i}});sfx('ok')}
  else if(o&&o.b&&!o.p&&o.k==='rep'&&us.some(u=>U[u.k].arm!=='i')){us.filter(u=>U[u.k].arm!=='i'&&!U[u.k].air).forEach(u=>order(u,{k:'enter',id:o.i}));sfx('ok')}
  else{const T=[];if(us.length>1){const seen=new Set();for(let q=0;T.length<us.length&&q<12;q++)for(let y=-q;y<=q;y++)for(let x=-q;x<=q;x++)if(T.length<us.length&&hexd(tx+x,ty+y,tx,ty)===q&&inMap(tx+x,ty+y)&&!bm[idx(tx+x,ty+y)]&&S.ter[idx(tx+x,ty+y)]!==MNT)T.push([tx+x,ty+y])}
-  us=[...us].sort((a,b)=>wd(a.x,a.y,tx,ty)-wd(b.x,b.y,tx,ty));us.forEach((u,i)=>{const t=T[i]||[tx,ty];if(u.k==='carry')return;if(u.k==='harv'&&S.sp[idx(tx,ty)]&&S.seen[idx(tx,ty)]){u.path=null;u.o={k:'harvest',x:t[0],y:t[1]};return}order(u,{k:mode==='attack'&&armed(u)&&!U[u.k].air?'amove':'move',x:t[0],y:t[1]})});if(mode==='attack')c='#ff5a3c';sfx('click')}
+  us=[...us].sort((a,b)=>wd(a.x,a.y,tx,ty)-wd(b.x,b.y,tx,ty));us.forEach((u,i)=>{const t=T[i]||[tx,ty];if(u.k==='carry')return;if(u.k==='harv'&&S.sp[idx(tx,ty)]&&S.seen[idx(tx,ty)]){u.path=null;u.o={k:'harvest',x:t[0],y:t[1]};return}order(u,{k:mode==='amove'&&armed(u)&&!U[u.k].air?'amove':'move',x:t[0],y:t[1]})});if(mode==='amove')c='#ffb43c';sfx('click')}
  clickFx.push({x:wx,y:wy,t:performance.now(),c})}
 let lastTap={t:0,k:'',id:0};
 function tap(mx,my,btn,shift,touch){const[wx,wy]=toW(mx,my),o=thingAt(wx,wy),us=mine();
- if(btn===2){if(placing||aimMode){dropSlab();setMode();return}const sy=!us.length&&S.blds.find(b=>!b.p&&b.sk);if(sy){stopSide(sy);sfx('no');panel(1);return}if(us.length)command(us,wx,wy,o);else{const b=get([...sel][0]);if(b&&b.b&&!b.p&&PROD.includes(b.k)&&b.k!=='yard'){[b.rx,b.ry]=inT(wx,wy);clickFx.push({x:wx,y:wy,t:performance.now(),c:'#fff'})}}return}
- if(placing){const[x,y]=anchorAt(B[placing.k].f,wx,wy,rotP);hover={x:mx,y:my,on:true};if(canPlace(0,placing.k,x,y,rotP)){const y0=get(placing.b);if(!y0){setMode();return}const k=placing.k;place(0,k,x,y,B[k].f>1?rotP:0);if(isSide(k)){y0.sp=0;y0.sd=0}else{y0.q.shift();y0.done=0;y0.pr=0}sfx('place');setMode();panel(1);if(touch)hover.on=false}else{sfx('no');toast(B[placing.k].hp===1?'Slabs go on bare rock next to your base':'Build on free rock next to your base','bad',2200)}return}
- if(aimMode){const m=aimMode;setMode();if(m==='palace'){if(palace(0,wx,wy))ev('mine',{})}else if(m==='rally'){const b=get(curB);if(b){[b.rx,b.ry]=inT(wx,wy)}}else command(us,wx,wy,m==='move'?null:o,m);return}
+ if(btn===2){if(placing||aimMode){dropSlab();setMode();return}const sy=!us.length&&S.blds.find(b=>!b.p&&(b.sk||b.k==='yard'&&isSilo(b.q[0])));if(sy){if(sy.sk)stopSide(sy);else cancel(sy);sfx('no');panel(1);return}if(us.length)command(us,wx,wy,o);else{const b=get([...sel][0]);if(b&&b.b&&!b.p&&PROD.includes(b.k)&&b.k!=='yard'){[b.rx,b.ry]=inT(wx,wy);clickFx.push({x:wx,y:wy,t:performance.now(),c:'#fff'})}}return}
+ if(placing){const[x,y]=anchorAt(B[placing.k].f,wx,wy,rotP);hover={x:mx,y:my,on:true};if(canPlace(0,placing.k,x,y,rotP)){const y0=get(placing.b);if(!y0){setMode();return}const k=placing.k;place(0,k,x,y,B[k].f>1?rotP:0);if(isSide(k)){y0.sp=0;y0.sd=0}else{y0.q=isSilo(k)?[k]:[];y0.done=0;y0.pr=0}sfx('place');setMode();panel(1);if(touch)hover.on=false}else{sfx('no');toast(B[placing.k].hp===1?'Slabs go on bare rock next to your base':'Build on free rock next to your base','bad',2200)}return}
+ if(aimMode){const m=aimMode;setMode();if(m==='palace'){if(palace(0,wx,wy))ev('mine',{})}else if(m==='rally'){const b=get(curB);if(b){[b.rx,b.ry]=inT(wx,wy)}}else command(us,wx,wy,m==='attack'?o:null,m);return}
  const now=performance.now();
  if(o&&!o.b&&!o.p&&S.hs[o.p]){if(now-lastTap.t<380&&lastTap.id===o.i){select(S.units.filter(u=>!u.p&&u.k===o.k&&!u.in&&!u.up&&u.fx>cam.x-1&&u.fx<cam.x+VW/cam.z&&u.fy>cam.y-1&&u.fy<cam.y+VH/cam.z),shift)}else if(shift&&sel.has(o.i)){sel.delete(o.i);panel(1)}else select([o],shift);lastTap={t:now,id:o.i};sfx('click');return}
  if(us.length&&(touch||o&&(o.k==='worm'||S.hs[o.p]&&foe(0,o.p)))){const b=o&&o.b&&!o.p;if(!b||o.k==='refin'&&us.some(u=>u.k==='harv')||o.k==='rep'){command(us,wx,wy,o);return}}
  if(o){select([o]);sfx('click')}else if(!shift){sel.clear();panel(1)}}
 let rotK='';
 function setMode(k,arg){if(k==='place'&&arg.k!==rotK){rotK=arg.k;rotP=0}placing=null;aimMode='';hover.on=hover.on&&!coarse;const M=$('mode');M.hidden=true;if(k==='place')placing=arg;else if(k)aimMode=k;
- if(k){M.hidden=false;M.innerHTML=`<span>${{place:'Place: '+(arg?B[arg.k].n:''),move:'Where to move?',attack:'What to attack?',palace:'Choose the target',rally:'Where should new units go?'}[k]}</span>${k==='place'&&canTurn(arg.k)?'<button class="btn" id="mr">Rotate</button>':''}<button class="btn" id="mx">Cancel</button>`;if($('mr'))$('mr').onclick=()=>{if(coarse&&!hover.on)hover={x:VW/2,y:VH/2,on:true};spin(1)};$('mx').onclick=()=>{dropSlab();setMode()}}panel()}
+ if(k){M.hidden=false;M.innerHTML=`<span>${{place:'Place: '+(arg?B[arg.k].n:''),move:'Where to move?',attack:'Target: enemy, ground or spice bloom',amove:'Where to advance, fighting on the way?',palace:'Choose the target',rally:'Where should new units go?'}[k]}</span>${k==='place'&&canTurn(arg.k)?'<button class="btn" id="mr">Rotate</button>':''}<button class="btn" id="mx">Cancel</button>`;if($('mr'))$('mr').onclick=()=>{if(coarse&&!hover.on)hover={x:VW/2,y:VH/2,on:true};spin(1)};$('mx').onclick=()=>{dropSlab();setMode()}}panel()}
 /* refusing a slab also stops the endless slab production */
-function dropSlab(){if(placing&&isSide(placing.k)){const y=get(placing.b);if(y){stopSide(y);panel(1)}}}
-/* a finished slab or wall is always offered under the cursor, as soon as the hand is free */
-function sideGhost(){if(placing||aimMode||S.hs[0].ai)return;const y=S.blds.find(b=>!b.p&&b.sk&&b.sd);if(y)setMode('place',{k:y.sk,b:y.i})}
+function dropSlab(){if(!placing)return;const y=get(placing.b);if(!y)return;if(isSide(placing.k))stopSide(y);else if(isSilo(placing.k))cancel(y);else return;panel(1)}
+/* a finished slab, wall or silo is always offered under the cursor, as soon as the hand is free */
+function sideGhost(){if(placing||aimMode||S.hs[0].ai)return;const y=S.blds.find(b=>!b.p&&b.sk&&b.sd);if(y)return setMode('place',{k:y.sk,b:y.i});const z=S.blds.find(b=>!b.p&&b.k==='yard'&&b.done&&isSilo(b.q[0]));if(z)setMode('place',{k:z.q[0],b:z.i})}
 /* turning: the building in the hand, or one that already stands (a triangle of three keeps its hexes, so it turns by two steps) */
 const canTurn=k=>B[k].f>1&&k!=='slab7';
 function spin(d,b){if(placing){if(!canTurn(placing.k))return false;rotP=(rotP+d+6)%6;sfx('click');return true}if(!b||!b.b||b.p||!canTurn(b.k))return false;b.rot=((b.rot||0)+d*(B[b.k].f===3?2:1)+6)%6;sfx('click');return true}
@@ -1042,7 +1059,7 @@ addEventListener('keydown',e=>{const k=e.code;keys[k]=1;if(demo||!S||/INPUT/.tes
  if(k==='F5'){e.preventDefault();quick();return}
  const m=/^Digit([1-9])$/.exec(k);if(m){if(e.ctrlKey||e.metaKey||e.altKey){groups[m[1]]=[...sel];toast('Group '+m[1]+' set','',1200);e.preventDefault()}else{const L=(groups[m[1]]||[]).map(get).filter(o=>o&&!o.p);if(L.length){if(lastTap.k===m[1]&&performance.now()-lastTap.t<400)look(cx(L[0]),cy(L[0]));lastTap={t:performance.now(),k:m[1]};select(L)}}return}
  if(e.ctrlKey||e.metaKey)return;
- if(k==='KeyM')act('move');if(k==='KeyF')act('attack');if(k==='KeyX')act('stop');if(k==='KeyE')army();if(k==='KeyB'){const y=S.blds.find(b=>!b.p&&b.k==='yard');if(y){select([y]);if(y.done)setMode('place',{k:y.q[0],b:y.i})}}if(k==='KeyH')home();if(k==='Space')e.preventDefault()});
+ if(k==='KeyM')act('move');if(k==='KeyF')act('attack');if(k==='KeyG')act('amove');if(k==='KeyX')act('stop');if(k==='KeyE')army();if(k==='KeyB'){const y=S.blds.find(b=>!b.p&&b.k==='yard');if(y){select([y]);if(y.done)setMode('place',{k:y.q[0],b:y.i})}}if(k==='KeyH')home();if(k==='Space')e.preventDefault()});
 addEventListener('keyup',e=>delete keys[e.code]);addEventListener('blur',()=>keys={});
 function scroll(dt){let x=0,y=0;if(opt.kbd){if(keys.ArrowLeft||keys.KeyA)x--;if(keys.ArrowRight||keys.KeyD)x++;if(keys.ArrowUp||keys.KeyW)y--;if(keys.ArrowDown||keys.KeyS)y++}
  if(opt.edge&&hover.on&&!coarse&&!drag){if(hover.x<10)x--;if(hover.x>VW-10)x++;if(hover.y<10)y--;if(hover.y>VH-10)y++}if(x||y){cam.x+=x*dt*900/cam.z;cam.y+=y*dt*900/cam.z;clampCam()}}
@@ -1050,7 +1067,7 @@ function home(){const b=S.blds.find(b=>!b.p&&b.k==='yard')||S.blds.find(b=>!b.p)
 function army(){const L=S.units.filter(u=>!u.p&&armed(u)&&!U[u.k].air&&!u.in&&!u.up);if(L.length)select(L);else toast('No army yet','',1500)}
 
 /* ---- side panel ---- */
-let pSig='',tSig='';
+let pSig='',tSig='',sellQ={i:0};   // selling needs a second press
 function mainB(k){const c=get(curB);if(c&&!c.p&&c.k===k)return c;return S.blds.find(b=>!b.p&&b.k===k)}
 function panel(force){if(!S||demo)return;const h=S.hs[0],H=h.h;$('cr').textContent=Math.floor(h.cr).toLocaleString('en-US');
  const p=$('pw'),mx=Math.max(h.pw,h.use,100);p.className='pw'+(h.use>h.pw?' low':'');p.firstElementChild.style.width=h.pw/mx*100+'%';p.lastElementChild.style.left=`calc(${h.use/mx*100}% - 1px)`;p.title=`Power ${h.pw} / needed ${h.use}`;
@@ -1061,13 +1078,13 @@ function panel(force){if(!S||demo)return;const h=S.hs[0],H=h.h;$('cr').textConte
  let s='',W=null,V=null;
  if(b){W=b;V=B[b.k];const own=!b.p;s+=`<div class="who"><img src="${icon(b.k,S.hs[b.p].h)}" alt=""><div style="flex:1"><b>${V.n}</b><small>${own?V.pw>0?'Makes power':V.pw<0?`Uses ${-V.pw} power`:'':HOUSES[S.hs[b.p].h].n}</small><div class="hp"><i></i></div></div></div>`;
   if(own){const u=upCost(b),n=PROD.includes(b.k)&&!['yard','port','pal'].includes(b.k);s+=`<div class="acts"><button class="btn ${b.rep?'on':''}" data-a="repair" ${b.hp>=V.hp&&!b.rep?'disabled':''}>Repair</button>`;
-   if(b.upg)s+=`<button class="btn on" data-u>Upgrading</button>`;else if(u)s+=`<button class="btn" data-a="upgrade">Upgrade ${u}</button>`;if(n)s+=`<button class="btn" data-a="rally">Rally point</button>`;if(canTurn(b.k))s+=`<button class="btn" data-a="spin">Rotate</button>`;if(b.sk)s+=`<button class="btn" data-a="stopside">Stop ${b.sk==='wall'?'walls':'slabs'}</button>`;if(b.q.length)s+=`<button class="btn" data-a="cancel">Cancel</button>`;s+='</div>';
+   if(b.upg)s+=`<button class="btn on" data-u>Upgrading</button>`;else if(u)s+=`<button class="btn" data-a="upgrade">Upgrade ${u}</button>`;if(n)s+=`<button class="btn" data-a="rally">Rally point</button>`;if(canTurn(b.k))s+=`<button class="btn" data-a="spin">Rotate</button>`;if(b.sk)s+=`<button class="btn" data-a="stopside">Stop ${sideName(b.sk)}</button>`;s+=`<button class="btn ${sellQ.i===b.i?'hot':''}" data-a="sell">${sellQ.i===b.i?`Sell for ${sellSum(b)}?`:'Sell'}</button>`;if(b.q.length)s+=`<button class="btn" data-a="cancel">Cancel</button>`;s+='</div>';
    if(b.k==='pal')s+=`<button class="btn wide ${h.pal>=1?'hot':''}" data-a="palace" ${h.pal>=1?'':'disabled'}>${HOUSES[H].pal}</button><div class="nt">Charges in about four minutes.</div>`;
    else if(b.k==='port'){s+=`<div class="nt">${h.ordT?'A frigate is on its way. You can add up to six vehicles.':'Buy at today’s prices. A frigate brings the order.'}</div><div class="grid">`+Object.keys(h.price).filter(k=>U[k].m<=S.tech).map(k=>{const q=h.ord.filter(x=>x===k).length;return item(k,H,h.price[k],h.cr<h.price[k]||h.ord.length>=6?'no':'',q||'',U[k].n)}).join('')+'</div>'}
    else if(PROD.includes(b.k))s+='<div class="grid">'+makeList(b).filter(k=>tech(0,k)&&(b.k!=='yard'||k!=='yard')).map(k=>{const c=canMake(b,k),d=B[k]||U[k],sd=b.sk===k,on=b.q[0]===k||sd,dn=sd?b.sd:b.done,q=b.q.filter(x=>x===k).length;let nt=d.n;if(c==='up')nt='Needs an upgrade';if(c==='need')nt='Needs '+B[d.need].n.toLowerCase();return item(k,H,d.cost,(c?'no ':'')+(on&&dn?'done':'')+(on&&!dn?'mk':''),b.k!=='yard'&&q>1?q:'',nt,on&&dn)}).join('')+'</div>';
    if(V.cap)s+=`<div class="nt">In storage ${Math.floor(h.st).toLocaleString('en-US')} of ${h.cap.toLocaleString('en-US')}</div>`;if((b.sl??1)<1)s+='<div class="nt">Partly on bare rock: it wears down. Repair it to finish the foundation.</div>'}}
  else if(us.length){const by={};us.forEach(u=>by[u.k]=(by[u.k]||0)+1);const k=us[0].k;W=us.length===1?us[0]:null;V=U[k];s+=us.length===1?`<div class="who"><img src="${icon(k,H)}" alt=""><div style="flex:1"><b>${V.n}</b><small data-st></small><div class="hp"><i></i></div></div></div>`:`<div class="grid">${Object.keys(by).map(k=>item(k,H,by[k],'','',U[k].n)).join('')}</div>`;
-  s+=`<div class="acts"><button class="btn" data-a="move">Move</button><button class="btn" data-a="attack" ${us.some(u=>armed(u)||u.k==='sabo')?'':'disabled'}>Attack</button><button class="btn" data-a="stop">Guard</button>`;if(us.some(u=>u.k==='harv'))s+='<button class="btn" data-a="harvest">Harvest</button><button class="btn" data-a="unload">Unload</button>';if(k==='mcv'&&us.length===1)s+='<button class="btn hot" data-a="deploy">Deploy</button>';if(hasB(0,'rep')&&us.some(u=>U[u.k].arm!=='i'&&!U[u.k].air))s+='<button class="btn" data-a="mend">To repair</button>';s+='<button class="btn" data-a="none">Deselect</button></div>'}
+  s+=`<div class="acts"><button class="btn" data-a="move">Move</button><button class="btn" data-a="attack" ${us.some(u=>armed(u)||u.k==='sabo')?'':'disabled'}>Attack</button><button class="btn" data-a="amove" ${us.some(u=>armed(u)&&!U[u.k].air)?'':'disabled'}>Advance</button><button class="btn" data-a="stop">Guard</button>`;if(us.some(u=>u.k==='harv'))s+='<button class="btn" data-a="harvest">Harvest</button><button class="btn" data-a="unload">Unload</button>';if(k==='mcv'&&us.length===1)s+='<button class="btn hot" data-a="deploy">Deploy</button>';if(hasB(0,'rep')&&us.some(u=>U[u.k].arm!=='i'&&!U[u.k].air))s+='<button class="btn" data-a="mend">To repair</button>';s+='<button class="btn" data-a="none">Deselect</button></div>'}
  else if(o.length){const e=o[0];W=e;V=U[e.k]||B[e.k];s=e.k==='worm'?`<div class="who"><div><b>Sandworm</b><small>Eats everything that drives on sand. Rock is safe.</small><div class="hp"><i></i></div></div></div>`:`<div class="who"><img src="${icon(e.k,S.hs[e.p].h)}" alt=""><div style="flex:1"><b>${V.n}</b><small>${HOUSES[S.hs[e.p].h].n}</small><div class="hp"><i></i></div></div></div>`}
  if(s!==pSig||force&&s!==pSig){pSig=s;$('info').innerHTML=s}
  if(W&&V){const i=$('info').querySelector('.hp i');if(i){const f=clamp(W.hp/V.hp,0,1);i.style.width=f*100+'%';i.style.background=f>.6?'#58c26b':f>.33?'#ffc53d':'#ff4a30'}const st=$('info').querySelector('[data-st]');if(st)st.textContent=W.k==='harv'?`Spice ${W.ld}%`:({move:'Moving',attack:'Attacking',amove:'Advancing',guard:'On guard',enter:'Going to repair'}[W.o.k]||'')}
@@ -1083,17 +1100,17 @@ $('info').onclick=e=>{audio();const it=e.target.closest('.it'),a=e.target.closes
  else{if(c)return bad(b,k,c);if(b.q.length<6){b.q.push(k);b.hold=0;sfx('ok')}else sfx('no')}panel(1)};
 function bad(b,k,c){sfx('no');const d=B[k]||U[k];toast(c==='need'?`Build a ${B[d.need].n.toLowerCase()} first`:c==='up'?(upCost(b)?`Upgrade the ${B[b.k].n.toLowerCase()} first`:'Not available yet'):'Not available','bad',2200)}
 function act(a){const us=mine(),b=us.length?null:get([...sel][0]||curB);
- if(a==='move'||a==='attack'){if(us.length)setMode(a);return}if(a==='stop')us.forEach(u=>{if(u.k==='harv')u.o={k:'guard'};else order(u,{k:'guard'});u.path=null;u.hx=u.x;u.hy=u.y});if(a==='none'){sel.clear()}
+ if(a==='move'||a==='attack'||a==='amove'){if(us.length)setMode(a);return}if(a==='stop')us.forEach(u=>{if(u.k==='harv')u.o={k:'guard'};else order(u,{k:'guard'});u.path=null;u.hx=u.x;u.hy=u.y});if(a==='none'){sel.clear()}
  if(a==='harvest')us.forEach(u=>{if(u.k==='harv'){u.path=null;u.o={k:'harvest'}}});if(a==='unload')us.forEach(u=>{if(u.k==='harv'){u.path=null;u.o={k:'return'}}});
  if(a==='mend'){const r=S.blds.filter(b=>!b.p&&b.k==='rep');us.forEach((u,i)=>{if(U[u.k].arm!=='i'&&!U[u.k].air)order(u,{k:'enter',id:r[i%r.length].i})})}
  if(a==='deploy'&&us[0]){const q=us[0].pr>=1&&deploy(us[0]);if(q)select([q]);else{sfx('no');toast('Needs a free spot of 7 hexes on rock','bad')}}
- if(b&&!b.p&&b.b){if(a==='repair')b.rep=b.rep?0:1;if(a==='upgrade'&&!b.upg){b.upg=1}if(a==='cancel'){cancel(b);setMode()}if(a==='stopside'){stopSide(b);setMode()}if(a==='spin')spin(1,b);if(a==='rally')setMode('rally');if(a==='palace'){if(S.hs[0].h===1)setMode('palace');else palace(0)}}sfx('click');panel(1)}
+ if(b&&!b.p&&b.b){if(a==='repair')b.rep=b.rep?0:1;if(a==='upgrade'&&!b.upg){b.upg=1}if(a==='cancel'){cancel(b);setMode()}if(a==='stopside'){stopSide(b);setMode()}if(a==='spin')spin(1,b);if(a==='sell'){if(sellQ.i===b.i){clearTimeout(sellQ.t);sellQ={i:0};setMode();sell(b);sel.delete(b.i);sfx('cash')}else{clearTimeout(sellQ.t);sellQ={i:b.i,t:setTimeout(()=>{sellQ={i:0};if(S&&!demo)panel(1)},3500)}}}if(a==='rally')setMode('rally');if(a==='palace'){if(S.hs[0].h===1)setMode('palace');else palace(0)}}sfx('click');panel(1)}
 $('bMenu').onclick=()=>{audio();pauseMenu()};$('bSave').onclick=()=>quick();$('bArmy').onclick=()=>army();$('bBox').onclick=()=>{boxMode=!boxMode;$('bBox').classList.toggle('on',boxMode)};
 
 /* ---- events: sounds, voice, messages ---- */
 function events(){if(S&&!demo&&!S.over)sideGhost();for(const e of EV){if(demo)continue;const on=e.x!==undefined?(()=>{const d=Math.hypot(e.x-cam.x-VW/cam.z/2,e.y-cam.y-VH/cam.z/2)/(VW/cam.z);return clamp(1.25-d*1.1,0,1)*(seenAt(e.x,e.y)?1:0)})():1;
  switch(e.k){case'fire':heat=TPS*9;if(on>.1)sfx(e.w,on);break;case'boom':if(on>.1)sfx('boom',Math.min(1.3,on*(.5+e.r*.35)));break;case'scream':if(on>.1)sfx('scream',on);break;case'place':if(on>.1)sfx('place');break;
- case'bready':if(isSide(e.vk)){sfx('click');break}sfx('done');toast(B[e.vk].n+' is ready to place','good');say('Construction complete');break;
+ case'bready':if(isSide(e.vk)||isSilo(e.vk)){sfx('click');break}sfx('done');toast(B[e.vk].n+' is ready to place','good');say('Construction complete');break;
  case'uready':sfx('done');say('Unit ready');break;case'upg':sfx('done');toast(B[e.b.k].n+' upgraded','good');say('Upgrade complete');break;
  case'baseatk':sfx('alarm');ping(e.x,e.y);toast('Our base is under attack','bad');say('Our base is under attack');break;case'harvatk':sfx('alarm');ping(e.x,e.y);toast('A harvester is under attack','bad');say('Harvester under attack');break;
  case'worm':sfx('worm');ping(e.x,e.y,'#ff40d0');toast('Worm sign! Move vehicles to rock','bad');say('Warning. Worm sign.');break;case'eat':if(!e.p){sfx('worm');toast(`The worm swallowed our ${U[e.vk].n.toLowerCase()}`,'bad')}else if(on>.1)sfx('worm');break;case'wormgo':if(on>.1)toast('The worm dives away','good');break;
@@ -1153,7 +1170,7 @@ function finish(w){paused=true;try{speechSynthesis.cancel()}catch(e){}vq=0;say(w
 function victory(c){scr(`${adviser(c.h).replace('<svg','<svg style="width:min(240px,50vw)"')}<h2 style="font-size:58px;color:var(--hot)">The planet is ours</h2><p style="font-size:22px;max-width:30em;text-align:center;margin:0">Twenty missions, every enemy base in ruins. House ${HOUSES[c.h].n} rules the sands.</p><p style="font-size:26px;margin:0">${rankOf(c.sc/LAST)} · ${c.sc.toLocaleString('en-US')} points</p><button class="btn wide" id="bk">Main menu</button>`);store.del('d.auto');store.del('m.auto');$('bk').onclick=title}
 function pauseMenu(){if(!S||demo)return;auto();const m=S.camp;scr(`<h2>Paused</h2><button class="btn wide hot" id="p1">Resume</button><button class="btn wide" id="p2">Save game</button><button class="btn wide" id="p3">Load game</button><button class="btn wide" id="p4">Settings</button><button class="btn wide" id="p5">How to play</button><button class="btn wide" id="p6">Main menu</button><small style="color:var(--dim);font-size:16px">${esc(S.name)}${m?': '+(mis(m.h,S.mission)||{t:''}).t:''}. The game is autosaved.</small>`);$('p1').onclick=resume;$('p2').onclick=()=>slots('save');$('p3').onclick=()=>slots('load');$('p4').onclick=()=>settings(pauseMenu);$('p5').onclick=()=>help(pauseMenu);$('p6').onclick=title}
 function settings(back){scr(`<h2>Settings</h2><div class="row"><span class="lb">Speed</span>${seg('speed',['Slow','Normal','Fast'],opt.speed)}</div><div class="row"><span class="lb">Sounds</span>${seg('snd',['Off','On'],opt.snd)}</div><div class="row"><span class="lb">Music</span>${seg('mus',['Off','On'],opt.mus)}</div><div class="row"><span class="lb">Voice</span>${seg('voice',['Off','On'],opt.voice)}</div><div class="row"><span class="lb">Hex grid</span>${seg('grid',['Off','On'],opt.grid)}</div><div class="row"><span class="lb">Scrolling</span>${[['edge','Screen edge'],['kbd','Keyboard'],['rdrag','Hold right button']].map(([k,t])=>`<label class="chk"><input type="checkbox" data-c="${k}" ${opt[k]?'checked':''}>${t}</label>`).join('')}</div><button class="btn wide" id="bk">Done</button>`);const f=k=>v=>{opt[k]=v;saveOpt();audio();gains()};segs({speed:f('speed'),snd:f('snd'),mus:f('mus'),voice:f('voice'),grid:f('grid')});$('scr').querySelectorAll('[data-c]').forEach(e=>e.onchange=()=>{opt[e.dataset.c]=e.checked?1:0;saveOpt();sfx('click')});$('bk').onclick=back}
-function help(back){scr(`<h2>How to play</h2><div class="help"><div><h3>Economy</h3><p>The harvester collects spice and unloads at the refinery by itself. Every refinery comes with a harvester and a carryall that flies it on long trips. A refinery stores 1,000 credits, a silo of 1 hex 1,300, of 3 hexes 4,000 (from mission 4). When the stores are full, harvesters wait with their load. Spice in a lost silo is gone.</p><p>Windtraps make power. Without enough of it production slows down and the radar goes dark.</p><h3>Building</h3><p>Pick a building in the panel. When it is ready, place it on rock next to your base. Lay slabs of 1 or 3 hexes first, or the building starts damaged. Slabs and walls are made next to the main building and never hold it up. A finished one appears under the cursor by itself and the next one starts at once; right click or Cancel stops it. Ctrl + wheel or the Rotate button turns a building. Upgrade the yard for slabs of 7.</p><h3>Desert</h3><p>Worms eat anything on sand. Rock is safe. When a worm comes near a harvester, a free carryall takes it home. Driving over an orange bloom makes a new spice field, but hurts.</p></div><div><h3>Army</h3><p>Tanks roll over infantry. Troopers and rockets hit aircraft. Foot soldiers capture enemy buildings that are almost destroyed.</p><p>“Attack” on empty ground sends the army forward, fighting on the way.</p><h3>Touch</h3><p>Tap a unit, then tap a place or an enemy. Drag to look around, pinch to zoom, press and hold to draw a frame.</p><h3>Mouse and keys</h3><p>Left button selects and draws a frame, right button gives orders. Wheel zooms, Ctrl + wheel turns a building. Scroll with the screen edge, WASD or arrows, or by holding the right button: each can be switched off in the settings.</p><p>F attack, M move, X guard, E whole army, B build, H home, Ctrl+1–9 groups, P pause, F5 save.</p></div></div><button class="btn wide" id="bk">Back</button>`);$('bk').onclick=back}
+function help(back){scr(`<h2>How to play</h2><div class="help"><div><h3>Economy</h3><p>The harvester collects spice and unloads at the refinery by itself. Every refinery comes with a harvester and a carryall that flies it on long trips. A refinery stores 1,000 credits, a silo of 1 hex 1,300, of 3 hexes 4,000 (from mission 4). When the stores are full, harvesters wait with their load. Spice in a lost silo is gone.</p><p>Windtraps make power. Without enough of it production slows down and the radar goes dark.</p><h3>Building</h3><p>Pick a building in the panel. When it is ready, place it on rock next to your base. Lay slabs of 1 or 3 hexes first, or the building starts damaged. Slabs and walls are made next to the main building and never hold it up. A finished one appears under the cursor by itself and the next one starts at once; right click or Cancel stops it. Silos repeat in the same way, but take the building queue. Ctrl + wheel or the Rotate button turns a building. Sell gives back half of the price. Upgrade the yard for slabs of 7.</p><h3>Desert</h3><p>Worms eat anything on sand. Rock is safe. When a worm comes near a harvester, a free carryall takes it home. Driving over an orange bloom makes a new spice field, but hurts.</p></div><div><h3>Army</h3><p>Tanks roll over infantry. Troopers and rockets hit aircraft. Foot soldiers capture enemy buildings that are almost destroyed.</p><p>“Attack” also works on empty ground and on a spice bloom: the units fire at that spot. “Advance” sends the army forward, fighting on the way.</p><h3>Touch</h3><p>Tap a unit, then tap a place or an enemy. Drag to look around, pinch to zoom, press and hold to draw a frame.</p><h3>Mouse and keys</h3><p>Left button selects and draws a frame, right button gives orders. Wheel zooms, Ctrl + wheel turns a building. Scroll with the screen edge, WASD or arrows, or by holding the right button: each can be switched off in the settings.</p><p>F attack, G advance, M move, X guard, E whole army, B build, H home, Ctrl+1–9 groups, P pause, F5 save.</p></div></div><button class="btn wide" id="bk">Back</button>`);$('bk').onclick=back}
 
 /* ---- main loop ---- */
 let pt=0,at=0;
