@@ -71,6 +71,7 @@ h2{margin:0;font-size:clamp(30px,6vmin,48px);line-height:1;text-align:center}
 .card canvas{width:100%;display:block}.card b{font-size:29px;padding:8px 14px 0;color:var(--c);line-height:1}.card i{font-style:normal;padding:3px 14px;color:var(--dim)}.card span{padding:3px 14px;font-size:16px;line-height:1.3}
 .card.on{border-color:var(--c)}
 .row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;align-items:center}.row .lb{color:var(--dim);min-width:92px;text-align:right}
+.chk{display:flex;gap:9px;align-items:center;min-height:44px;padding:0 8px;cursor:pointer}.chk input{width:22px;height:22px;margin:0;accent-color:var(--hot);cursor:pointer}
 .row .btn{min-width:78px;padding:6px 14px}.wide{font-size:22px!important;min-height:50px!important;min-width:170px!important}
 #planet{width:min(860px,100%);display:block;cursor:pointer;touch-action:manipulation}
 .brief{display:flex;gap:20px;width:min(820px,100%);align-items:center}.brief svg{width:min(190px,32vw);flex:none}.brief p{margin:6px 0;font-size:20px;line-height:1.35}
@@ -162,7 +163,7 @@ const B={
  barr:{n:'Barracks',f:3,cost:300,t:12,hp:340,pw:-10,m:2,need:'refin',s:3},
  light:{n:'Light factory',f:7,cost:400,t:14,hp:380,pw:-20,m:2,need:'refin',s:3},
  heavy:{n:'Heavy factory',f:7,cost:600,t:20,hp:480,pw:-40,m:4,need:'light',s:3},
- wall:{n:'Wall',f:1,cost:20,t:2,hp:120,pw:0,m:4,need:'radar',s:1},
+ wall:{n:'Wall',f:1,cost:20,t:2,hp:120,pw:0,m:1,s:1},
  gun:{n:'Gun turret',f:1,cost:125,t:8,hp:260,pw:-10,m:3,need:'radar',r:5,dmg:22,rl:1.7,wp:'shell',s:5},
  rock:{n:'Rocket turret',f:1,cost:250,t:12,hp:260,pw:-25,m:5,need:'radar',up:1,r:8,dmg:28,rl:3,bur:2,wp:'rocket',aa:1,s:7},
  rep:{n:'Repair pad',f:7,cost:700,t:18,hp:320,pw:-20,m:5,need:'heavy',s:3},
@@ -173,6 +174,7 @@ const B={
 for(const k in U){U[k].k=k;U[k].need=U[k].need||0}for(const k in B)B[k].k=k;
 const BUILDS=['slab','slab3','slab7','wind','refin','silo','radar','barr','light','heavy','gun','rock','wall','rep','tech','port','ix','pal'];
 const isSlab=k=>!!B[k]&&B[k].hp===1;
+const isSide=k=>isSlab(k)||k==='wall';   // made next to the main building, in a slot of their own
 const PROD=['yard','barr','light','heavy','tech','port','pal'];
 const UPG={yard:[250,1,1],barr:[150,3,1],light:[200,3,1],heavy:[300,5,2],tech:[300,7,1]}; // cost, first mission, levels
 const DMG={gun:{i:1.5,l:1,h:.5,a:1,b:.35,w:.5},shell:{i:.5,l:1,h:1,a:0,b:1,w:1},rocket:{i:.5,l:1,h:1,a:1.4,b:1.1,w:1},sonic:{i:1.3,l:1,h:1,a:0,b:1,w:1},gas:{i:0,l:1,h:1,a:0,b:.3,w:1}};
@@ -203,11 +205,13 @@ function w2t(wx,wy){const r=(wy-.5)/RH,y0=Math.floor(r);let b=[0,0],bs=1e9;for(l
 const inT=(wx,wy)=>{const[x,y]=w2t(wx,wy);return[clamp(x,0,S.n-1),clamp(y,0,S.n-1)]};
 const WW=()=>S.n+.5,WH=()=>(S.n-1)*RH+1;
 /* hexes under a building whose anchor is x,y; and its middle in the world */
-function foot(f,x,y){const N=NBR[y&1];return f===1?[[x,y]]:f===3?[[x,y],[x+1,y],[x+N[5][0],y-1]]:[[x,y],...N.map(q=>[x+q[0],y+q[1]])]}
-const midX=(f,x,y)=>HX(x,y)+.5+(f===3?.5:0),midY=(f,x,y)=>HY(y)+.5-(f===3?RH/3:0);
+/* rot: turns of 60 degrees clockwise; a triangle of three points up on even turns and down on odd ones */
+function foot(f,x,y,rot=0){const N=NBR[y&1];return f===1?[[x,y]]:f===3?[[x,y],[x+1,y],rot&1?[x+N[1][0],y+1]:[x+N[5][0],y-1]]:[[x,y],...N.map(q=>[x+q[0],y+q[1]])]}
+const midX=(f,x,y)=>HX(x,y)+.5+(f===3?.5:0),midY=(f,x,y,rot=0)=>HY(y)+.5-(f===3?rot&1?-RH/3:RH/3:0);
+const turn=(rot,x,y)=>{const a=(rot||0)*PI/3,c=Math.cos(a),s=Math.sin(a);return[c*x-s*y,s*x+c*y]};
 const around=c=>{const o=new Map();for(const[x,y]of c)for(const q of NBR[y&1])o.set((y+q[1])*4096+x+q[0],[x+q[0],y+q[1]]);for(const[x,y]of c)o.delete(y*4096+x);return[...o.values()]};
-const cells=b=>foot(B[b.k].f,b.x,b.y);
-const cx=o=>o.b?midX(B[o.k].f,o.x,o.y):o.fx+.5,cy=o=>o.b?midY(B[o.k].f,o.x,o.y):o.fy+.5;
+const cells=b=>foot(B[b.k].f,b.x,b.y,b.rot);
+const cx=o=>o.b?midX(B[o.k].f,o.x,o.y):o.fx+.5,cy=o=>o.b?midY(B[o.k].f,o.x,o.y,o.rot):o.fy+.5;
 /* distance from a point to the nearest hex of a thing */
 function distTo(x,y,o){if(o.b){let m=1e9;for(const[a,b]of cells(o))m=Math.min(m,Math.hypot(HX(a,b)+.5-x,HY(b)+.5-y));return m}return Math.hypot(o.fx+.5-x,o.fy+.5-y)}
 
@@ -239,7 +243,7 @@ const GRIDS=['ter','sp','slab','seen'];
 const pack=a=>{const o=[];for(let i=0;i<a.length;){let j=i;while(j<a.length&&a[j]===a[i])j++;o.push(a[i],j-i);i=j}return o};
 const unpack=(o,n)=>{const a=new Uint8Array(n);let i=0;for(let k=0;k<o.length;k+=2){a.fill(o[k],i,i+o[k+1]);i+=o[k+1]}return a};
 function encode(){const o={...S};for(const g of GRIDS)o[g]=pack(S[g]);return JSON.stringify(o,(k,v)=>k==='path'||k==='ax'||k==='ay'?undefined:typeof v==='number'&&v%1?Math.round(v*1000)/1000:v)}
-function decode(s){const o=JSON.parse(s);if(o.v!==2)throw Error('version');for(const g of GRIDS)o[g]=unpack(o[g],o.n*o.n);return o}
+function decode(s){const o=JSON.parse(s);if(o.v!==2)throw Error('version');for(const g of GRIDS)o[g]=unpack(o[g],o.n*o.n);for(const b of o.blds)if(!b.p&&b.k==='yard'&&!o.hs[0].ai&&isSide(b.q[0])){b.sk=b.q[0];b.sp=b.pr;b.sd=b.done||0;b.q=[];b.pr=0;b.done=0}return o}
 function relink(){ids=new Map();occ=new Int32Array(S.n*S.n);bm=new Int32Array(S.n*S.n);fx=[];marks=[];
  for(const b of S.blds){ids.set(b.i,b);for(const[x,y]of cells(b))bm[idx(x,y)]=b.i}
  for(const u of S.units){ids.set(u.i,u);if(!U[u.k].air&&!u.in&&u.k!=='worm'){occ[idx(u.x,u.y)]=u.i;if(u.pr<.5)occ[idx(u.px,u.py)]=u.i}}}
@@ -372,7 +376,7 @@ function sprite(key,build,ang=0,o){let s=SC.get(key);if(!s){const m=new Model();
 const dirOf=a=>((Math.round(a/TAU*DIRS)%DIRS)+DIRS)%DIRS;
 const uSpr=(k,h,a,o)=>{const d=dirOf(a);return sprite(k+'|'+h+'|'+d,m=>MU[k](m,HOUSES[h].c),d/DIRS*TAU,o)};
 const mSpr=(k,h,a,f,i)=>{const d=((Math.round(a/TAU*16)%16)+16)%16;return sprite('man'+k+h+'|'+d+'|'+f,m=>man(m,HOUSES[h].c,0,0,f,k),d/16*TAU)};
-const bSpr=(k,h)=>sprite('b'+k+h,m=>MB[k](m,HOUSES[h].c));
+const bSpr=(k,h,rot=0)=>sprite('b'+k+h+'|'+rot,m=>MB[k](m,HOUSES[h].c),rot*PI/3);
 const wSpr=(h,b)=>sprite('wall'+h+'|'+b,m=>wallModel(m,HOUSES[h].c,b));
 function draw(g,s,x,y,z,a){const f=z/s.s;if(a!==undefined)g.globalAlpha=a;g.drawImage(s.c,x-s.ox*f,y-s.oy*f,s.w*f,s.h*f);if(a!==undefined)g.globalAlpha=1}
 /* icons for the side panel */
@@ -425,7 +429,7 @@ const hasB=(p,k)=>S.blds.some(b=>b.p===p&&b.k===k);
 const armed=u=>U[u.k].r>0;
 
 function newHouse(h,team,cr,ai){return{h,team,cr,ai,pw:0,use:0,cap:0,got:0,st:0,lost:0,lostB:0,killU:0,killB:0,made:0,ord:[],ordT:0,price:{},pal:0,safe:0}}
-function addB(k,p,x,y,hp=1){const d=B[k],b={b:1,i:S.nid++,k,p,x,y,hp:Math.round(d.hp*hp),up:0,q:[],pr:0,born:S.t,cd:0};
+function addB(k,p,x,y,hp=1,rot=0){const d=B[k],b={b:1,i:S.nid++,k,p,x,y,rot,hp:Math.round(d.hp*hp),up:0,q:[],pr:0,born:S.t,cd:0};
  S.blds.push(b);ids.set(b.i,b);for(const[X,Y]of cells(b)){const t=idx(X,Y);bm[t]=b.i;S.sp[t]=0}
  if(d.r)b.td=rnd(TAU);if(human(p))explore(cx(b),cy(b),d.s);power(p);return b}
 function addU(k,p,x,y,o){const d=U[k],u={i:S.nid++,k,p,x,y,px:x,py:y,fx:HX(x,y),fy:HY(y),pr:1,d:rnd(TAU),hp:d.hp,cd:0,o:o||{k:'guard'},hx:x,hy:y};
@@ -433,7 +437,7 @@ function addU(k,p,x,y,o){const d=U[k],u={i:S.nid++,k,p,x,y,px:x,py:y,fx:HX(x,y),
 function explore(X,Y,r){const y0=Math.max(0,Math.floor((Y-r)/RH)-1),y1=Math.min(S.n-1,Math.ceil((Y+r)/RH)),R2=(r+.45)**2;for(let y=y0;y<=y1;y++)for(let x=Math.max(0,Math.floor(X-r)-2);x<=Math.min(S.n-1,Math.ceil(X+r));x++){const a=HX(x,y)+.5-X,b=HY(y)+.5-Y;if(a*a+b*b>R2)continue;const i=idx(x,y);if(!S.seen[i]){S.seen[i]=1;shroudDirty=true}}}
 const seenAt=(wx,wy)=>{const[x,y]=w2t(wx,wy);return inMap(x,y)&&S.seen[idx(x,y)]};
 
-function power(p){const h=S.hs[p];let a=0,u=0,c=0;for(const b of S.blds)if(b.p===p){const d=B[b.k];if(d.pw>0)a+=d.pw*clamp(b.hp/d.hp*1.15,.2,1);else u-=d.pw;if(b.k==='refin')c+=1000;if(b.k==='silo')c+=1000}h.pw=Math.round(a);h.use=u;h.cap=c}
+function power(p){const h=S.hs[p];let a=0,u=0,c=0;for(const b of S.blds)if(b.p===p){const d=B[b.k];if(d.pw>0)a+=d.pw*clamp(b.hp/d.hp*1.15,.2,1);else u-=d.pw;if(b.k==='refin')c+=1000;if(b.k==='silo')c+=4000}h.pw=Math.round(a);h.use=u;h.cap=c}
 const pf=p=>{const h=S.hs[p];return h.use<=h.pw?1:Math.max(.25,h.pw/h.use)};
 const radarOn=()=>hasB(0,'radar')&&pf(0)>=1;
 
@@ -444,26 +448,33 @@ function makeList(b){return b.k==='yard'?BUILDS:Object.keys(U).filter(k=>U[k].by
 function upCost(b){const u=UPG[b.k];return u&&b.up<u[2]&&S.tech>=u[1]+(b.k==='heavy'?b.up:0)?u[0]*(b.up+1):0}
 const rateOf=p=>S.hs[p].ai?DIFF[S.diff].ai:1;
 function produce(b){
+ if(b.sk)produceSide(b);
  if(b.upg){const c=upCost(b),st=1/(12*TPS)*pf(b.p),h=S.hs[b.p];if(h.cr>=c*st){h.cr-=c*st;b.upg+=st;if(b.upg>=2){b.upg=0;b.up++;if(human(b.p))ev('upg',{b})}}return}
  if(!b.q.length||b.done||b.hold)return;
  const k=b.q[0],d=B[k]||U[k],h=S.hs[b.p],st=Math.min(1-b.pr,1/(d.t*TPS)*pf(b.p)*rateOf(b.p)),c=d.cost*st;
  if(h.cr<c){b.poor=1;return}b.poor=0;h.cr-=c;b.pr+=st;
  if(b.pr>=.9999){if(b.k==='yard'){b.done=1;b.pr=1;if(human(b.p))ev('bready',{vk:k})}
-  else{const s=freeNear(b.x,b.y+2,8,k);if(!s)return;b.q.shift();b.pr=0;const u=addU(k,b.p,s[0],s[1]);u.d=u.td=PI/2;
+  else{const s=freeNear(...gate(b),8,k);if(!s)return;b.q.shift();b.pr=0;const u=addU(k,b.p,s[0],s[1]);u.d=u.td=gateDir(b);
    if(b.rx!==undefined&&k!=='harv')order(u,{k:'move',x:b.rx,y:b.ry});if(human(b.p))ev('uready',{vk:k,x:cx(u),y:cy(u)})}}}
+/* slabs and walls: a slot of their own, so they never hold up a building */
+function produceSide(b){if(b.sd)return;const d=B[b.sk],h=S.hs[b.p],st=Math.min(1-b.sp,1/(d.t*TPS)*pf(b.p)),c=d.cost*st;if(h.cr<c){b.spoor=1;return}b.spoor=0;h.cr-=c;b.sp+=st;if(b.sp>=.9999){b.sp=1;b.sd=1;if(human(b.p))ev('bready',{vk:b.sk})}}
+function startSide(b,k){stopSide(b);b.sk=k;b.sp=0;b.sd=0}
+function stopSide(b){if(!b.sk)return;S.hs[b.p].cr+=B[b.sk].cost*b.sp;b.sk=0;b.sp=0;b.sd=0;b.spoor=0}
+/* the hex in front of the gate, and the way a unit faces when it leaves */
+const gate=b=>{const[x,y]=turn(b.rot,0,B[b.k].f===7?1.74:1.46);return inT(cx(b)+x,cy(b)+y)},gateDir=b=>PI/2+(b.rot||0)*PI/3;
 function cancel(b){if(!b.q.length)return;const d=B[b.q[0]]||U[b.q[0]];if(b.q.length>1&&b.k!=='yard'){b.q.pop();return}S.hs[b.p].cr+=d.cost*b.pr;b.pr=0;b.done=0;b.hold=0;b.q=[]}
 
 /* ---- placing ---- */
-function canPlace(p,k,x,y){const slab=isSlab(k),C=foot(B[k].f,x,y);let any=0;
+function canPlace(p,k,x,y,rot=0){const slab=isSlab(k),C=foot(B[k].f,x,y,rot);let any=0;
  for(const[X,Y]of C){if(!inMap(X,Y))return false;const t=idx(X,Y);if(S.ter[t]!==ROCK||bm[t]||human(p)&&!S.seen[t])return false;if(slab){if(!S.slab[t])any=1}else if(occ[t])return false}
  if(slab&&!any)return false;if(S.hs[p].ai)return true;
  for(const[X,Y]of[...C,...around(C)]){if(!inMap(X,Y))continue;const t=idx(X,Y);if(S.slab[t]===p+1)return true;const b=get(bm[t]);if(b&&b.p===p)return true}
  return false}
-function place(p,k,x,y){const C=foot(B[k].f,x,y);
+function place(p,k,x,y,rot=0){const C=foot(B[k].f,x,y,rot);
  if(isSlab(k)){for(const[X,Y]of C)S.slab[idx(X,Y)]=p+1;ev('slab',{x,y});return}
- const f=C.filter(([X,Y])=>S.slab[idx(X,Y)]).length/C.length,b=addB(k,p,x,y,S.hs[p].ai?1:.5+.5*f);b.sl=S.hs[p].ai?1:f;ev('place',{x:cx(b),y:cy(b),p});
+ const f=C.filter(([X,Y])=>S.slab[idx(X,Y)]).length/C.length,b=addB(k,p,x,y,S.hs[p].ai?1:.5+.5*f,rot);b.sl=S.hs[p].ai?1:f;ev('place',{x:cx(b),y:cy(b),p});
  for(const[X,Y]of C)puff(HX(X,Y)+rnd(1),HY(Y)+rnd(1),'dust');
- if(k==='refin'){const s=freeNear(x,y+2,8,'harv');if(s)addU('harv',p,s[0],s[1])}return b}
+ if(k==='refin'){const s=freeNear(...gate(b),8,'harv');if(s)addU('harv',p,s[0],s[1])}return b}
 function deploy(u){const x=u.x,y=u.y;occ[idx(x,y)]=0;const free=([a,b])=>foot(B.yard.f,a,b).every(([X,Y])=>inMap(X,Y)&&S.ter[idx(X,Y)]===ROCK&&!bm[idx(X,Y)]&&!occ[idx(X,Y)]);
  for(const c of[[x,y],...NBR[y&1].map(q=>[x+q[0],y+q[1]])])if(free(c)){kill(u,1);const b=addB('yard',u.p,c[0],c[1]);b.sl=1;ev('place',{x:cx(b),y:cy(b),p:u.p});return b}
  occ[idx(x,y)]=u.i;return null}
@@ -586,7 +597,7 @@ function tickUnit(u){const d=U[u.k];if(u.dead)return;
  if(t&&armed(u)){const D=distTo(X,Y,t),far=wd(u.x,u.y,u.hx,u.hy);if(D<=d.r&&D>=(d.min||0)){halt(u);if(!d.tur)engage(u,d,t);return}
   if(D>d.r&&far<(S.hs[u.p].ai?13:5)){if(!u.path||(S.t+u.i)%30===0)goTo(u,t.x,t.y,t,Math.max(1,Math.floor(d.r-.8)));return}u.tg=0;halt(u)}
  if(!t&&(!u.path||!u.path.length)&&wd(u.x,u.y,u.hx,u.hy)>3&&(S.t+u.i)%20===0){if(goTo(u,u.hx,u.hy)&&!u.path.length){u.hx=u.x;u.hy=u.y}}}
-function capture(u,e){const was=e.p;kill(u,1);e.p=u.p;e.cap=u.p+1;e.q=[];e.pr=0;e.done=0;e.hp=Math.max(e.hp,B[e.k].hp*.35);S.hs[u.p].killB++;S.hs[was].lostB++;power(was);power(u.p);if(human(u.p))explore(cx(e),cy(e),B[e.k].s);ev('capt',{p:u.p,x:cx(e),y:cy(e)})}
+function capture(u,e){const was=e.p;kill(u,1);e.p=u.p;e.cap=u.p+1;e.q=[];e.pr=0;e.done=0;e.sk=0;e.sp=0;e.sd=0;e.hp=Math.max(e.hp,B[e.k].hp*.35);S.hs[u.p].killB++;S.hs[was].lostB++;power(was);power(u.p);if(human(u.p))explore(cx(e),cy(e),B[e.k].s);ev('capt',{p:u.p,x:cx(e),y:cy(e)})}
 
 /* ---- harvesting ---- */
 function nearSpice(u,X,Y){const q=nearSp(u,X,Y,human(u.p));return q<0&&human(u.p)?nearSp(u,X,Y,false):q}
@@ -603,13 +614,13 @@ function tickHarv(u,o){
  let b=o.id&&get(o.id);if(!b||b.p!==u.p){b=null;let bs=1e9;for(const r of S.blds)if(r.p===u.p&&r.k==='refin'){const s=distTo(cx(u),cy(u),r)+(r.dock?6:0);if(s<bs){bs=s;b=r}}if(!b)return;o.id=b.i}
  const D=distTo(cx(u),cy(u),b);
  if(D<1.25){if(!b.dock){if(occ[idx(u.x,u.y)]===u.i)occ[idx(u.x,u.y)]=0;u.in=b.i;b.dock=u.i;u.path=null;if(human(u.p))ev('dock',{x:cx(b),y:cy(b)})}else if((S.t+u.i)%60===0)o.id=0;return}
- if(D>9&&!u.path&&lift(u,b.x,b.y+2,'home'))return;
+ if(D>9&&!u.path&&lift(u,...gate(b),'home'))return;
  if(!u.path||!u.path.length)goTo(u,b.x,b.y,b,1)}
 function tickDock(b){const u=get(b.dock);if(!u){b.dock=0;return}const h=S.hs[b.p];
- if(b.k==='refin'){if(S.t%2===0&&u.ld>0){u.ld--;if(h.st<h.cap||h.ai){h.cr+=7;h.st+=7}else if(human(b.p)&&S.t-(S.full||-999)>TPS*30){S.full=S.t;ev('full',{})}h.got+=7}
+ if(b.k==='refin'){if(S.t%2===0&&u.ld>0){if(h.st<h.cap||h.ai){u.ld--;h.cr+=7;h.st+=7;h.got+=7}else if(human(b.p)&&S.t-(S.full||-999)>TPS*30){S.full=S.t;ev('full',{})}}   // full stores: the load stays in the harvester
   if(u.ld>0)return}
  else{const m=U[u.k].hp;u.hp=Math.min(m,u.hp+m/(TPS*14));if(u.hp<m)return}
- const s=freeNear(b.x,b.y+2,6,u.k);if(!s)return;b.dock=0;putAt(u,s);u.d=u.td=PI/2;if(u.k==='harv')u.o={k:'harvest'};else{order(u,{k:'guard'});if(human(b.p))ev('repaired',{})}}
+ const s=freeNear(...gate(b),6,u.k);if(!s)return;b.dock=0;putAt(u,s);u.d=u.td=gateDir(b);if(u.k==='harv')u.o={k:'harvest'};else{order(u,{k:'guard'});if(human(b.p))ev('repaired',{})}}
 
 /* ---- aircraft ---- */
 function fly(u,d,x,y,stop){const a=Math.atan2(y-u.fy,x-u.fx),D=Math.hypot(x-u.fx,y-u.fy);u.d+=clamp(angd(u.d,a),-.16,.16);let v=d.sp/TPS*(stop?clamp(D/2.2,.06,1):1);const near=stop&&D<1.5;if(near){u.fx+=(x-u.fx)*.14;u.fy+=(y-u.fy)*.14}else{u.fx+=Math.cos(u.d)*v;u.fy+=Math.sin(u.d)*v}[u.x,u.y]=inT(u.fx+.5,u.fy+.5);return D}
@@ -648,8 +659,8 @@ function tickBld(b){const d=B[b.k],h=S.hs[b.p];produce(b);if(b.dock)tickDock(b);
 
 /* palace powers */
 function palace(p,x,y){const h=S.hs[p],b=S.blds.find(b=>b.p===p&&b.k==='pal');if(!b||h.pal<1)return false;h.pal=0;
- if(h.h===0){for(let i=0;i<5;i++){const s=freeNear(b.x,b.y+2,9,'trp');if(s){const u=addU('trp',p,s[0],s[1]);u.hp*=1.5}}ev('allies',{p})}
- else if(h.h===2){const s=freeNear(b.x,b.y+2,9,'sabo');if(s){const u=addU('sabo',p,s[0],s[1]);if(h.ai){const t=pick(S.blds.filter(q=>foe(p,q.p)));if(t)order(u,{k:'attack',id:t.i})}}ev('sabo',{p})}
+ if(h.h===0){for(let i=0;i<5;i++){const s=freeNear(...gate(b),9,'trp');if(s){const u=addU('trp',p,s[0],s[1]);u.hp*=1.5}}ev('allies',{p})}
+ else if(h.h===2){const s=freeNear(...gate(b),9,'sabo');if(s){const u=addU('sabo',p,s[0],s[1]);if(h.ai){const t=pick(S.blds.filter(q=>foe(p,q.p)));if(t)order(u,{k:'attack',id:t.i})}}ev('sabo',{p})}
  else{const e=rnd(0,2.4),a=rnd(TAU);S.shots.push({w:'nuke',x:cx(b),y:cy(b),tx:clamp(x+Math.cos(a)*e,0,WW()),ty:clamp(y+Math.sin(a)*e,0,WH()),L:0,p});ev('launch',{p})}
  return true}
 /* starport market */
@@ -664,8 +675,8 @@ function tick(){S.t++;pathBudget=S.n>70?6:9;
  if(S.t%10===0)for(let p=0;p<S.hs.length;p++)power(p);
  if(S.t%(TPS*50)===1)market();
  S.hs.forEach((h,p)=>{h.st=Math.min(h.st,h.cr);if(!h.ai&&h.st>h.cap+7){h.cr-=h.st-h.cap;h.st=h.cap}   // starting money is spent first; spice in a lost silo is gone
-  if(h.ordT&&--h.ordT<=0){const b=S.blds.find(b=>b.p===p&&b.k==='port');if(b){const f=addU('frig',p,0,0);f.fx=cx(b)-14;f.fy=-6;f.gx=cx(b)-.5;f.gy=cy(b)-.5;f.ex=b.x;f.ey=b.y+2;f.st=0;f.goods=h.ord;f.d=.7}h.ord=[];h.ordT=0}
-  if(S.t%TPS===p&&hasB(p,'refin')&&!S.units.some(u=>u.p===p&&u.k==='harv')){if(++h.safe>45){h.safe=0;const b=S.blds.find(b=>b.p===p&&b.k==='refin'),s=freeNear(b.x,b.y+2,8,'harv');if(s){addU('harv',p,s[0],s[1]);if(human(p))ev('freeharv',{})}}}else if(S.t%TPS===p)h.safe=0;
+  if(h.ordT&&--h.ordT<=0){const b=S.blds.find(b=>b.p===p&&b.k==='port');if(b){const f=addU('frig',p,0,0);f.fx=cx(b)-14;f.fy=-6;f.gx=cx(b)-.5;f.gy=cy(b)-.5;[f.ex,f.ey]=gate(b);f.st=0;f.goods=h.ord;f.d=.7}h.ord=[];h.ordT=0}
+  if(S.t%TPS===p&&hasB(p,'refin')&&!S.units.some(u=>u.p===p&&u.k==='harv')){if(++h.safe>45){h.safe=0;const b=S.blds.find(b=>b.p===p&&b.k==='refin'),s=freeNear(...gate(b),8,'harv');if(s){addU('harv',p,s[0],s[1]);if(human(p))ev('freeharv',{})}}}else if(S.t%TPS===p)h.safe=0;
   if(h.ai&&S.t%10===p)aiTick(p,h)});
  if(S.t%(TPS*75)===0&&S.blooms.length<S.n/8)for(let k=0;k<40;k++){const i=irnd(S.n*S.n);if(S.ter[i]<2&&!S.sp[i]&&!bm[i]&&!occ[i]){S.blooms.push(i);break}}
  if(S.t%20===0&&!S.over)judge()}
@@ -752,17 +763,17 @@ const TIER=[0,
  {cr:1000,n:36,w:0,st:{inf:3}},{cr:1200,n:40,w:0,st:{inf:3,trike:1}},{cr:1500,n:40,w:1,st:{inf:3,trike:2}},{cr:1600,n:44,w:1,st:{trike:2,quad:1}},{cr:1800,n:44,w:1,st:{quad:2,tank:1}},
  {cr:2000,n:48,w:2,st:{quad:2,tank:2}},{cr:2800,n:48,w:2,st:{quad:2,tank:2}},{cr:4000,n:48,w:2,st:{quad:2,tank:3}},{cr:5000,n:48,w:2,st:{tank:3,launch:2}}];
 const MISS=[[0, // AURIC
- ['First harvest','q1500',1,1,'Build a windtrap, then a refinery. The harvester brings spice by itself. Only spice in storage counts, so add a silo. Lay concrete slabs first: buildings on bare rock wear down.'],
- ['Water and spice','q3000',2,1,'The settlers need supplies. A refinery stores only 1,000 credits, so add spice silos. Train infantry against patrols.'],
+ ['First harvest','q3000',1,1,'Build a windtrap, then a refinery. The harvester brings spice by itself. Only spice in storage counts, so add a silo. Lay concrete slabs first: buildings on bare rock wear down.'],
+ ['Water and spice','q6000',2,1,'The settlers need supplies. A refinery stores only 1,000 credits, a silo 4,000. Train infantry against patrols.'],
  ['The long watch','h7',2,1,'Raiders are coming for our settlers. Hold the base until help arrives. Barracks and light cars are your shield.'],
  ['First blood','k',3,1,'Diplomacy has failed. Destroy the enemy base. Something large lives under the sand, so cross it quickly.'],
  ['Silent radar','tradar',3,1,'An enemy radar outpost reads every order we send. Find it and destroy it.'],
  ['Heavy metal','k',4,1,'The heavy factory is open. Combat tanks beat buildings and light cars, and roll right over infantry.'],
- ['The dry valley','q5000',4,1,'This valley feeds a whole city. Harvest it before the enemy does. Two refineries work faster than one, and silos keep what you gather.'],
+ ['The dry valley','q10000',4,1,'This valley feeds a whole city. Harvest it before the enemy does. Two refineries work faster than one, and silos keep what you gather.'],
  ['New roots','k',5,1,'There is no base here yet. Deploy the base truck on rock, grow strong and drive the enemy out.',1],
  ['Borrowed plans','ctech',5,1,'Their air factory holds plans we need. Shoot it until it is almost ruined, then send light infantry inside.'],
  ['The free market','k',6,1,'The starport sells vehicles, and prices change every minute. Upgrade the heavy factory twice to get siege tanks.'],
- ['Caravan of glass','q7000',6,1,'A great caravan leaves soon and must be full. Protect your harvesters from raids and from worms.'],
+ ['Caravan of glass','q14000',6,1,'A great caravan leaves soon and must be full. Protect your harvesters from raids and from worms.'],
  ['The voice of steel','k',7,1,'The science lab unlocks our Echo Tank. Its sound goes through everything in line, so keep friends out of the way.'],
  ['Eye of the storm','h11',7,1,'A storm keeps our fleet in orbit. Hold the plateau alone until the sky clears.'],
  ['Two against one','k',8,2,'Two houses have joined forces against us. Break one of them early, before both are strong.'],
@@ -773,16 +784,16 @@ const MISS=[[0, // AURIC
  ['The night before','tport',9,2,'Reinforcements for the Throne arrive through two starports. Destroy both.'],
  ['The Throne','k',9,3,'The Throne itself lands to stop us. Destroy every enemy base, and the planet will be free.']],
 [0, // KRAGG
- ['Dig in','q1500',1,1,'Build a windtrap, then a refinery. The harvester works alone. Only spice in storage counts, so add a silo. Lay concrete slabs, or the walls crack.'],
+ ['Dig in','q3000',1,1,'Build a windtrap, then a refinery. The harvester works alone. Only spice in storage counts, so add a silo. Lay concrete slabs, or the walls crack.'],
  ['Show of force','k',2,1,'A small camp sits on our rock. Remove it. Train infantry and light cars, then attack all at once.'],
- ['Fuel for war','q3000',2,1,'War eats spice. Fill the stores. Without silos the extra spice is thrown away.'],
+ ['Fuel for war','q6000',2,1,'War eats spice. Fill the stores. When the stores are full, harvesters stand and wait.'],
  ['Crushed walls','k',3,1,'They built turrets and feel safe. Prove them wrong. Rocket troopers outrange the guns if they stand still.'],
  ['No retreat','h8',3,1,'They think we are weak here. Let them come, and let none of them leave.'],
  ['Iron tide','k',4,1,'The heavy factory is open. Build tanks, then more tanks. Infantry in the way is not a problem.'],
  ['Cut the lights','twind',4,1,'Destroy all their windtraps. Without power their factories crawl and their radar goes blind.'],
  ['Rockets over sand','k',5,1,'Upgrade the heavy factory for rocket launchers. They strike from far away, but need tanks in front.'],
  ['Stolen forge','cheavy',5,1,'Their heavy factory is well built. Beat it down to a wreck and take it with light infantry.'],
- ['Spoils','q6000',6,1,'The richest field in the south. Take all of it, and let no other harvester live.'],
+ ['Spoils','q12000',6,1,'The richest field in the south. Take all of it, and let no other harvester live.'],
  ['Landing by force','k',6,1,'One base truck, one escort, one order: destroy everything.',1],
  ['The Crusher wakes','k',7,1,'The science lab gives us the Crusher, the thickest tank on the planet. Slow, loud and hard to stop.'],
  ['Hammer and anvil','h12',7,2,'Two armies march on this plateau. Be the anvil.'],
@@ -794,20 +805,20 @@ const MISS=[[0, // AURIC
  ['Two palaces','tpal',9,2,'Destroy both palaces. Then only the Throne will stand above us.'],
  ['The Throne','k',9,3,'The Throne lands with its own army. Break it, and there will be no one left to obey.']],
 [0, // VERDANE
- ['Small investment','q1500',1,1,'Build a windtrap, then a refinery. The harvester earns by itself. Only spice in storage counts, so add a silo. Lay concrete slabs: repairs cost more than concrete.'],
- ['Quick profit','q3000',2,1,'Prices are high this week. Fill the silos while they stay that way, and hire some infantry as guards.'],
+ ['Small investment','q3000',1,1,'Build a windtrap, then a refinery. The harvester earns by itself. Only spice in storage counts, so add a silo. Lay concrete slabs: repairs cost more than concrete.'],
+ ['Quick profit','q6000',2,1,'Prices are high this week. Fill the silos while they stay that way, and hire some infantry as guards.'],
  ['Unpaid debts','k',2,1,'A client refuses to pay. Close the business, building by building.'],
  ['Watched road','tradar',3,1,'Their radar sees our quiet convoys. Remove it, and nobody needs to know.'],
  ['Hostile takeover','k',3,1,'Good rock and a bad owner. Light cars are fast enough to strike and leave before the worm arrives.'],
  ['The insured base','h8',4,1,'The insurance starts in eight minutes. Until then keep the base in one piece.'],
  ['Heavy argument','k',4,1,'The heavy factory is open. Some talks need a tank on the table.'],
  ['Friendly fire sale','cheavy',5,1,'Why build a factory when one stands over there? Damage it badly, then send light infantry with the papers.'],
- ['Air freight','q5000',5,1,'Carryalls from the air factory double our harvest. Get them early and keep rockets near the fields.'],
+ ['Air freight','q10000',5,1,'Carryalls from the air factory double our harvest. Get them early and keep rockets near the fields.'],
  ['New branch','k',5,1,'We open a branch on their land. The base truck is all you get.',1],
  ['Market day','k',6,1,'The starport sells vehicles, and prices change every minute. Buy low and attack early.'],
  ['Closed competition','tport',6,1,'They undercut our prices. Destroy their starport.'],
  ['Change of heart','k',7,1,'The science lab gives us the Mirage launcher. Its gas makes enemy crews work for us for half a minute.'],
- ['The big order','q8000',7,1,'The largest order in the history of the house. Two rivals would pay to see it fail, so guard every harvester.'],
+ ['The big order','q16000',7,1,'The largest order in the history of the house. Two rivals would pay to see it fail, so guard every harvester.'],
  ['Patents','cix',7,1,'Their lab holds a patent we would like to own. Bring it in standing.'],
  ['Hidden knife','k',8,1,'Build the palace and train a saboteur. One quiet visitor can remove any building.'],
  ['Hostile partners','k',8,2,'Two partners decided to leave without paying. Send the final bill to both.'],
@@ -824,7 +835,7 @@ function camp2(c){if(c&&!c.v){c.m=OLD9[c.m]||1;c.v=2;delete c.reg0}return c}
 /* ===== the battlefield view ===== */
 const cvs=$('cv'),g=cvs.getContext('2d',{alpha:false}),cam={x:0,y:0,z:44};let VW=1,VH=1,DPR=1;
 const coarse=matchMedia('(pointer:coarse)').matches;
-let sel=new Set(),placing=null,aimMode='',groups={},hover={x:0,y:0,on:false},boxSel=null,clickFx=[];
+let sel=new Set(),placing=null,aimMode='',groups={},hover={x:0,y:0,on:false},boxSel=null,clickFx=[],rotP=0;
 function resize(){const r=$('view').getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,2);VW=r.width;VH=r.height;cvs.width=VW*DPR|0;cvs.height=VH*DPR|0;if(S)clampCam()}
 addEventListener('resize',resize);
 function clampCam(){const w=VW/cam.z,h=VH/cam.z,m=1.5,A=WW(),D=WH();cam.x=w>A+2*m?(A-w)/2:clamp(cam.x,-m,A+m-w);cam.y=h>D+2*m?(D-h)/2:clamp(cam.y,-m,D+m-h)}
@@ -866,7 +877,7 @@ function frame(){const z=cam.z,Z=z*DPR,X=v=>(v-cam.x)*Z,Y=v=>(v-cam.y)*Z,n=S.n,a
  for(const b of S.blds){const d=B[b.k];if(!vis(cx(b),cy(b),3))continue;if(cells(b).some(([x,y])=>S.seen[idx(x,y)]))L.push([cy(b)+(d.f===7?1.05:d.f===3?.5:.15),b])}
  const air=[];for(const u of S.units){if(u.in||u.up||u.dive&&!u.eat||!vis(u.fx,u.fy,3))continue;if(U[u.k].air){air.push(u);continue}if(!seenAt(u.fx+.5,u.fy+.5))continue;L.push([u.fy+.5,u])}
  L.sort((a,b)=>a[0]-b[0]);for(const[,o]of L)o.b?drawB(o,X,Y,Z):drawU(o,X,Y,Z);
- for(const u of S.units)if(u.in&&!u.dead){const b=get(u.in);if(b&&seenAt(cx(b),cy(b))){const s=uSpr(u.k,S.hs[u.p].h,0),x=cx(b),y=cy(b)+(b.k==='refin'?.86:.1);draw(g,s,X(x),Y(y)-.08*Z,Z);const h=U[u.k];if(h.tur)draw(g,uSpr(u.k+'_t',S.hs[u.p].h,0),X(x),Y(y)-.08*Z,Z)}}
+ for(const u of S.units)if(u.in&&!u.dead){const b=get(u.in);if(b&&seenAt(cx(b),cy(b))){const D0=(b.rot||0)*PI/3,s=uSpr(u.k,S.hs[u.p].h,D0),[ax,ay]=turn(b.rot,0,b.k==='refin'?.86:.1),x=cx(b)+ax,y=cy(b)+ay;draw(g,s,X(x),Y(y)-.08*Z,Z);const h=U[u.k];if(h.tur)draw(g,uSpr(u.k+'_t',S.hs[u.p].h,D0),X(x),Y(y)-.08*Z,Z)}}
  // selection
  for(const id of sel){const o=get(id);if(!o){sel.delete(id);continue}if(!o.in&&!o.up)selBox(o,X,Y,Z)}
  for(const b of S.blds)if((b.hp<B[b.k].hp*.98&&S.t-(b.hit||-999)<80||b.rep)&&seenAt(cx(b),cy(b))&&!sel.has(b.i)){const w=BW(b)*.8;bar(X(cx(b)-w/2),Y(cy(b)-w*.5)-.2*Z,w*Z,b.hp/B[b.k].hp);if(b.rep&&S.t%16<9){g.fillStyle='#ffe08a';g.font=`700 ${.42*Z}px Saira`;g.textAlign='center';g.fillText('+',X(cx(b)),Y(cy(b)))}}
@@ -889,7 +900,7 @@ function frame(){const z=cam.z,Z=z*DPR,X=v=>(v-cam.x)*Z,Y=v=>(v-cam.y)*Z,n=S.n,a
  // shroud
  if(shroudDirty)drawShroud();L0(shroud,1,1);g.fillStyle='#100907';if(cam.x<0)g.fillRect(0,0,X(0)+Z*.1,cvs.height);if(cam.y<0)g.fillRect(0,0,cvs.width,Y(0)+Z*.1);const XE=X(WW()),YE=Y(WH());if(XE<cvs.width)g.fillRect(XE-Z*.1,0,cvs.width,cvs.height);if(YE<cvs.height)g.fillRect(0,YE-Z*.1,cvs.width,cvs.height);
  // ghost of a new building
- if(placing&&hover.on){const f=B[placing.k].f,[px,py]=anchorAt(f,...toW(hover.x,hover.y)),ok=canPlace(0,placing.k,px,py),sl=isSlab(placing.k);for(const[a,b]of foot(f,px,py)){const t=inMap(a,b)&&S.ter[idx(a,b)]===ROCK&&!bm[idx(a,b)]&&S.seen[idx(a,b)]&&(sl||!occ[idx(a,b)]);if(sl&&t)draw(g,slabS[0],GX(a,b),GY(b),Z,.75);g.fillStyle=ok?sl||S.slab[idx(a,b)]?'rgba(90,240,120,.45)':'rgba(255,220,90,.45)':t?'rgba(255,150,60,.4)':'rgba(255,50,40,.55)';hexPath(GX(a,b),GY(b),Z*.55);g.fill()}if(ok&&MB[placing.k])draw(g,bSpr(placing.k,S.hs[0].h),X(midX(f,px,py)),Y(midY(f,px,py)),Z,.6)}
+ if(placing&&hover.on){const f=B[placing.k].f,[px,py]=anchorAt(f,...toW(hover.x,hover.y),rotP),ok=canPlace(0,placing.k,px,py,rotP),sl=isSlab(placing.k);for(const[a,b]of foot(f,px,py,rotP)){const t=inMap(a,b)&&S.ter[idx(a,b)]===ROCK&&!bm[idx(a,b)]&&S.seen[idx(a,b)]&&(sl||!occ[idx(a,b)]);if(sl&&t)draw(g,slabS[0],GX(a,b),GY(b),Z,.75);g.fillStyle=ok?sl||S.slab[idx(a,b)]?'rgba(90,240,120,.45)':'rgba(255,220,90,.45)':t?'rgba(255,150,60,.4)':'rgba(255,50,40,.55)';hexPath(GX(a,b),GY(b),Z*.55);g.fill()}if(MB[placing.k])draw(g,bSpr(placing.k,S.hs[0].h,f>1?rotP:0),X(midX(f,px,py)),Y(midY(f,px,py,rotP)),Z,ok?.7:.35)}
  for(const c of clickFx){const t=(performance.now()-c.t)/420;if(t<1){g.strokeStyle=c.c;g.lineWidth=2.5*DPR;g.beginPath();g.ellipse(X(c.x),Y(c.y),(.6-.45*t)*Z,(.45-.33*t)*Z,0,0,TAU);g.stroke()}}clickFx=clickFx.filter(c=>performance.now()-c.t<420);
  if(boxSel){g.strokeStyle='#fff';g.lineWidth=1.5*DPR;g.fillStyle='rgba(255,255,255,.08)';const a=[boxSel.x0*DPR,boxSel.y0*DPR,(boxSel.x1-boxSel.x0)*DPR,(boxSel.y1-boxSel.y0)*DPR];g.fillRect(...a);g.strokeRect(...a)}}
 const nearOwn=(x,y)=>[[0,0],...NBR[y&1]].some(([i,j])=>{if(!inMap(x+i,y+j))return false;const t=idx(x+i,y+j);if(S.slab[t]===1)return true;const b=get(bm[t]);return b&&!b.p});
@@ -897,19 +908,19 @@ const nearOwn=(x,y)=>[[0,0],...NBR[y&1]].some(([i,j])=>{if(!inMap(x+i,y+j))retur
 let gridC=null;function gridPat(Z,al,x,y){const k=Z.toFixed(2)+al,W=Math.round(8*Z),H=Math.round(8*RH*Z);if(!gridC||gridC.k!==k){const c=cv(W,H),q=c.getContext('2d');q.scale(W/8,H/8/RH);q.strokeStyle=`rgba(40,18,8,${al})`;q.lineWidth=Math.max(1/Z,.022);q.beginPath();const b=.28868;for(let r=-1;r<=9;r++)for(let i=-1;i<=9;i++){const p=i+(r&1)*.5,o=r*RH;q.moveTo(p,o+b);q.lineTo(p,o-b);q.lineTo(p+.5,o-2*b);q.lineTo(p+1,o-b)}q.stroke();gridC={k,p:g.createPattern(c,'repeat')}}gridC.p.setTransform(new DOMMatrix([8*Z/W,0,0,8*RH*Z/H,x,y]));return gridC.p}
 const hexPath=(x,y,r)=>{g.beginPath();for(let i=0;i<6;i++){const a=PI/6+i*PI/3;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath()};
 const BW=b=>({1:1,3:2,7:3})[B[b.k].f],BH=b=>({1:1.1,3:2,7:2.85})[B[b.k].f];
-const anchorAt=(f,wx,wy)=>f===3?w2t(wx-.5,wy+RH/3):w2t(wx,wy);
+const anchorAt=(f,wx,wy,rot)=>f===3?w2t(wx-.5,wy+(rot&1?-RH/3:RH/3)):w2t(wx,wy);
 const shs=new Map();function shadowOf(s){let c=shs.get(s);if(!c){c=cv(s.w,s.h);const q=c.getContext('2d');q.drawImage(s.c,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#140a08';q.fillRect(0,0,s.w,s.h);shs.set(s,c)}return c}
 function bar(x,y,w,f){f=clamp(f,0,1);const h=Math.max(3,3.5*DPR);g.fillStyle='#140a08cc';g.fillRect(x-1,y-1,w+2,h+2);g.fillStyle=f>.6?'#5fd873':f>.33?'#ffc53d':'#ff4a30';g.fillRect(x,y,w*f,h)}
 function selBox(o,X,Y,Z){const d=o.b?B[o.k]:null,w=d?BW(o):.96,h=d?BH(o):.96,x=X(cx(o)-w/2),y=Y(cy(o)-h/2),q=.22*Z,W=w*Z,H=h*Z;g.strokeStyle='#fff';g.lineWidth=2*DPR;if(U[o.k]&&U[o.k].air)return;g.beginPath();for(const[a,b,i,j]of[[x,y,1,1],[x+W,y,-1,1],[x,y+H,1,-1],[x+W,y+H,-1,-1]]){g.moveTo(a+i*q,b);g.lineTo(a,b);g.lineTo(a,b+j*q)}g.stroke();bar(x,y-7*DPR,W,o.hp/(d||U[o.k]).hp);if(o.k==='harv'&&!o.p){g.fillStyle='#140a08cc';g.fillRect(x-1,y+H+2*DPR,W+2,5*DPR);g.fillStyle='#ff8a30';g.fillRect(x,y+H+3*DPR,W*o.ld/100,3*DPR)}
  if(o.b&&o.rx!==undefined&&!o.p){g.setLineDash([5*DPR,5*DPR]);g.beginPath();g.moveTo(x+W/2,y+H);g.lineTo(X(HX(o.rx,o.ry)+.5),Y(HY(o.ry)+.5));g.stroke();g.setLineDash([])}}
-function drawB(b,X,Y,Z){const h=S.hs[b.p].h;let s;if(b.k==='wall'){let m=0;NBR[b.y&1].forEach(([a,c],i)=>{if(inMap(b.x+a,b.y+c)){const q=get(bm[idx(b.x+a,b.y+c)]);if(q&&(q.k==='wall'||B[q.k].r))m|=1<<i}});s=wSpr(h,m)}else s=bSpr(b.k,h);
+function drawB(b,X,Y,Z){const h=S.hs[b.p].h;let s;if(b.k==='wall'){let m=0;NBR[b.y&1].forEach(([a,c],i)=>{if(inMap(b.x+a,b.y+c)){const q=get(bm[idx(b.x+a,b.y+c)]);if(q&&(q.k==='wall'||B[q.k].r))m|=1<<i}});s=wSpr(h,m)}else s=bSpr(b.k,h,b.rot||0);
  const x=X(cx(b)),y=Y(cy(b)),bx=cx(b),by=cy(b),age=(S.t-b.born)/30;if(age<1&&b.born){const f=Z/s.s,k=clamp(age,.05,1),cut=s.h*(1-k);g.drawImage(s.c,0,cut,s.w,s.h-cut,x-s.ox*f,y-s.oy*f+cut*f,s.w*f,(s.h-cut)*f);if(S.t%3===0&&!paused)puff(bx+rnd(-.5,.5)*BW(b),by+rnd(0,.5)*BH(b),'dust');return}
- draw(g,s,x,y,Z);const now=S.t/TPS;
- if(b.k==='radar'){const a=pf(b.p)>=1?now*1.1+b.i:0;draw(g,sprite('dish'+h+'|'+dirOf(a),m=>MB.dish(m,HOUSES[h].c),dirOf(a)/DIRS*TAU,{air:1}),x,y-.577*Z-.72*K*Z,Z)}
+ draw(g,s,x,y,Z);const now=S.t/TPS,T=(a,c)=>turn(b.rot,a,c);
+ if(b.k==='radar'){const a=pf(b.p)>=1?now*1.1+b.i:0;draw(g,sprite('dish'+h+'|'+dirOf(a),m=>MB.dish(m,HOUSES[h].c),dirOf(a)/DIRS*TAU,{air:1}),x+T(0,-.577)[0]*Z,y+T(0,-.577)[1]*Z-.72*K*Z,Z)}
  else if(B[b.k].r){const z=.26*K*Z;draw(g,sprite(b.k+'_t'+h+'|'+dirOf(b.td),m=>MB[b.k+'_t'](m,HOUSES[h].c),dirOf(b.td)/DIRS*TAU,{air:1}),x,y-z,Z)}
- else if(b.k==='wind'){g.globalCompositeOperation='lighter';const q=.35+.35*Math.sin(now*3+b.i);g.fillStyle=`rgba(80,200,255,${q})`;for(const[a,c]of HEX3){g.beginPath();g.ellipse(x+a*Z,y+c*Z-1.11*K*Z,.12*Z,.11*Z,0,0,TAU);g.fill()}g.globalCompositeOperation='source-over'}
- else if(b.k==='refin'){if(S.t%14===b.i%14&&!paused)puff(bx-1.12,by-.16-1.35*K,'smoke');if(b.dock&&S.t%4===0&&!paused)puff(bx,by+.86,'dust')}
- else if((b.k==='heavy'||b.k==='light'||b.k==='yard')&&b.q.length&&!b.done&&!b.hold&&S.t%5===0&&rnd()<.5&&!paused)fx.push({k:'hit',x:bx+rnd(-.4,.4),y:by+.5,z:.2,t:0,T:3,r:.1})}
+ else if(b.k==='wind'){g.globalCompositeOperation='lighter';const q=.35+.35*Math.sin(now*3+b.i);g.fillStyle=`rgba(80,200,255,${q})`;for(const[a,c]of HEX3.map(q=>T(...q))){g.beginPath();g.ellipse(x+a*Z,y+c*Z-1.11*K*Z,.12*Z,.11*Z,0,0,TAU);g.fill()}g.globalCompositeOperation='source-over'}
+ else if(b.k==='refin'){if(S.t%14===b.i%14&&!paused)puff(bx+T(-1.12,-.16)[0],by+T(-1.12,-.16)[1]-1.35*K,'smoke');if(b.dock&&S.t%4===0&&!paused&&(S.hs[b.p].ai||S.hs[b.p].st<S.hs[b.p].cap))puff(bx+T(0,.86)[0],by+T(0,.86)[1],'dust')}
+ else if((b.k==='heavy'||b.k==='light'||b.k==='yard')&&b.q.length&&!b.done&&!b.hold&&S.t%5===0&&rnd()<.5&&!paused)fx.push({k:'hit',x:bx+rnd(-.4,.4)+T(0,.5)[0],y:by+T(0,.5)[1],z:.2,t:0,T:3,r:.1})}
 function drawU(u,X,Y,Z){const x=X(u.fx+.5),y=Y(u.fy+.5),d=U[u.k];
  if(u.k==='worm'){if(u.eat){const t=1-u.eat/34,up=Math.sin(Math.min(1,t*1.5)*PI/2)*(t>.75?(1-t)*4:1);const s=sprite('worm',wormHead),f=Z*1.15/s.s,hh=s.h*clamp(up,.05,1);if(u.vic&&t<.35)draw(g,U[u.vic.k].arm==='i'?mSpr(u.vic.k,S.hs[u.vic.p].h,u.vic.d,0):uSpr(u.vic.k,S.hs[u.vic.p].h,u.vic.d+t*3),x,y+t*.6*Z,Z);g.drawImage(s.c,0,0,s.w,hh,x-s.ox*f,y+.25*Z-hh*f+(s.h-s.oy)*f*.4,s.w*f,hh*f);if(!paused&&S.t%2)puff(u.fx+rnd(1),u.fy+rnd(.6,1.1),'dust');return}
   const q=S.t/6;for(let i=5;i>=0;i--){const a=u.d+PI,ox=Math.cos(a)*i*.34+Math.cos(a+PI/2)*Math.sin(q-i*.9)*.12,oy=Math.sin(a)*i*.34+Math.sin(a+PI/2)*Math.sin(q-i*.9)*.12;const s=sprite('hump'+(i>3?1:0),m=>m.dome(0,0,-.02,i>3?.3:.42,i>3?.12:.2,[198,140,82],{n:20,pat:9}));draw(g,s,x+ox*Z,y+oy*Z,Z)}return}
@@ -919,7 +930,7 @@ function drawU(u,X,Y,Z){const x=X(u.fx+.5),y=Y(u.fy+.5),d=U[u.k];
  if(u.hp<d.hp*.4&&(S.t+u.i)%8===0&&!paused)puff(u.fx+.5,u.fy+.3,'smoke')}
 function tickFx(){for(const f of fx){f.t++;if(f.t<0)continue;f.x+=f.vx||0;f.y+=f.vy||0;f.z+=f.vz||0;if(f.k==='bit')f.vz-=.012}fx=fx.filter(f=>f.t<f.T&&f.z>-.1);if(marks.length>900)marks.splice(0,200)}
 /* ===== sound: small FM synth, like the sound cards of 1992 ===== */
-let AC=null,OUT,MUS,NOI,opt={snd:1,mus:1,voice:1,speed:1,grid:1,...(()=>{try{return JSON.parse(store.get('opt')||'{}')}catch(e){return{}}})()};
+let AC=null,OUT,MUS,NOI,opt={snd:1,mus:1,voice:1,speed:1,grid:1,edge:1,kbd:1,rdrag:1,...(()=>{try{return JSON.parse(store.get('opt')||'{}')}catch(e){return{}}})()};
 const saveOpt=()=>store.set('opt',JSON.stringify(opt));
 function audio(){if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();const c=AC.createDynamicsCompressor();c.connect(AC.destination);OUT=AC.createGain();OUT.gain.value=opt.snd?.5:0;OUT.connect(c);MUS=AC.createGain();MUS.gain.value=opt.mus?.2:0;MUS.connect(c);NOI=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NOI.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
 const gains=()=>{if(AC){OUT.gain.value=opt.snd?.5:0;MUS.gain.value=opt.mus?.2:0}};
@@ -959,34 +970,44 @@ function command(us,wx,wy,o,mode){if(!us.length)return;const[tx,ty]=inT(wx,wy);l
  clickFx.push({x:wx,y:wy,t:performance.now(),c})}
 let lastTap={t:0,k:'',id:0};
 function tap(mx,my,btn,shift,touch){const[wx,wy]=toW(mx,my),o=thingAt(wx,wy),us=mine();
- if(btn===2){if(placing||aimMode){dropSlab();setMode();return}if(us.length)command(us,wx,wy,o);else{const b=get([...sel][0]);if(b&&b.b&&!b.p&&PROD.includes(b.k)&&b.k!=='yard'){[b.rx,b.ry]=inT(wx,wy);clickFx.push({x:wx,y:wy,t:performance.now(),c:'#fff'})}}return}
- if(placing){const[x,y]=anchorAt(B[placing.k].f,wx,wy);hover={x:mx,y:my,on:true};if(canPlace(0,placing.k,x,y)){const y0=get(placing.b);if(!y0){setMode();return}const k=placing.k;place(0,k,x,y);y0.q.shift();y0.done=0;y0.pr=0;if((isSlab(k)||k==='wall')&&!y0.q.length)y0.q=[k];sfx('place');setMode();panel(1);if(touch)hover.on=false}else{sfx('no');toast(B[placing.k].hp===1?'Slabs go on bare rock next to your base':'Build on free rock next to your base','bad',2200)}return}
+ if(btn===2){if(placing||aimMode){dropSlab();setMode();return}const sy=!us.length&&S.blds.find(b=>!b.p&&b.sk);if(sy){stopSide(sy);sfx('no');panel(1);return}if(us.length)command(us,wx,wy,o);else{const b=get([...sel][0]);if(b&&b.b&&!b.p&&PROD.includes(b.k)&&b.k!=='yard'){[b.rx,b.ry]=inT(wx,wy);clickFx.push({x:wx,y:wy,t:performance.now(),c:'#fff'})}}return}
+ if(placing){const[x,y]=anchorAt(B[placing.k].f,wx,wy,rotP);hover={x:mx,y:my,on:true};if(canPlace(0,placing.k,x,y,rotP)){const y0=get(placing.b);if(!y0){setMode();return}const k=placing.k;place(0,k,x,y,B[k].f>1?rotP:0);if(isSide(k)){y0.sp=0;y0.sd=0}else{y0.q.shift();y0.done=0;y0.pr=0}sfx('place');setMode();panel(1);if(touch)hover.on=false}else{sfx('no');toast(B[placing.k].hp===1?'Slabs go on bare rock next to your base':'Build on free rock next to your base','bad',2200)}return}
  if(aimMode){const m=aimMode;setMode();if(m==='palace'){if(palace(0,wx,wy))ev('mine',{})}else if(m==='rally'){const b=get(curB);if(b){[b.rx,b.ry]=inT(wx,wy)}}else command(us,wx,wy,m==='move'?null:o,m);return}
  const now=performance.now();
  if(o&&!o.b&&!o.p&&S.hs[o.p]){if(now-lastTap.t<380&&lastTap.id===o.i){select(S.units.filter(u=>!u.p&&u.k===o.k&&!u.in&&!u.up&&u.fx>cam.x-1&&u.fx<cam.x+VW/cam.z&&u.fy>cam.y-1&&u.fy<cam.y+VH/cam.z),shift)}else if(shift&&sel.has(o.i)){sel.delete(o.i);panel(1)}else select([o],shift);lastTap={t:now,id:o.i};sfx('click');return}
  if(us.length&&(touch||o&&(o.k==='worm'||S.hs[o.p]&&foe(0,o.p)))){const b=o&&o.b&&!o.p;if(!b||o.k==='refin'&&us.some(u=>u.k==='harv')||o.k==='rep'){command(us,wx,wy,o);return}}
  if(o){select([o]);sfx('click')}else if(!shift){sel.clear();panel(1)}}
-function setMode(k,arg){placing=null;aimMode='';hover.on=hover.on&&!coarse;const M=$('mode');M.hidden=true;if(k==='place')placing=arg;else if(k)aimMode=k;
- if(k){M.hidden=false;M.innerHTML=`<span>${{place:'Place: '+(arg?B[arg.k].n:''),move:'Where to move?',attack:'What to attack?',palace:'Choose the target',rally:'Where should new units go?'}[k]}</span><button class="btn" id="mx">Cancel</button>`;$('mx').onclick=()=>{dropSlab();setMode()}}panel()}
+let rotK='';
+function setMode(k,arg){if(k==='place'&&arg.k!==rotK){rotK=arg.k;rotP=0}placing=null;aimMode='';hover.on=hover.on&&!coarse;const M=$('mode');M.hidden=true;if(k==='place')placing=arg;else if(k)aimMode=k;
+ if(k){M.hidden=false;M.innerHTML=`<span>${{place:'Place: '+(arg?B[arg.k].n:''),move:'Where to move?',attack:'What to attack?',palace:'Choose the target',rally:'Where should new units go?'}[k]}</span>${k==='place'&&canTurn(arg.k)?'<button class="btn" id="mr">Rotate</button>':''}<button class="btn" id="mx">Cancel</button>`;if($('mr'))$('mr').onclick=()=>{if(coarse&&!hover.on)hover={x:VW/2,y:VH/2,on:true};spin(1)};$('mx').onclick=()=>{dropSlab();setMode()}}panel()}
 /* refusing a slab also stops the endless slab production */
-function dropSlab(){if(placing&&isSlab(placing.k)){const y=get(placing.b);if(y){cancel(y);panel(1)}}}
+function dropSlab(){if(placing&&isSide(placing.k)){const y=get(placing.b);if(y){stopSide(y);panel(1)}}}
+/* a finished slab or wall is always offered under the cursor, as soon as the hand is free */
+function sideGhost(){if(placing||aimMode||S.hs[0].ai)return;const y=S.blds.find(b=>!b.p&&b.sk&&b.sd);if(y)setMode('place',{k:y.sk,b:y.i})}
+/* turning: the building in the hand, or one that already stands (a triangle of three keeps its hexes, so it turns by two steps) */
+const canTurn=k=>B[k].f>1&&k!=='slab7';
+function spin(d,b){if(placing){if(!canTurn(placing.k))return false;rotP=(rotP+d+6)%6;sfx('click');return true}if(!b||!b.b||b.p||!canTurn(b.k))return false;b.rot=((b.rot||0)+d*(B[b.k].f===3?2:1)+6)%6;sfx('click');return true}
+let spinT=0;
 
 const ptr=new Map();let drag=null,pinch=0,lpT=0,boxMode=false,keys={};
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
 const loc=e=>{const r=cvs.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cvs.addEventListener('pointerdown',e=>{if(demo||!S)return;audio();e.preventDefault();try{cvs.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=loc(e);ptr.set(e.pointerId,[x,y]);const touch=e.pointerType!=='mouse';
  if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null;boxSel=null;clearTimeout(lpT);return}
- drag={x,y,cx:cam.x,cy:cam.y,b:e.button,touch,mv:0,box:!touch&&e.button===0&&!placing||touch&&boxMode,shift:e.shiftKey,pan:touch&&!boxMode||e.button===1||keys.Space};
+ drag={x,y,cx:cam.x,cy:cam.y,b:e.button,touch,mv:0,box:!touch&&e.button===0&&!placing||touch&&boxMode,shift:e.shiftKey,rb:e.button===2,pan:touch&&!boxMode||e.button===1||e.button===2&&opt.rdrag||keys.Space};
  if(touch&&!placing&&!aimMode){clearTimeout(lpT);lpT=setTimeout(()=>{if(drag&&!drag.mv){drag.box=true;drag.pan=false;boxSel={x0:x-14,y0:y-14,x1:x+14,y1:y+14};navigator.vibrate?.(15)}},380)}});
 cvs.addEventListener('pointermove',e=>{const[x,y]=loc(e);hover.x=x;hover.y=y;if(e.pointerType==='mouse')hover.on=true;if(!ptr.has(e.pointerId))return;const old=ptr.get(e.pointerId);ptr.set(e.pointerId,[x,y]);
  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(pinch)zoom(d/pinch,mx,my);pinch=d;cam.x-=(x-old[0])/2/cam.z;cam.y-=(y-old[1])/2/cam.z;clampCam();return}
- if(!drag)return;if(!drag.mv&&Math.hypot(x-drag.x,y-drag.y)>(drag.touch?9:5)){drag.mv=1;clearTimeout(lpT)}if(!drag.mv)return;
+ if(!drag)return;if(!drag.mv&&Math.hypot(x-drag.x,y-drag.y)>(drag.touch||drag.rb?9:5)){drag.mv=1;clearTimeout(lpT)}if(!drag.mv)return;
  if(drag.box)boxSel={x0:Math.min(x,drag.x),y0:Math.min(y,drag.y),x1:Math.max(x,drag.x),y1:Math.max(y,drag.y)};else if(drag.pan){cam.x=drag.cx-(x-drag.x)/cam.z;cam.y=drag.cy-(y-drag.y)/cam.z;clampCam()}});
 const up=e=>{clearTimeout(lpT);if(!ptr.delete(e.pointerId))return;pinch=0;const d=drag;if(ptr.size){drag=null;return}drag=null;const b=boxSel;boxSel=null;if(!d||e.type==='pointercancel')return;
  if(b&&(d.mv||d.box&&d.touch)){const[x0,y0]=toW(b.x0,b.y0),[x1,y1]=toW(b.x1,b.y1);let L=S.units.filter(u=>!u.p&&!u.in&&!u.up&&!U[u.k].air&&u.fx+.5>x0&&u.fx+.5<x1&&u.fy+.5>y0&&u.fy+.5<y1);if(L.some(u=>armed(u)))L=L.filter(armed);if(L.length||!d.shift)select(L,d.shift);if(L.length)sfx('click');if(boxMode){boxMode=false;$('bBox').classList.remove('on')}return}
  if(!d.mv)tap(...loc(e),d.b,d.shift||e.shiftKey,d.touch)};
 cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);cvs.addEventListener('pointerleave',()=>hover.on=false);
-cvs.addEventListener('wheel',e=>{e.preventDefault();if(!demo&&S)zoom(e.deltaY<0?1.12:1/1.12,...loc(e))},{passive:false});
+cvs.addEventListener('wheel',e=>{e.preventDefault();if(demo||!S||!e.deltaY)return;
+ // a touchpad pinch also reports Ctrl, but with small steps and no key held
+ if(e.ctrlKey&&(keys.ControlLeft||keys.ControlRight||Math.abs(e.deltaY)>=40)){const now=performance.now();if(now-spinT<70)return;spinT=now;const o=thingAt(...toW(...loc(e))),s=get([...sel][0]);if(!spin(e.deltaY>0?1:-1,o&&o.b&&!o.p?o:s)&&placing)sfx('no');return}
+ zoom(e.deltaY<0?1.12:1/1.12,...loc(e))},{passive:false});
 let md=false;const miniGo=e=>{const r=mini.getBoundingClientRect();look((e.clientX-r.left)/r.width*WW(),(e.clientY-r.top)/r.height*WH())};
 mini.addEventListener('contextmenu',e=>e.preventDefault());
 mini.addEventListener('pointerdown',e=>{if(!S||demo)return;const r=mini.getBoundingClientRect();if(e.button===2){command(mine(),(e.clientX-r.left)/r.width*WW(),(e.clientY-r.top)/r.height*WH(),null);return}md=true;mini.setPointerCapture(e.pointerId);miniGo(e)});mini.addEventListener('pointermove',e=>md&&miniGo(e));mini.addEventListener('pointerup',()=>md=false);mini.addEventListener('pointercancel',()=>md=false);
@@ -998,8 +1019,8 @@ addEventListener('keydown',e=>{const k=e.code;keys[k]=1;if(demo||!S||/INPUT/.tes
  if(e.ctrlKey||e.metaKey)return;
  if(k==='KeyM')act('move');if(k==='KeyF')act('attack');if(k==='KeyX')act('stop');if(k==='KeyE')army();if(k==='KeyB'){const y=S.blds.find(b=>!b.p&&b.k==='yard');if(y){select([y]);if(y.done)setMode('place',{k:y.q[0],b:y.i})}}if(k==='KeyH')home();if(k==='Space')e.preventDefault()});
 addEventListener('keyup',e=>delete keys[e.code]);addEventListener('blur',()=>keys={});
-function scroll(dt){let x=0,y=0;if(keys.ArrowLeft||keys.KeyA)x--;if(keys.ArrowRight||keys.KeyD)x++;if(keys.ArrowUp||keys.KeyW)y--;if(keys.ArrowDown||keys.KeyS)y++;
- if(hover.on&&!coarse&&!drag){if(hover.x<10)x--;if(hover.x>VW-10)x++;if(hover.y<10)y--;if(hover.y>VH-10)y++}if(x||y){cam.x+=x*dt*900/cam.z;cam.y+=y*dt*900/cam.z;clampCam()}}
+function scroll(dt){let x=0,y=0;if(opt.kbd){if(keys.ArrowLeft||keys.KeyA)x--;if(keys.ArrowRight||keys.KeyD)x++;if(keys.ArrowUp||keys.KeyW)y--;if(keys.ArrowDown||keys.KeyS)y++}
+ if(opt.edge&&hover.on&&!coarse&&!drag){if(hover.x<10)x--;if(hover.x>VW-10)x++;if(hover.y<10)y--;if(hover.y>VH-10)y++}if(x||y){cam.x+=x*dt*900/cam.z;cam.y+=y*dt*900/cam.z;clampCam()}}
 function home(){const b=S.blds.find(b=>!b.p&&b.k==='yard')||S.blds.find(b=>!b.p);if(b)look(cx(b),cy(b))}
 function army(){const L=S.units.filter(u=>!u.p&&armed(u)&&!U[u.k].air&&!u.in&&!u.up);if(L.length)select(L);else toast('No army yet','',1500)}
 
@@ -1015,24 +1036,25 @@ function panel(force){if(!S||demo)return;const h=S.hs[0],H=h.h;$('cr').textConte
  let s='',W=null,V=null;
  if(b){W=b;V=B[b.k];const own=!b.p;s+=`<div class="who"><img src="${icon(b.k,S.hs[b.p].h)}" alt=""><div style="flex:1"><b>${V.n}</b><small>${own?V.pw>0?'Makes power':V.pw<0?`Uses ${-V.pw} power`:'':HOUSES[S.hs[b.p].h].n}</small><div class="hp"><i></i></div></div></div>`;
   if(own){const u=upCost(b),n=PROD.includes(b.k)&&!['yard','port','pal'].includes(b.k);s+=`<div class="acts"><button class="btn ${b.rep?'on':''}" data-a="repair" ${b.hp>=V.hp&&!b.rep?'disabled':''}>Repair</button>`;
-   if(b.upg)s+=`<button class="btn on" data-u>Upgrading</button>`;else if(u)s+=`<button class="btn" data-a="upgrade">Upgrade ${u}</button>`;if(n)s+=`<button class="btn" data-a="rally">Rally point</button>`;if(b.q.length)s+=`<button class="btn" data-a="cancel">Cancel</button>`;s+='</div>';
+   if(b.upg)s+=`<button class="btn on" data-u>Upgrading</button>`;else if(u)s+=`<button class="btn" data-a="upgrade">Upgrade ${u}</button>`;if(n)s+=`<button class="btn" data-a="rally">Rally point</button>`;if(canTurn(b.k))s+=`<button class="btn" data-a="spin">Rotate</button>`;if(b.sk)s+=`<button class="btn" data-a="stopside">Stop ${b.sk==='wall'?'walls':'slabs'}</button>`;if(b.q.length)s+=`<button class="btn" data-a="cancel">Cancel</button>`;s+='</div>';
    if(b.k==='pal')s+=`<button class="btn wide ${h.pal>=1?'hot':''}" data-a="palace" ${h.pal>=1?'':'disabled'}>${HOUSES[H].pal}</button><div class="nt">Charges in about four minutes.</div>`;
    else if(b.k==='port'){s+=`<div class="nt">${h.ordT?'A frigate is on its way. You can add up to six vehicles.':'Buy at today’s prices. A frigate brings the order.'}</div><div class="grid">`+Object.keys(h.price).filter(k=>U[k].m<=S.tech).map(k=>{const q=h.ord.filter(x=>x===k).length;return item(k,H,h.price[k],h.cr<h.price[k]||h.ord.length>=6?'no':'',q||'',U[k].n)}).join('')+'</div>'}
-   else if(PROD.includes(b.k))s+='<div class="grid">'+makeList(b).filter(k=>tech(0,k)&&(b.k!=='yard'||k!=='yard')).map(k=>{const c=canMake(b,k),d=B[k]||U[k],on=b.q[0]===k,q=b.q.filter(x=>x===k).length;let nt=d.n;if(c==='up')nt='Needs an upgrade';if(c==='need')nt='Needs '+B[d.need].n.toLowerCase();return item(k,H,d.cost,(c?'no ':'')+(on&&b.done?'done':'')+(on&&!b.done?'mk':''),b.k!=='yard'&&q>1?q:'',nt,on&&b.done)}).join('')+'</div>';
+   else if(PROD.includes(b.k))s+='<div class="grid">'+makeList(b).filter(k=>tech(0,k)&&(b.k!=='yard'||k!=='yard')).map(k=>{const c=canMake(b,k),d=B[k]||U[k],sd=b.sk===k,on=b.q[0]===k||sd,dn=sd?b.sd:b.done,q=b.q.filter(x=>x===k).length;let nt=d.n;if(c==='up')nt='Needs an upgrade';if(c==='need')nt='Needs '+B[d.need].n.toLowerCase();return item(k,H,d.cost,(c?'no ':'')+(on&&dn?'done':'')+(on&&!dn?'mk':''),b.k!=='yard'&&q>1?q:'',nt,on&&dn)}).join('')+'</div>';
    if(b.k==='refin'||b.k==='silo')s+=`<div class="nt">In storage ${Math.floor(h.st).toLocaleString('en-US')} of ${h.cap.toLocaleString('en-US')}</div>`;if((b.sl??1)<1)s+='<div class="nt">Partly on bare rock: it wears down. Repair it to finish the foundation.</div>'}}
  else if(us.length){const by={};us.forEach(u=>by[u.k]=(by[u.k]||0)+1);const k=us[0].k;W=us.length===1?us[0]:null;V=U[k];s+=us.length===1?`<div class="who"><img src="${icon(k,H)}" alt=""><div style="flex:1"><b>${V.n}</b><small data-st></small><div class="hp"><i></i></div></div></div>`:`<div class="grid">${Object.keys(by).map(k=>item(k,H,by[k],'','',U[k].n)).join('')}</div>`;
   s+=`<div class="acts"><button class="btn" data-a="move">Move</button><button class="btn" data-a="attack" ${us.some(u=>armed(u)||u.k==='sabo')?'':'disabled'}>Attack</button><button class="btn" data-a="stop">Guard</button>`;if(us.some(u=>u.k==='harv'))s+='<button class="btn" data-a="harvest">Harvest</button><button class="btn" data-a="unload">Unload</button>';if(k==='mcv'&&us.length===1)s+='<button class="btn hot" data-a="deploy">Deploy</button>';if(hasB(0,'rep')&&us.some(u=>U[u.k].arm!=='i'&&!U[u.k].air))s+='<button class="btn" data-a="mend">To repair</button>';s+='<button class="btn" data-a="none">Deselect</button></div>'}
  else if(o.length){const e=o[0];W=e;V=U[e.k]||B[e.k];s=e.k==='worm'?`<div class="who"><div><b>Sandworm</b><small>Eats everything that drives on sand. Rock is safe.</small><div class="hp"><i></i></div></div></div>`:`<div class="who"><img src="${icon(e.k,S.hs[e.p].h)}" alt=""><div style="flex:1"><b>${V.n}</b><small>${HOUSES[S.hs[e.p].h].n}</small><div class="hp"><i></i></div></div></div>`}
  if(s!==pSig||force&&s!==pSig){pSig=s;$('info').innerHTML=s}
  if(W&&V){const i=$('info').querySelector('.hp i');if(i){const f=clamp(W.hp/V.hp,0,1);i.style.width=f*100+'%';i.style.background=f>.6?'#58c26b':f>.33?'#ffc53d':'#ff4a30'}const st=$('info').querySelector('[data-st]');if(st)st.textContent=W.k==='harv'?`Spice ${W.ld}%`:({move:'Moving',attack:'Attacking',amove:'Advancing',guard:'On guard',enter:'Going to repair'}[W.o.k]||'')}
- if(b&&!b.p){const e=$('info').querySelector('.mk');if(e){let q=e.querySelector('.p');if(!q){q=document.createElement('i');q.className='p';e.append(q)}q.style.setProperty('--p',b.pr*100+'%');const t=b.hold?'Hold':b.poor?'No credits':Math.floor(b.pr*100)+'%';if(q.textContent!==t)q.textContent=t}const u=$('info').querySelector('[data-u]');if(u)u.textContent=`Upgrading ${Math.floor(clamp(b.upg-1,0,1)*100)}%`}
+ if(b&&!b.p){for(const e of $('info').querySelectorAll('.mk')){const sd=b.sk===e.dataset.k;let q=e.querySelector('.p');if(!q){q=document.createElement('i');q.className='p';e.append(q)}const P=sd?b.sp:b.pr;q.style.setProperty('--p',P*100+'%');const t=!sd&&b.hold?'Hold':(sd?b.spoor:b.poor)?'No credits':Math.floor(P*100)+'%';if(q.textContent!==t)q.textContent=t}const u=$('info').querySelector('[data-u]');if(u)u.textContent=`Upgrading ${Math.floor(clamp(b.upg-1,0,1)*100)}%`}
  $('bArmy').hidden=!S.units.some(u=>!u.p&&armed(u))}
 const item=(k,h,c,cls,q,n,ready)=>`<button class="it ${cls}" data-k="${k}"><img src="${icon(k,h)}" alt=""><em>${c}</em>${q?`<b class="q">×${q}</b>`:''}<span>${ready?'Ready: place it':esc(n)}</span></button>`;
 $('tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(!t)return;const k=t.dataset.tab,L=S.blds.filter(b=>!b.p&&b.k===k),c=get(curB);if(!L.length)return;let i=0;if(c&&c.k===k&&L.length>1&&(sel.has(c.i)||!sel.size))i=(L.indexOf(c)+1)%L.length;else if(c&&c.k===k)i=L.indexOf(c);sel.clear();curB=L[i].i;setMode();sfx('click');const b=L[i];if(b.k==='yard'&&b.done)setMode('place',{k:b.q[0],b:b.i});panel(1)};
-$('info').addEventListener('contextmenu',e=>{e.preventDefault();if(e.target.closest('.it')){const b=get(curB);if(b&&b.k!=='port'){cancel(b);sfx('no');panel(1)}}});
+$('info').addEventListener('contextmenu',e=>{e.preventDefault();const it=e.target.closest('.it');if(it){const b=get(curB);if(b&&b.k!=='port'){if(isSide(it.dataset.k)){if(b.sk===it.dataset.k){dropSlab();stopSide(b);if(placing&&isSide(placing.k))setMode()}}else{cancel(b);if(placing&&!isSide(placing.k))setMode()}sfx('no');panel(1)}}});
 $('info').onclick=e=>{audio();const it=e.target.closest('.it'),a=e.target.closest('[data-a]');if(a)return act(a.dataset.a);if(!it)return;const k=it.dataset.k;if(mine().length){select(mine().filter(u=>u.k===k));return}
  const b=get([...sel][0]||curB)||get(curB);if(!b||b.p||!b.b)return;curB=b.i;if(b.k==='port'){if(buy(0,k)){sfx('cash')}else{sfx('no');toast(S.hs[0].ord.length>=6?'The frigate is full':'Not enough credits','bad',1800)}return panel(1)}
- const c=canMake(b,k);if(b.k==='yard'){if(b.done&&b.q[0]===k){setMode('place',{k,b:b.i});sfx('click');return}if(c)return bad(b,k,c);if(b.q.length){if(b.q[0]===k){b.hold=!b.hold;sfx('click')}else{sfx('no');toast('The yard is busy. Cancel or wait','bad',1800)}}else{b.q=[k];b.hold=0;sfx('ok')}}
+ const c=canMake(b,k);if(b.k==='yard'&&isSide(k)){if(c)return bad(b,k,c);if(b.sk!==k){if(placing)setMode();startSide(b,k)}else if(b.sd)setMode('place',{k,b:b.i});sfx('ok')}
+ else if(b.k==='yard'){if(b.done&&b.q[0]===k){setMode('place',{k,b:b.i});sfx('click');return}if(c)return bad(b,k,c);if(b.q.length){if(b.q[0]===k){b.hold=!b.hold;sfx('click')}else{sfx('no');toast('The yard is busy. Cancel or wait','bad',1800)}}else{b.q=[k];b.hold=0;sfx('ok')}}
  else{if(c)return bad(b,k,c);if(b.q.length<6){b.q.push(k);b.hold=0;sfx('ok')}else sfx('no')}panel(1)};
 function bad(b,k,c){sfx('no');const d=B[k]||U[k];toast(c==='need'?`Build a ${B[d.need].n.toLowerCase()} first`:c==='up'?(upCost(b)?`Upgrade the ${B[b.k].n.toLowerCase()} first`:'Not available yet'):'Not available','bad',2200)}
 function act(a){const us=mine(),b=us.length?null:get([...sel][0]||curB);
@@ -1040,18 +1062,18 @@ function act(a){const us=mine(),b=us.length?null:get([...sel][0]||curB);
  if(a==='harvest')us.forEach(u=>{if(u.k==='harv'){u.path=null;u.o={k:'harvest'}}});if(a==='unload')us.forEach(u=>{if(u.k==='harv'){u.path=null;u.o={k:'return'}}});
  if(a==='mend'){const r=S.blds.filter(b=>!b.p&&b.k==='rep');us.forEach((u,i)=>{if(U[u.k].arm!=='i'&&!U[u.k].air)order(u,{k:'enter',id:r[i%r.length].i})})}
  if(a==='deploy'&&us[0]){const q=us[0].pr>=1&&deploy(us[0]);if(q)select([q]);else{sfx('no');toast('Needs a free spot of 7 hexes on rock','bad')}}
- if(b&&!b.p&&b.b){if(a==='repair')b.rep=b.rep?0:1;if(a==='upgrade'&&!b.upg){b.upg=1}if(a==='cancel'){cancel(b);setMode()}if(a==='rally')setMode('rally');if(a==='palace'){if(S.hs[0].h===1)setMode('palace');else palace(0)}}sfx('click');panel(1)}
+ if(b&&!b.p&&b.b){if(a==='repair')b.rep=b.rep?0:1;if(a==='upgrade'&&!b.upg){b.upg=1}if(a==='cancel'){cancel(b);setMode()}if(a==='stopside'){stopSide(b);setMode()}if(a==='spin')spin(1,b);if(a==='rally')setMode('rally');if(a==='palace'){if(S.hs[0].h===1)setMode('palace');else palace(0)}}sfx('click');panel(1)}
 $('bMenu').onclick=()=>{audio();pauseMenu()};$('bSave').onclick=()=>quick();$('bArmy').onclick=()=>army();$('bBox').onclick=()=>{boxMode=!boxMode;$('bBox').classList.toggle('on',boxMode)};
 
 /* ---- events: sounds, voice, messages ---- */
-function events(){for(const e of EV){if(demo)continue;const on=e.x!==undefined?(()=>{const d=Math.hypot(e.x-cam.x-VW/cam.z/2,e.y-cam.y-VH/cam.z/2)/(VW/cam.z);return clamp(1.25-d*1.1,0,1)*(seenAt(e.x,e.y)?1:0)})():1;
+function events(){if(S&&!demo&&!S.over)sideGhost();for(const e of EV){if(demo)continue;const on=e.x!==undefined?(()=>{const d=Math.hypot(e.x-cam.x-VW/cam.z/2,e.y-cam.y-VH/cam.z/2)/(VW/cam.z);return clamp(1.25-d*1.1,0,1)*(seenAt(e.x,e.y)?1:0)})():1;
  switch(e.k){case'fire':heat=TPS*9;if(on>.1)sfx(e.w,on);break;case'boom':if(on>.1)sfx('boom',Math.min(1.3,on*(.5+e.r*.35)));break;case'scream':if(on>.1)sfx('scream',on);break;case'place':if(on>.1)sfx('place');break;
- case'bready':if(isSlab(e.vk)){const y=S.blds.find(b=>!b.p&&b.k==='yard'&&b.done&&b.q[0]===e.vk);if(y&&!placing&&!aimMode){setMode('place',{k:e.vk,b:y.i});sfx('click')}break}sfx('done');toast(B[e.vk].n+' is ready to place','good');say('Construction complete');break;
+ case'bready':if(isSide(e.vk)){sfx('click');break}sfx('done');toast(B[e.vk].n+' is ready to place','good');say('Construction complete');break;
  case'uready':sfx('done');say('Unit ready');break;case'upg':sfx('done');toast(B[e.b.k].n+' upgraded','good');say('Upgrade complete');break;
  case'baseatk':sfx('alarm');ping(e.x,e.y);toast('Our base is under attack','bad');say('Our base is under attack');break;case'harvatk':sfx('alarm');ping(e.x,e.y);toast('A harvester is under attack','bad');say('Harvester under attack');break;
  case'worm':sfx('worm');ping(e.x,e.y,'#ff40d0');toast('Worm sign! Move vehicles to rock','bad');say('Warning. Worm sign.');break;case'eat':if(!e.p){sfx('worm');toast(`The worm swallowed our ${U[e.vk].n.toLowerCase()}`,'bad')}else if(on>.1)sfx('worm');break;case'wormgo':if(on>.1)toast('The worm dives away','good');break;
  case'bdie':if(!e.p){toast('We lost a building','bad')}else if(on>.05)toast('Enemy building destroyed','good');break;case'capt':toast(e.p?'The enemy captured our building':'Building captured',e.p?'bad':'good');say(e.p?'Building lost':'Building captured');break;
- case'full':toast('Spice storage is full. Build silos','bad');say('Silos needed');break;case'nospice':toast('No known spice. Explore the desert','bad');break;case'bloom':toast('A spice bloom burst: new spice field','good');break;case'dock':if(on>.1)sfx('cash');break;
+ case'full':toast('Spice storage is full: harvesters wait. Build silos','bad');say('Silos needed');break;case'nospice':toast('No known spice. Explore the desert','bad');break;case'bloom':toast('A spice bloom burst: new spice field','good');break;case'dock':if(on>.1)sfx('cash');break;
  case'arrive':toast('The frigate has landed','good');say('Reinforcements have arrived');break;case'freeharv':toast('A spare harvester has arrived','good');break;case'repaired':toast('Repairs complete','good',1800);break;
  case'turn':if(!e.p)toast('Enemy vehicle changed sides','good');else if(on>.1)toast('Our vehicle was turned by gas','bad');break;
  case'launch':sfx('alarm');toast(e.p?'Warning: enemy missile launched':'Iron Fist launched',e.p?'bad':'good');say('Missile launched');break;case'nuke':sfx('nuke',1);break;case'allies':toast(e.p?'Enemy desert fighters are coming':'Desert fighters joined us',e.p?'bad':'good');break;case'sabo':toast(e.p?'An enemy saboteur is near':'Saboteur ready. Send them to an enemy building',e.p?'bad':'good');break;
@@ -1105,8 +1127,8 @@ function finish(w){paused=true;try{speechSynthesis.cancel()}catch(e){}vq=0;say(w
  const T=Math.floor(S.t/TPS);setTimeout(()=>{scr(`<h2 style="font-size:64px;color:${w?'var(--hot)':'#ff6a55'}">${w?'Victory':'Defeat'}</h2><p style="font-size:22px;margin:0">Rank: ${rankOf(s.total)}</p><div class="tbl"><span>Time</span><span>${Math.floor(T/60)}:${String(T%60).padStart(2,'0')}</span><span>Spice harvested</span><span>${h.got.toLocaleString('en-US')}</span><span>Enemy units destroyed</span><span>${h.killU}</span><span>Enemy buildings destroyed</span><span>${h.killB}</span><span>Units lost</span><span>${h.lost}</span><span>Score</span><span>${s.total.toLocaleString('en-US')}</span></div><div class="row">${camp?`<button class="btn wide hot" id="go">${w?nx.m>LAST?'The planet is ours':'Next mission':'Try again'}</button>`:''}<button class="btn wide" id="bk">Main menu</button></div>`);$('bk').onclick=title;if(camp)$('go').onclick=()=>{const c=nx||{...camp};if(!w)delete c.reg;planet(c)}},w?1400:900)}
 function victory(c){scr(`${adviser(c.h).replace('<svg','<svg style="width:min(240px,50vw)"')}<h2 style="font-size:58px;color:var(--hot)">The planet is ours</h2><p style="font-size:22px;max-width:30em;text-align:center;margin:0">Twenty missions, every enemy base in ruins. House ${HOUSES[c.h].n} rules the sands.</p><p style="font-size:26px;margin:0">${rankOf(c.sc/LAST)} · ${c.sc.toLocaleString('en-US')} points</p><button class="btn wide" id="bk">Main menu</button>`);store.del('d.auto');store.del('m.auto');$('bk').onclick=title}
 function pauseMenu(){if(!S||demo)return;auto();const m=S.camp;scr(`<h2>Paused</h2><button class="btn wide hot" id="p1">Resume</button><button class="btn wide" id="p2">Save game</button><button class="btn wide" id="p3">Load game</button><button class="btn wide" id="p4">Settings</button><button class="btn wide" id="p5">How to play</button><button class="btn wide" id="p6">Main menu</button><small style="color:var(--dim);font-size:16px">${esc(S.name)}${m?': '+(mis(m.h,S.mission)||{t:''}).t:''}. The game is autosaved.</small>`);$('p1').onclick=resume;$('p2').onclick=()=>slots('save');$('p3').onclick=()=>slots('load');$('p4').onclick=()=>settings(pauseMenu);$('p5').onclick=()=>help(pauseMenu);$('p6').onclick=title}
-function settings(back){scr(`<h2>Settings</h2><div class="row"><span class="lb">Speed</span>${seg('speed',['Slow','Normal','Fast'],opt.speed)}</div><div class="row"><span class="lb">Sounds</span>${seg('snd',['Off','On'],opt.snd)}</div><div class="row"><span class="lb">Music</span>${seg('mus',['Off','On'],opt.mus)}</div><div class="row"><span class="lb">Voice</span>${seg('voice',['Off','On'],opt.voice)}</div><div class="row"><span class="lb">Hex grid</span>${seg('grid',['Off','On'],opt.grid)}</div><button class="btn wide" id="bk">Done</button>`);const f=k=>v=>{opt[k]=v;saveOpt();audio();gains()};segs({speed:f('speed'),snd:f('snd'),mus:f('mus'),voice:f('voice'),grid:f('grid')});$('bk').onclick=back}
-function help(back){scr(`<h2>How to play</h2><div class="help"><div><h3>Economy</h3><p>The harvester collects spice and unloads at the refinery by itself. Each refinery and silo stores 1,000 credits, and spice in a lost silo is gone.</p><p>Windtraps make power. Without enough of it production slows down and the radar goes dark.</p><h3>Building</h3><p>Pick a building in the panel. When it is ready, place it on rock next to your base. Lay slabs of 1 or 3 hexes first, or the building starts damaged. A finished slab appears under the cursor by itself and the next one starts at once; right click or Cancel stops it. Upgrade the yard for slabs of 7.</p><h3>Desert</h3><p>Worms eat anything on sand. Rock is safe. Driving over an orange bloom makes a new spice field, but hurts.</p></div><div><h3>Army</h3><p>Tanks roll over infantry. Troopers and rockets hit aircraft. Foot soldiers capture enemy buildings that are almost destroyed.</p><p>“Attack” on empty ground sends the army forward, fighting on the way.</p><h3>Touch</h3><p>Tap a unit, then tap a place or an enemy. Drag to look around, pinch to zoom, press and hold to draw a frame.</p><h3>Mouse and keys</h3><p>Left button selects and draws a frame, right button gives orders. Wheel zooms, WASD or arrows scroll.</p><p>F attack, M move, X guard, E whole army, B build, H home, Ctrl+1–9 groups, P pause, F5 save.</p></div></div><button class="btn wide" id="bk">Back</button>`);$('bk').onclick=back}
+function settings(back){scr(`<h2>Settings</h2><div class="row"><span class="lb">Speed</span>${seg('speed',['Slow','Normal','Fast'],opt.speed)}</div><div class="row"><span class="lb">Sounds</span>${seg('snd',['Off','On'],opt.snd)}</div><div class="row"><span class="lb">Music</span>${seg('mus',['Off','On'],opt.mus)}</div><div class="row"><span class="lb">Voice</span>${seg('voice',['Off','On'],opt.voice)}</div><div class="row"><span class="lb">Hex grid</span>${seg('grid',['Off','On'],opt.grid)}</div><div class="row"><span class="lb">Scrolling</span>${[['edge','Screen edge'],['kbd','Keyboard'],['rdrag','Hold right button']].map(([k,t])=>`<label class="chk"><input type="checkbox" data-c="${k}" ${opt[k]?'checked':''}>${t}</label>`).join('')}</div><button class="btn wide" id="bk">Done</button>`);const f=k=>v=>{opt[k]=v;saveOpt();audio();gains()};segs({speed:f('speed'),snd:f('snd'),mus:f('mus'),voice:f('voice'),grid:f('grid')});$('scr').querySelectorAll('[data-c]').forEach(e=>e.onchange=()=>{opt[e.dataset.c]=e.checked?1:0;saveOpt();sfx('click')});$('bk').onclick=back}
+function help(back){scr(`<h2>How to play</h2><div class="help"><div><h3>Economy</h3><p>The harvester collects spice and unloads at the refinery by itself. A refinery stores 1,000 credits, a silo 4,000. When the stores are full, harvesters wait with their load. Spice in a lost silo is gone.</p><p>Windtraps make power. Without enough of it production slows down and the radar goes dark.</p><h3>Building</h3><p>Pick a building in the panel. When it is ready, place it on rock next to your base. Lay slabs of 1 or 3 hexes first, or the building starts damaged. Slabs and walls are made next to the main building and never hold it up. A finished one appears under the cursor by itself and the next one starts at once; right click or Cancel stops it. Ctrl + wheel or the Rotate button turns a building. Upgrade the yard for slabs of 7.</p><h3>Desert</h3><p>Worms eat anything on sand. Rock is safe. Driving over an orange bloom makes a new spice field, but hurts.</p></div><div><h3>Army</h3><p>Tanks roll over infantry. Troopers and rockets hit aircraft. Foot soldiers capture enemy buildings that are almost destroyed.</p><p>“Attack” on empty ground sends the army forward, fighting on the way.</p><h3>Touch</h3><p>Tap a unit, then tap a place or an enemy. Drag to look around, pinch to zoom, press and hold to draw a frame.</p><h3>Mouse and keys</h3><p>Left button selects and draws a frame, right button gives orders. Wheel zooms, Ctrl + wheel turns a building. Scroll with the screen edge, WASD or arrows, or by holding the right button: each can be switched off in the settings.</p><p>F attack, M move, X guard, E whole army, B build, H home, Ctrl+1–9 groups, P pause, F5 save.</p></div></div><button class="btn wide" id="bk">Back</button>`);$('bk').onclick=back}
 
 /* ---- main loop ---- */
 let pt=0,at=0;
