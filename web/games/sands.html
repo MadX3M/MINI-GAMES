@@ -575,9 +575,8 @@ function fxSprites(){const Z=72,blob=(pal,seed,fr)=>{const c=cv(Z,Z),g=c.getCont
  fireS=Array.from({length:8},(_,f)=>blob((R,n)=>[heat(clamp(1.15-R*.7-f*.07,0,1)),smooth(.75,.35,R)*(1-f/8)],9,f))}
 /* ===== units rebuilt from ALEX's sketches: every face is a triangle =====
    Sizes are taken from the drawings in their own pixels: x forward from the middle between the wheels, y to the side, z up from the ground. */
-/* paint: m the body, a the second colour (turret, window frames, wheel arches), as on the coloured sketch; its green and violet are VERDANE's */
-const PAINT=[{m:[40,90,184],a:[206,164,76]},{m:[186,42,34],a:[64,60,66]},{m:[42,122,82],a:[92,62,148]},{m:[116,56,168],a:[206,158,60]}];
-const paintOf=H=>PAINT[Math.max(0,HOUSES.findIndex(h=>h.c===H))],DUST=[156,122,84],RIM=[168,146,114],TYRE=[62,60,60],BRASS=[222,170,70];
+/* paint, ALEX: the body is sand coloured in every house, the details (turret, window frames, wheel arches) are in the colour of the house */
+const BODY=[174,144,98],paintOf=H=>({m:BODY,a:mix(H,C.blk,.12)}),DUST=[156,122,84],RIM=[168,146,114],TYRE=[62,60,60],BRASS=[222,170,70];
 class Tris{
  constructor(m,s,ox=0){this.m=m;this.s=s;this.ox=ox;this.dz=0}   // dz lowers everything drawn after it
  p(q){return[q[0]*this.s+this.ox,q[1]*this.s,(q[2]+this.dz)*this.s]}
