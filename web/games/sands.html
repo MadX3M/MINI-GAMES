@@ -1275,6 +1275,51 @@ MU.sonic_t=(m,H)=>{const k=new Tris(m,KS*1.16);k.dz=-34;const {m:G,a:V}=paintOf(
  // sight and aerial
  k.soft(-150,-110,-46,-10,352,384,Q);k.block(-112,-108,-40,-16,362,376,GL);k.rod([-226,-92,300],[-240,-92,500],3,C.blk,4,2)};
 FINE.sonic=FINE.sonic_t=1.6;
+/* ===== carryall after the Dune II picture (ALEX 2026-12-23 21:40, 21:55). One unit is a pixel of the picture at three times its size:
+   the middle of the hull is 0, the tips of the claws are 0. A jet barrel with an open intake, a spine over it that runs forward into the
+   drooping cab, two pairs of slanted stub wings, a ribbed square shroud on a cone behind, claws under the belly, big feet behind, a skid in front ===== */
+const YS=.00192;
+const BAR=[[-248,34,121,189],[-240,56,99,211],[-222,67,88,222],[-190,72,83,227],[-60,74,81,229],[60,74,81,229],[84,74,81,229]];
+const SPN=[[-170,20,216,232],[-140,38,206,242],[-60,46,200,250],[60,48,190,252],[120,47,178,247],[190,50,140,232]];
+const CABH=[[176,54,40,214],[190,62,26,224],[250,66,22,216],[290,65,24,198],[326,58,34,170],[352,46,48,134],[374,28,62,102],[382,14,70,90]];
+MU.carry=(m,H)=>{const k=new Tris(m,YS),{m:G,a:V}=paintOf(H),D=C.dark,St=C.steel,seam=mix(G,C.blk,.42),hi=mix(G,C.white,.14),dk=mix(G,C.blk,.35),W=[34,38,46],GL=[116,150,176],GM=C.gun;
+ // the barrel: rings, plates, the coloured rim of the intake, fan and spike inside
+ loft(k,BAR,G,xyz,1,36);const ring=(x,w,r,c)=>k.rod([x,0,155],[x+w,0,155],r,c,36);for(const x of[-196,-112,-22,46])ring(x,3,74.6,seam);ring(-228,7,67,GM);
+ for(let i=0;i<36;i++){const a=i/36*TAU,b=(i+1)/36*TAU,P=(x,r,t)=>[x,Math.cos(t)*r,155+Math.sin(t)*r],o=(a+b)/2,c=Math.cos(o),s=Math.sin(o),q=(x0,r0,x1,r1,col,n)=>k.face([P(x0,r0,a),P(x1,r1,a),P(x1,r1,b),P(x0,r0,b)],col,n);
+  q(78,76,96,79,V,[0,c,s]);q(96,79,104,74,V,[1,c*.5,s*.5]);q(104,74,98,66,mix(V,C.blk,.3),[1,-c*.5,-s*.5]);q(98,66,60,58,W,[.2,-c,-s])}
+ k.rod([58,0,155],[60,0,155],60,C.blk,30);for(let i=0;i<14;i++){const a=i/14*TAU,b=a+.24,P=(r,t,x)=>[x,Math.cos(t)*r,155+Math.sin(t)*r];k.face([P(18,a,64),P(56,a,64),P(56,b,72),P(18,b,72)],St,[1,0,0])}k.rod([62,0,155],[98,0,155],20,mix(St,C.white,.2),16,2);
+ {const T=onTop(k,BAR,1);for(const e of[-1,1]){const S=onSide(k,BAR,e,1),t=(a,b,c,d,h,col,n,m)=>T(rect(a,b,Math.min(c*e,d*e),Math.max(c*e,d*e)),h,col,n,m);
+  t(-184,-124,50,62,1.6,dk,3,2);for(let i=0;i<5;i++)t(-180+i*11,-175+i*11,51,61,3,D,1,2);t(-12,36,52,64,1.6,hi,3,2);for(const x of[-9,29])t(x,x+4,54,57,3,seam,1,1);
+  S(rect(-186,-120,120,150),1.6,hi);S(rect(6,40,116,140),1.6,dk);for(let i=0;i<4;i++)S(rect(9+i*8,13+i*8,119,137),3,D,1,2)}}
+ // the spine on top, its hollow over the intake, the truss below it, hatches and an engine grille
+ loft(k,SPN,G,xyz,.55,26);{const T=onTop(k,SPN,.55);T(rect(-52,56,-32,32),1.6,V,6,5);for(let i=0;i<6;i++)T(rect(-44+i*16,-36+i*16,-25,25),3.2,D,1,4);T(rect(-128,-70,-24,24),1.6,hi,4,4);for(const x of[-122,-80])for(const y of[-20,16])T(rect(x,x+4,y,y+4),3.2,seam,1,1);T(rect(70,74,-44,44),1.4,seam,1,6);T(rect(92,160,-24,24),1.6,hi,4,4);T(rect(100,152,-17,17),3,dk,4,4);
+  for(const e of[-1,1]){const S=onSide(k,SPN,e,.55);S([[100,196],[118,186],[160,180],[176,186],[170,214],[150,224],[116,224]].slice(0,4),1,D,2,1);S([[104,198],[172,186],[164,218],[116,226]],1.6,W,6,4);S([[116,202],[166,192],[160,212],[122,219]],2.8,mix(W,St,.35),5,3)}}
+ for(const e of[-1,1]){const y=e*36;k.rod([98,y,120],[190,y,112],5,St,8);for(let i=0;i<4;i++){const x=104+i*22;k.rod([x,y,120-i*2],[x+11,y,172-i*7],3.4,St,6);k.rod([x+11,y,172-i*7],[x+22,y,118-i*2],3.4,St,6)}}
+ // the cab
+ loft(k,CABH,G,xyz,.5,32);{const T=onTop(k,CABH,.5);for(const[a,b]of[[-46,-17],[-14,14],[17,46]]){T(rect(300,336,a,b),1.6,W,5,3);T(rect(304,332,a+3,b-3),3,GL,5,3);T([[308,a+6],[326,a+6],[326,a+11],[308,a+14]],4,mix(GL,C.white,.5),3,1)}
+  T(rect(202,262,-40,40),1.6,V,5,5);k.rod([232,-16,214],[232,-16,226],15,mix(V,C.blk,.2),18);k.rod([232,-16,226],[232,-16,229],11,mix(V,C.white,.14),16);T(rect(214,250,12,32),3.4,D,3,2);T(rect(276,279,-60,60),1.4,seam,1,6);T(rect(196,199,-58,58),1.4,seam,1,6);
+  for(const e of[-1,1]){const S=onSide(k,CABH,e,.5);S(rect(202,240,96,140),1.8,seam);S(rect(206,236,100,136),3,hi);S(rect(212,230,110,128),4.2,W);S(rect(254,258,40,190),1.6,seam,1,6);S([[304,112],[334,106],[326,132],[304,150]],1.8,W);S([[308,116],[329,111],[323,130],[308,143]],3.2,GL);S(rect(200,300,46,58),1.8,V,5,1);S([[268,70],[320,70],[316,90],[268,96]],1.8,dk);for(let i=0;i<4;i++)S(rect(274+i*11,279+i*11,73,88),3.2,D,1,2);
+   k.rod([370,e*20,78],[381,e*17,78],7,St,12);k.rod([381,e*17,78],[384,e*17,78],5.5,[250,240,205],12)}}
+ k.rod([196,40,212],[196,40,262],1.8,C.blk,5,1);k.block(376,408,-2,2,72,76,GM);
+ // two pairs of slanted stub wings with ribs and coloured outer parts; the front edge hangs lower
+ for(const e of[-1,1])for(const[x0,x1]of[[-200,-112],[-98,-10]]){const P=(u,v,t)=>{const w=lerp(1,.86,v);return[lerp(x0,x1,.5+(u-.5)*w)+v*-10,e*lerp(58,226,v),lerp(176,138,v)-u*34+(t?13*(1-Math.abs(u-.42)*.9):-9)]},f=(a,b,c,d,h,col)=>patch([[a,c],[b,c],[b,d],[a,d]],p=>k.face(p.map(([u,v])=>{const q=P(u,v,1);return[q[0],q[1],q[2]+h]}),col,[0,0,1]),4,2);
+  f(0,1,0,1,0,G);k.face([P(0,0,0),P(1,0,0),P(1,1,0),P(0,1,0)],dk,[0,0,-1]);for(const[a,b,o]of[[[0,0],[1,0],[0,-e,0]],[[0,1],[1,1],[0,e,0]],[[0,0],[0,1],[-1,0,0]],[[1,0],[1,1],[1,0,0]]])k.face([P(...a,0),P(...b,0),P(...b,1),P(...a,1)],seam,o);
+  f(.06,.94,.54,.95,1.6,V);for(const v of[.2,.36])f(.04,.96,v,v+.02,1.8,seam);for(let i=0;i<4;i++)f(.2+i*.15,.28+i*.15,.6,.89,3.2,mix(V,C.blk,.34));f(.62,.9,.06,.17,1.8,dk);
+  const q=P(.5,1,0);k.rod([q[0]-34,q[1]+e*3,q[2]+7],[q[0]+34,q[1]+e*3,q[2]-3],9,GM,12);k.rod([q[0]+34,q[1]+e*3,q[2]-3],[q[0]+44,q[1]+e*3,q[2]-5],6,St,10);k.rod([q[0]-34,q[1]+e*3,q[2]+7],[q[0]-39,q[1]+e*3,q[2]+8],5,e<0?C.red:C.lime,8);
+  const r=P(.5,.4,0);k.rod([r[0],e*56,118],[r[0],r[1],r[2]+2],7,GM,8)}
+ // cone and square shroud of the jet, open behind, ribs outside
+ k.rod([-246,0,155],[-312,0,155],30,GM,24,58);for(const x of[-262,-280,-298])k.rod([x,0,155],[x-4,0,155],34+(-x-246)*.43,D,24);
+ {const A=106,z0=60,z1=250,x0=-374,x1=-306,t=13;k.block(x0,x1,-A,A,z1-t,z1,G,{t:[.94,.98]});k.block(x0,x1,-A,A,z0,z0+t,dk);for(const e of[-1,1])k.block(x0,x1,e>0?A-t:-A,e>0?A:t-A,z0+t,z1-t,G);k.block(x1-6,x1,-A+t,A-t,z0+t,z1-t,D);
+  for(let i=0;i<7;i++){const y=-84+i*28;k.block(x0+6,x1-6,y-4,y+4,z1,z1+6,i%6?hi:V)}k.block(x0+3,x0+13,-A+2,A-2,z1,z1+5,V);for(const e of[-1,1]){for(let i=0;i<5;i++)k.block(x0+6,x1-6,e>0?A:-A-5,e>0?A+5:-A,z0+24+i*34,z0+31+i*34,hi);k.block(x0+14,x1-10,e>0?A:-A-3,e>0?A+3:-A,z0+76,z0+104,V)}
+  k.rod([-312,0,155],[-356,0,155],58,GM,26,66);k.rod([-356,0,155],[-357,0,155],60,C.blk,26);k.rod([-357,0,155],[-359,0,155],46,[222,120,52],22);k.rod([-359,0,155],[-361,0,155],27,[255,206,130],18);
+  for(const e of[-1,1]){k.rod([-330,e*50,155],[-330,e*96,155],6,St,8);k.rod([-236,e*44,190],[-312,e*84,236],6,St,8)}}
+ // claws under the belly: a rail, an upper arm, a forearm, a hooked tip
+ k.block(-120,64,-30,30,66,86,GM);for(const e of[-1,1])for(const x of[-84,24]){const q=(a,y,z)=>[a,e*y,z];k.rod(q(x-14,34,80),q(x+14,34,80),13,St,14);for(const s of[-9,9]){k.rod(q(x+s,34,80),q(x+s,104,58),7,GM,8);k.rod(q(x+s,104,58),q(x+s*.6,112,20),7,GM,8,5)}k.rod(q(x-13,104,58),q(x+13,104,58),11,V,14);k.rod(q(x,112,22),q(x,86,0),7,St,8,2);k.rod(q(x,56,92),q(x,98,66),4.5,St,8)}
+ // landing gear, half folded in flight: two lattice legs with big feet behind, a skid in front
+ for(const e of[-1,1]){const q=(a,y,z)=>[a,e*y,z],F=(x,y,z)=>[x,e*y,z];for(const s of[-9,9]){k.rod(q(-196+s,54,100),q(-262+s,110,52),5.5,St,8);k.rod(q(-226+s,48,108),q(-286+s,112,42),4.5,St,8)}for(let i=0;i<4;i++){const t=i/4,u=(i+1)/4;k.rod(q(lerp(-196,-262,t),lerp(54,110,t),lerp(100,52,t)),q(lerp(-226,-286,u),lerp(48,112,u),lerp(108,42,u)),3,dk,5)}
+  k.rod(q(-262,112,56),q(-262,112,26),13,GM,14);k.soft(-318,-214,e>0?88:-144,e>0?144:-88,2,26,G,{e:.4,t:[.72,.7]});k.block(-322,-210,e>0?84:-148,e>0?148:-84,0,6,D);for(const x of[-296,-236])k.block(x-4,x+4,e*116-20,e*116+20,24,29,dk)}
+ k.rod([248,0,30],[248,0,-2],10,GM,12);for(const e of[-1,1]){k.rod([248,0,14],[226,e*24,-6],4,St,7);k.rod([190,e*24,-8],[316,e*24,-8],5,St,8)}};
+FINE.carry=1.6;
 /* ===== simulation: 20 steps a second, everything lives in S ===== */
 const EV=[];                                                  // events for sound, voice and messages
 const ev=(k,o)=>EV.push({...o,k});
